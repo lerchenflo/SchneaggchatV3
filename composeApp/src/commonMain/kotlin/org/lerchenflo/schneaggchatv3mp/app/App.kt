@@ -113,6 +113,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.oddoneout.OddOneOutScr
 import org.lerchenflo.schneaggchatv3mp.games.presentation.recap.RecapScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.SchneaggaHusScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.SchneaggRodeoRoot
+import org.lerchenflo.schneaggchatv3mp.games.presentation.snailrush.SnailRushRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisScreenRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerstackRoot
@@ -997,6 +998,13 @@ fun App() {
 
                                 entry<Route.SchneaggRodeo> {
                                     SchneaggRodeoRoot(
+                                        onBackClick = { scope.launch { navigator.navigateBack() } },
+                                        onPlayOnlineClick = { scope.launch { navigator.navigate(Route.LiveGames()) } }
+                                    )
+                                }
+
+                                entry<Route.SnailRush> {
+                                    SnailRushRoot(
                                         onBackClick = { scope.launch { navigator.navigateBack() } },
                                         onPlayOnlineClick = { scope.launch { navigator.navigate(Route.LiveGames()) } }
                                     )

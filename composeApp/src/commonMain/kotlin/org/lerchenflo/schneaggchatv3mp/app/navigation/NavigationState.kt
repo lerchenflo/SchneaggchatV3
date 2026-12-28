@@ -243,6 +243,7 @@ private val gameRoutes: Set<KClass<out NavKey>> = setOf(
     Route.CChallenge::class,
     Route.OddOneOut::class,
     Route.SchneaggRodeo::class,
+    Route.SnailRush::class,
     Route.Recap::class,
     Route.CoinFlip::class,
     Route.FingerPicker::class,
@@ -337,6 +338,7 @@ val backStackConfiguration = SavedStateConfiguration {
             subclass(Route.CChallenge::class, Route.CChallenge.serializer())
             subclass(Route.OddOneOut::class, Route.OddOneOut.serializer())
             subclass(Route.SchneaggRodeo::class, Route.SchneaggRodeo.serializer())
+            subclass(Route.SnailRush::class, Route.SnailRush.serializer())
             subclass(Route.Recap::class, Route.Recap.serializer())
             subclass(Route.CoinFlip::class, Route.CoinFlip.serializer())
             subclass(Route.FingerPicker::class, Route.FingerPicker.serializer())

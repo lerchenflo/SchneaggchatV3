@@ -196,6 +196,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggahus.Schneagga
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.game.SchneaggguessGameViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessSelectorViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.SchneaggRodeoViewModel
+import org.lerchenflo.schneaggchatv3mp.games.presentation.snailrush.SnailRushViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tetris.TetrisViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.tictactoe.TicTacToeViewModel
 import org.lerchenflo.schneaggchatv3mp.games.presentation.towerstack.TowerstackViewModel
@@ -874,6 +875,7 @@ val sharedmodule = module{
     viewModelOf(::OddOneOutViewmodel)
 
     viewModelOf(::SchneaggRodeoViewModel)
+    viewModelOf(::SnailRushViewModel)
 
     viewModelOf(::CrosswordViewmodel)
 

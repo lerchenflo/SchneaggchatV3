@@ -86,10 +86,10 @@ private const val RACE_END_MILLIS = 4_200L
 private const val OWN_FALL_MILLIS = 1_300L
 
 /** Above the own snail. */
-private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.3f)
+internal val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.3f)
 
 /** In the sky, the road below it stays free. */
-private val PopUpPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.42f)
+internal val PopUpPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.42f)
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -221,7 +221,7 @@ private fun RaceControls(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth().padding(8.dp),
         ) {
-            RunnerTopBar(state = state, match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick)
+            RunnerTopBar(match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick) { RunnerStandings(state, match.mode) }
             state.placeWhenOut?.let { OwnPlace(place = it) }
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
         }
@@ -276,7 +276,7 @@ private fun RunnerEnd.winnerNames(state: RunnerLiveState): List<String> = winner
  * Keywords: vibrate, vibration, feel, haptic, happening
  */
 @Composable
-private fun VibrateWithRace(race: RunnerRace, ownUserId: String) {
+internal fun VibrateWithRace(race: RunnerRace, ownUserId: String) {
     val vibrator = rememberVibrator()
     LaunchedEffect(race, vibrator) {
         val happenings = race.happenings.reader()

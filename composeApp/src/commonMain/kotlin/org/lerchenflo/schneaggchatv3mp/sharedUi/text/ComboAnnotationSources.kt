@@ -35,6 +35,7 @@ import schneaggchatv3mp.composeapp.generated.resources.games_tetris_title
 import schneaggchatv3mp.composeapp.generated.resources.games_tictactoe_title
 import schneaggchatv3mp.composeapp.generated.resources.games_undercover_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
 import schneaggchatv3mp.composeapp.generated.resources.unknown_event
 import schneaggchatv3mp.composeapp.generated.resources.unknown_feedback
 import schneaggchatv3mp.composeapp.generated.resources.unknown_game
@@ -106,11 +107,12 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
     val gameFourInARowTitle = stringResource(Res.string.games_fourinarow_title)
     val gameYatziTitle = stringResource(Res.string.games_yahtzee_title)
     val game2048Title = stringResource(Res.string.games_2048_title)
+    val gameSnailRushTitle = stringResource(Res.string.live_game_runner_title)
 
     val gameNames = remember(
         gameTetrisTitle, gameTowerstackTitle, gameMorseTitle, gameSchneaggaHusTitle,
         gameGridRushTitle, gameOddOneOutTitle, gameCoinFlipTitle, gameFingerPickerTitle,
-        gameDartCounterTitle, gameJassCounterTitle, gameUndercoverTitle, gameTicTacToeTitle, gameFourInARowTitle, gameYatziTitle, game2048Title
+        gameDartCounterTitle, gameJassCounterTitle, gameUndercoverTitle, gameTicTacToeTitle, gameFourInARowTitle, gameYatziTitle, game2048Title, gameSnailRushTitle
     ) {
         mapOf(
             "tetris" to gameTetrisTitle,
@@ -128,6 +130,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
             "fourinarow" to gameFourInARowTitle,
             "yatzi" to gameYatziTitle,
             "2048" to game2048Title,
+            "snailrush" to gameSnailRushTitle,
         )
     }
 
@@ -203,6 +206,7 @@ fun rememberComboAnnotationSources(): List<ComboAnnotationSource> {
                         "fourinarow" -> Route.FourInARow
                         "yatzi" -> Route.Yatzi
                         "2048" -> Route.Game2048
+                        "snailrush" -> Route.SnailRush
                         else -> Route.GamesSelector
                     }
                     scope.launch { navigator.navigate(route) }

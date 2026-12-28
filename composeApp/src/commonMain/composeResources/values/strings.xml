@@ -2050,6 +2050,9 @@
     <string name="games_schneaggrodeo_mine_cart_controls">No input – smash the stalagmites!</string>
     <string name="games_schneaggrodeo_friend_joined_title">%1$s rides with you!</string>
     <string name="games_schneaggrodeo_friend_joined">From now on you're riding for %1$s's highscore too: as soon as you leave the horse, your score so far counts for %1$s.</string>
+    <string name="games_snailrush_description">Run alone through Vorarlberg, dodge everything and collect coins</string>
+    <string name="games_snailrush_instructions">Run as far as you can on three lanes. Every metre is worth 1 point, every coin 10. You get faster and faster, and the first crash ends the run – only a shield saves you once.</string>
+    <string name="games_snailrush_how_to_keys">Arrow keys to steer</string>
 
     <!-- Feedback board -->
     <string name="feedback_title">Feedback</string>

@@ -110,15 +110,18 @@ private const val LOW_EFFECT_SHARE = 0.25f
 /** The bar stays full as long as an effect lasts longer than this. */
 private const val EFFECT_BAR_MILLIS = 8_000L
 
-/** The way out and below it the own numbers to the left, how far it is in the middle, the others to the right. */
+/**
+ * The way out and below it the own numbers to the left, how far it is in the middle, the [corner] to the right.
+ * Keywords: top bar, numbers, points, metres, coins, back
+ */
 @Composable
 internal fun RunnerTopBar(
-    state: RunnerLiveState,
     match: RunnerMatch,
     numbers: RunnerNumbers,
     serverNow: () -> Long,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
+    corner: @Composable () -> Unit,
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -126,9 +129,7 @@ internal fun RunnerTopBar(
                 HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
             }
             HowFar(match = match, metres = numbers.metres, serverNow = serverNow)
-            Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) {
-                RunnerStandings(standings = state.standings, mode = match.mode, users = state.users, ownUserId = state.ownUserId)
-            }
+            Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.weight(1f)) { corner() }
         }
         // They grow, so they may be wider than the way out
         FollowedNumbers(mode = match.mode, numbers = numbers, modifier = Modifier.padding(start = 4.dp, top = NUMBERS_BELOW))
@@ -276,9 +277,14 @@ private fun Metres(metres: Int, isMain: Boolean) {
     )
 }
 
-/** The best ones, and the own runner also when it is further down. */
+/**
+ * The best ones, and the own runner also when it is further down. Nothing for somebody alone.
+ * Keywords: standings, ranking, place, players, lives, points
+ */
 @Composable
-private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, users: Map<String, UserIdentity>, ownUserId: String) {
+internal fun RunnerStandings(state: RunnerLiveState, mode: RunnerMode) {
+    val standings = state.standings
+    val ownUserId = state.ownUserId
     if (standings.size < 2) return
     val ownIndex = standings.indexOfFirst { it.userId == ownUserId }
     val lastOfTop = if (ownIndex < MAX_SHOWN_STANDINGS) MAX_SHOWN_STANDINGS else MAX_SHOWN_STANDINGS - 1
@@ -286,7 +292,7 @@ private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, use
         Column(modifier = Modifier.widthIn(max = STANDINGS_WIDTH).fillMaxWidth().padding(4.dp)) {
             standings.forEachIndexed { index, runner ->
                 if (index >= lastOfTop && index != ownIndex) return@forEachIndexed
-                StandingLine(place = index + 1, runner = runner, mode = mode, user = users[runner.userId], isOwn = index == ownIndex)
+                StandingLine(place = index + 1, runner = runner, mode = mode, user = state.users[runner.userId], isOwn = index == ownIndex)
             }
         }
     }
@@ -451,7 +457,7 @@ private fun RunnerTopBarPreview() {
     val match = state.match ?: return
     SchneaggchatTheme {
         Box(modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(8.dp)) {
-            RunnerTopBar(state = state, match = match, numbers = previewRunnerNumbers, serverNow = { 30_000L }, onBackClick = {})
+            RunnerTopBar(match = match, numbers = previewRunnerNumbers, serverNow = { 30_000L }, onBackClick = {}) { RunnerStandings(state, match.mode) }
         }
     }
 }

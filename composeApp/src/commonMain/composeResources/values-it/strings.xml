@@ -2043,6 +2043,9 @@
     <string name="games_schneaggrodeo_mine_cart_controls">Niente da premere – distruggi le stalagmiti!</string>
     <string name="games_schneaggrodeo_friend_joined_title">%1$s cavalca con te!</string>
     <string name="games_schneaggrodeo_friend_joined">Da adesso cavalchi anche per il record di %1$s: appena scendi da cavallo, i tuoi punti finora valgono anche per %1$s.</string>
+    <string name="games_snailrush_description">Corri da solo attraverso il Vorarlberg, schiva tutto e raccogli monete</string>
+    <string name="games_snailrush_instructions">Arriva il più lontano possibile su tre corsie. Ogni metro vale 1 punto, ogni moneta 10. Vai sempre più veloce e il primo incidente chiude la corsa – solo uno scudo ti salva una volta.</string>
+    <string name="games_snailrush_how_to_keys">Frecce per guidare</string>
 
     <!-- Feedback board -->
     <string name="feedback_title">Feedback</string>

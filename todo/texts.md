@@ -42,3 +42,4 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
   - add a question about the random game button (seedKey `games`, Spiele tab next to the global ranking) *(client changelog 3.0.19, 2026-11-16)*
   - add a question about swiping through the pictures of a chat in the fullscreen view (seedKey `image-messages`) *(client changelog 3.1.2, 2026-12-11)*
   - add a question about the new Jass-Zähler (e.g. how many points one round with two card decks is worth: 314) (seedKey `game-jasscounter`) *(client changelog 3.1.3, 2026-12-21)*
+  - add a question about Snail Rush alone (Games → Snail Rush: three lanes, metres and coins count, the first crash ends the run, works offline, high score list) *(client changelog 3.1.3, 2026-12-28)*

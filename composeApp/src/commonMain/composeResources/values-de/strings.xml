@@ -2049,6 +2049,9 @@
     <string name="games_schneaggrodeo_mine_cart_controls">Nichts drücken – zerschmettere die Tropfsteine!</string>
     <string name="games_schneaggrodeo_friend_joined_title">%1$s reitet mit!</string>
     <string name="games_schneaggrodeo_friend_joined">Ab jetzt reitest du auch für den Highscore von %1$s: Sobald du vom Pferd steigst, zählen deine bisherigen Punkte auch für %1$s.</string>
+    <string name="games_snailrush_description">Lauf allein durch Vorarlberg, weich allem aus und sammle Münzen</string>
+    <string name="games_snailrush_instructions">Komm auf drei Spuren so weit du kannst. Jeder Meter zählt 1 Punkt, jede Münze 10. Du wirst immer schneller, und der erste Unfall beendet den Lauf – nur ein Schild rettet dich einmal.</string>
+    <string name="games_snailrush_how_to_keys">Pfeiltasten zum Lenken</string>
 
     <!-- Feedback board -->
     <string name="feedback_title">Feedback</string>

@@ -29,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMat
  *
  * @param onFailed this device will never show it.
  * @param frameRate counts the pictures, null: nobody wants to know.
+ * @param isStanding whether [serverNow] stands still, as in a pause of the solo game.
  * Keywords: snail rush, 3d, race, scene, picture, runner
  */
 @Composable
@@ -41,6 +42,7 @@ internal fun RunnerScene(
     onFailed: () -> Unit,
     frameRate: FrameRate?,
     modifier: Modifier = Modifier,
+    isStanding: () -> Boolean = { false },
 ) {
     if (LocalInspectionMode.current) {
         Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest))
@@ -56,7 +58,8 @@ internal fun RunnerScene(
             stage = stage,
             input = RunnerWorldInput(
                 race = race,
-                serverTimeAt = clock::exactTimeAt,
+                // The clock goes on by itself between two pictures, in a pause the runner would tremble
+                serverTimeAt = { nanos -> if (isStanding()) serverNow().toDouble() else clock.exactTimeAt(nanos) },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
                 workshop = SceneWorkshop(scope, race.lanes),

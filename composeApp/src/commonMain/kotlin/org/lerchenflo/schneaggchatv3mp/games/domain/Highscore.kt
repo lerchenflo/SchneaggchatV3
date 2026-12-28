@@ -27,6 +27,8 @@ enum class GameId(
     WORDLE,
     // Endless runner: its levels are picked in the game and share one board, points first, run time as tiebreaker
     SCHNEAGG_RODEO,
+    // Snail Rush alone: metres and coins until the first crash, run time as tiebreaker; one board, no difficulty
+    SNAIL_RUSH,
     // Final score of a finished game
     YATZI(sharedDevice = true),
     // Three-dart average x100 of a finished game; difficulty encodes the countdown (see dartCounterDifficulty)
@@ -165,8 +167,8 @@ val GameId.leaderboard: LeaderboardSpec
             boardAxis = BoardAxis.NONE,
             boards = listOf(GameDifficulty.MEDIUM),
         )
-        // Levels are picked in the game and share a single board; the run time ranks equal scores
-        GameId.SCHNEAGG_RODEO -> LeaderboardSpec(
+        // Rodeo's levels are picked in the game and share a single board, Snail Rush has fixed rules; the run time ranks equal scores
+        GameId.SCHNEAGG_RODEO, GameId.SNAIL_RUSH -> LeaderboardSpec(
             scoreKind = ScoreKind.POINTS,
             boardAxis = BoardAxis.NONE,
             boards = listOf(GameDifficulty.MEDIUM),

@@ -34,6 +34,7 @@ import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_descr
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggguess_title
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_description
 import schneaggchatv3mp.composeapp.generated.resources.games_schneaggrodeo_title
+import schneaggchatv3mp.composeapp.generated.resources.games_snailrush_description
 import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower
 import schneaggchatv3mp.composeapp.generated.resources.games_stack_tower_description
 import schneaggchatv3mp.composeapp.generated.resources.games_tetris_description
@@ -46,6 +47,7 @@ import schneaggchatv3mp.composeapp.generated.resources.games_wordle_description
 import schneaggchatv3mp.composeapp.generated.resources.games_wordle_title
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_description
 import schneaggchatv3mp.composeapp.generated.resources.games_yahtzee_title
+import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
 import schneaggchatv3mp.composeapp.generated.resources.tools_coinflip_description
 import schneaggchatv3mp.composeapp.generated.resources.tools_fingerpicker_description
 import schneaggchatv3mp.composeapp.generated.resources.tools_fuel_description
@@ -99,6 +101,13 @@ val selectorGames = listOf(
         route = Route.SchneaggRodeo,
         inDev = GameId.SCHNEAGG_RODEO.indev,
         gameId = GameId.SCHNEAGG_RODEO
+    ),
+    GameScreenElement(
+        title = Res.string.live_game_runner_title,
+        description = Res.string.games_snailrush_description,
+        route = Route.SnailRush,
+        inDev = GameId.SNAIL_RUSH.indev,
+        gameId = GameId.SNAIL_RUSH
     ),
     GameScreenElement(
         title = Res.string.games_crossword_title,

@@ -201,6 +201,9 @@ sealed interface Route : NavKey {
     data object SchneaggRodeo: Route
 
     @Serializable
+    data object SnailRush: Route
+
+    @Serializable
     data object Recap: Route
 
     @Serializable

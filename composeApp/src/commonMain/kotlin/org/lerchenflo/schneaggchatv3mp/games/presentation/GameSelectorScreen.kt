@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SignalCellularAlt
 import androidx.compose.material.icons.filled.SignalCellularAlt1Bar
 import androidx.compose.material.icons.filled.SignalCellularAlt2Bar
+import androidx.compose.material.icons.filled.Skateboarding
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.TouchApp
@@ -223,6 +224,7 @@ private fun GameId.icon(): ImageVector = when (this) {
     GameId.C_CHALLENGE -> Icons.Default.Code
     GameId.SCHNEAGGGUESS -> Icons.Default.TravelExplore
     GameId.SCHNEAGG_RODEO -> Icons.Default.BedroomBaby // the rocking horse is the closest thing to a horse
+    GameId.SNAIL_RUSH -> Icons.Default.Skateboarding
     GameId.CROSSWORD -> Icons.Default.Abc
     GameId.WORDLE -> Icons.Default.Apps
     GameId.SCHNEAGGAHUS -> Icons.Default.House

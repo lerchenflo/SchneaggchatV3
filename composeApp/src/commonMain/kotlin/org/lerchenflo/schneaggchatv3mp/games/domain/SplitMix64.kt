@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain
 
+import kotlin.random.Random
+
 /**
  * splitmix64 — tiny explicit PRNG so daily content is identical on every
  * platform and Kotlin version (kotlin.random.Random does not guarantee that).
@@ -28,3 +30,9 @@ class SplitMix64(private var state: Long) {
         }
     }
 }
+
+/**
+ * True with a [probability] from 0 to 1.
+ * Keywords: random, chance, probability, luck, dice
+ */
+fun Random.chance(probability: Double): Boolean = nextDouble() < probability
