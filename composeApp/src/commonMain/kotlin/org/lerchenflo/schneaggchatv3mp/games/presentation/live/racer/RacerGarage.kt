@@ -110,11 +110,16 @@ private val CarTexts = listOf(
 @Composable
 internal fun RacerGarage(modifier: Modifier = Modifier, viewModel: RacerLiveViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    GarageContent(state = state, onChoose = { viewModel.onAction(RacerLiveAction.OnCarChoose(it)) }, modifier = modifier)
+    GarageContent(state = state, onAction = viewModel::onAction, modifier = modifier)
 }
 
+/**
+ * The own car with its paints, the cars of the others and the picture quality. [modifier] is for the picture of the car.
+ * Keywords: garage, car, paint, choose, lobby, quality
+ */
 @Composable
-private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, modifier: Modifier = Modifier) {
+private fun GarageContent(state: RacerLiveState, onAction: (RacerLiveAction) -> Unit, modifier: Modifier = Modifier) {
+    val onChoose = { car: CarLook -> onAction(RacerLiveAction.OnCarChoose(car)) }
     val car = state.ownCar
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Box(contentAlignment = Alignment.Center, modifier = modifier.clip(ROUND_SCENERY_SHAPE)) {
@@ -132,6 +137,7 @@ private fun GarageContent(state: RacerLiveState, onChoose: (CarLook) -> Unit, mo
         CarStrengths(values = carOf(car.model), summary = stringResource(car.text.strength))
         Paints(chosen = car.color, onChoose = { onChoose(car.copy(paint = it)) })
         OtherCars(cars = state.otherCars, users = state.users)
+        PictureQualityPicker(state.picture, onAction)
     }
 }
 
@@ -233,5 +239,5 @@ private fun Modifier.paintDot(color: Color): Modifier = clip(CircleShape).backgr
 @Preview
 @Composable
 private fun RacerGaragePreview() {
-    SchneaggchatTheme { GarageContent(state = previewGarageState(), onChoose = {}, modifier = Modifier.fillMaxWidth().height(170.dp)) }
+    SchneaggchatTheme { GarageContent(state = previewGarageState(), onAction = {}, modifier = Modifier.fillMaxWidth().height(170.dp)) }
 }

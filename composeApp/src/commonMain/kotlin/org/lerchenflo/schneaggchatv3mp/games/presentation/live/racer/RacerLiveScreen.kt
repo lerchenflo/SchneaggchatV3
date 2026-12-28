@@ -24,6 +24,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -182,11 +183,12 @@ private fun RunningRace(
             steering = steering,
             followedId = followedId,
             ownCar = state.ownCar,
-            hasPlainPicture = state.hasPlainPicture,
+            picture = state.picture,
             users = state.users,
             serverNow = serverNow,
             onShown = { isShown = true },
             onFailed = onFailed,
+            onMeasured = { onAction(RacerLiveAction.OnPictureMeasured(it)) },
             modifier = Modifier.overWholeWindow(),
         )
         HornGlowPicture(glow = rearView.glow, users = state.users, modifier = Modifier.overWholeWindow())
@@ -259,6 +261,7 @@ private fun RaceControls(
     val numbers by rememberRacerNumbers(race, followedId)
     val needle = rememberNeedle(race, followedId)
     val rankChange = rememberRankChange(numbers.rank, followedId, isSorting = { serverNow() < overview.startsAt + RANKS_SORT_MILLIS })
+    var isPictureOpen by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(modifier = modifier) {
         val isWide = maxWidth > maxHeight
         val isLow = maxHeight < LOW_SCREEN
@@ -273,6 +276,8 @@ private fun RaceControls(
         ) {
             // Nobody behind: the picture stays free
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
+            state.slowPictureHelp?.let { SlowPictureMessage(it, onAction) }
+            if (isPictureOpen) PictureQualityCard(state.picture, onAction, onClose = { isPictureOpen = false })
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
             numbers.sharpBend?.let { SharpBendWarning(it) }
             if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers)
@@ -287,8 +292,8 @@ private fun RaceControls(
                     modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 )
             }
-            isDesktop -> KeyboardControls(steering = steering, hasPlainPicture = state.hasPlainPicture, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
-            else -> DrivingControls(steering = steering, hasPlainPicture = state.hasPlainPicture, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
+            isDesktop -> KeyboardControls(steering = steering, onPictureClick = { isPictureOpen = !isPictureOpen }, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
+            else -> DrivingControls(steering = steering, onPictureClick = { isPictureOpen = !isPictureOpen }, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
         }
         StartCountdown(startsAt = overview.startsAt, howTo = howTo.takeUnless { state.isWatching }, serverNow = serverNow, modifier = Modifier.align(CountdownPlace))
         if (call != null) RaceCallText(call = call, modifier = Modifier.align(placeOf(call, isLow)))

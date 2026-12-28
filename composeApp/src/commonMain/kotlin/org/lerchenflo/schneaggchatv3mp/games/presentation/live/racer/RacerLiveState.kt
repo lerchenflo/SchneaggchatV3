@@ -8,13 +8,17 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveMember
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerPicture
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.toCarLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.DriverCars
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PictureMeasurement
 
+/** Everything the race screen shows, made by [RacerLiveViewModel]. What moves is in the [race]. */
 @Stable
-data class RacerLiveState(
+internal data class RacerLiveState(
     val ownUserId: String = "",
     val lobby: LiveLobby? = null,
     val isReconnecting: Boolean = false,
@@ -32,7 +36,9 @@ data class RacerLiveState(
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,
     /** Without the surroundings, for a slow device. */
-    val hasPlainPicture: Boolean = false,
+    val picture: RacerPicture = RacerPicture(),
+    /** What the player hears about a slow picture, null for nothing. */
+    val slowPictureHelp: SlowPictureHelp? = null,
 ) {
     private val ownMember: LiveMember? get() = lobby?.members?.find { it.userId == ownUserId }
 
@@ -90,14 +96,20 @@ data class RacerLiveState(
     val nextWatchedId: String? get() = drivingIds.let { driving -> driving.getOrNull(driving.indexOf(watchedId) + 1) ?: driving.firstOrNull() }
 }
 
-sealed interface RacerLiveAction {
+/** What the player does on the race screen, for [RacerLiveViewModel]. */
+internal sealed interface RacerLiveAction {
     data class OnCarChoose(val car: CarLook) : RacerLiveAction
     data class OnLightHornHold(val isHeld: Boolean) : RacerLiveAction
     data object OnBoost : RacerLiveAction
 
     /** [button]: LEFT, RIGHT or HAZARD. */
     data class OnBlinkerPress(val button: BlinkerSide) : RacerLiveAction
-    data object OnPictureSwitch : RacerLiveAction
+    /** Null: automatic. */
+    data class OnPictureQualityChoose(val quality: PictureQuality?) : RacerLiveAction
+    data class OnPictureMeasured(val measurement: PictureMeasurement) : RacerLiveAction
+
+    /** The message about the slow picture goes away. [isDeclined]: the player doesn't want to be asked again. */
+    data class OnSlowPictureDismiss(val isDeclined: Boolean) : RacerLiveAction
     data object OnWatchNextClick : RacerLiveAction
     data object OnPlayAgainClick : RacerLiveAction
     data object OnBackToLobbyClick : RacerLiveAction
