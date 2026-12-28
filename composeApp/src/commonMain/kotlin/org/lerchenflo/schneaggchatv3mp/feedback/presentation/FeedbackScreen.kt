@@ -148,7 +148,7 @@ private fun FeedbackEntryList(
             val entries = state.visibleEntries
             sectionHeader(key = "header_new", text = Res.string.feedback_section_new)
             entryRows(entries.subList(0, state.pinnedEntryCount), state, onAction)
-            sectionHeader(key = "header_most_liked", text = Res.string.feedback_section_most_liked)
+            sectionHeader(key = "header_most_liked", text = Res.string.feedback_section_most_liked, hasBarAbove = true)
             entryRows(entries.subList(state.pinnedEntryCount, entries.size), state, onAction)
         } else {
             entryRows(state.visibleEntries, state, onAction)
@@ -156,10 +156,13 @@ private fun FeedbackEntryList(
     }
 }
 
-/** [key] must not look like an entry id, the rows use those as keys. */
-private fun LazyListScope.sectionHeader(key: String, text: StringResource) {
+/** [key] must not look like an entry id, the rows use those as keys. [hasBarAbove] splits it from the section before. */
+private fun LazyListScope.sectionHeader(key: String, text: StringResource, hasBarAbove: Boolean = false) {
     item(key = key, contentType = "header") {
-        ListSectionHeader(text = stringResource(text), modifier = Modifier.animateItem())
+        Column(modifier = Modifier.animateItem()) {
+            if (hasBarAbove) HorizontalDivider(modifier = Modifier.padding(top = 8.dp), thickness = 4.dp)
+            ListSectionHeader(text = stringResource(text))
+        }
     }
 }
 
@@ -473,31 +476,49 @@ private fun CenteredMessage(
 @Preview
 @Composable
 private fun FeedbackScreenPreview() {
-    val entries = listOf(
-        previewFeedbackEntry,
+    val now = 1_798_000_000_000L
+    val lastWeek = now - 7 * 24 * 60 * 60 * 1000L
+    val new = listOf("Send several photos as one album" to 2, "Mute a group until tomorrow" to 0).mapIndexed { index, (title, upvotes) ->
         previewFeedbackEntry.copy(
-            id = "2",
-            title = "Share your live location",
-            description = "Share your location with chosen friends and see them on the map.",
-            status = FeedbackStatus.IMPLEMENTED,
-            myVote = FeedbackVote.DIDNT_KNOW,
-            upvotes = 30,
-            downvotes = 1,
-            didntKnowCount = 7,
-            notNeededCount = 2,
+            id = "new_$index",
+            title = title,
+            status = FeedbackStatus.REQUESTED,
+            upvotes = upvotes,
+            downvotes = 0,
+            myVote = FeedbackVote.NONE,
+            commentCount = index,
             latestDevComment = null,
-            isSeeded = true,
-            seedKey = null,
-            isPremium = true,
-        ),
-    )
+            createdAt = now,
+        )
+    }
+    val liked = listOf(
+        "Share your live location" to 30,
+        "Dark mode for the map" to 24,
+        "Search inside a chat" to 17,
+        "Repeat an event every week" to 11,
+        "More reactions" to 8,
+        "Bigger text in chats" to 5,
+    ).mapIndexed { index, (title, upvotes) ->
+        previewFeedbackEntry.copy(
+            id = "liked_$index",
+            title = title,
+            status = if (index == 0) FeedbackStatus.PLANNED else FeedbackStatus.REQUESTED,
+            upvotes = upvotes,
+            latestDevComment = previewFeedbackEntry.latestDevComment.takeIf { index == 0 },
+            isPremium = index == 0,
+            createdAt = lastWeek,
+        )
+    }
     SchneaggchatTheme {
         FeedbackScreen(
             state = FeedbackState(
-                entries = entries,
-                visibleEntries = entries,
+                entries = new + liked,
+                visibleEntries = new + liked,
+                pinnedEntryCount = new.size,
+                tabCounts = mapOf(FeedbackTab.REQUESTS to new.size + liked.size),
                 isLoading = false,
-                tabLastSeenBeforeVisit = FeedbackTab.entries.associateWith { 0L },
+                nowMillis = now,
+                tabLastSeenBeforeVisit = FeedbackTab.entries.associateWith { lastWeek },
             ),
             onAction = {}
         )
