@@ -196,8 +196,12 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
         steerable?.duck(now)
     }
 
-    /** Swings also when nobody is there. */
+    /**
+     * Swings also when nobody is there, but not in a match without pushing.
+     * Keywords: push, shove, swing, button
+     */
     fun push() {
+        if (!match.hasPushing) return
         steerable?.push(pushTarget?.side ?: PushSide.LEFT, pushTarget?.userId, now)
     }
 
@@ -211,7 +215,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     /** The one before stays until somebody else is clearly nearer, so it doesn't jump between two who run side by side. */
     private fun findPushTarget(): PushTarget? {
-        val own = steerable?.takeUnless { it.body.isFlying() } ?: return null
+        val own = steerable?.takeUnless { it.body.isFlying() || !match.hasPushing } ?: return null
         val reach = if (own.status.held == RunnerItem.STRONG_PUSH) STRONG_PUSH_REACH else PUSH_REACH
         val nearest = runs.filter { it !== own && canBePushed(own, it, reach) }
             .minByOrNull { abs(aheadOf(own, it)) - if (it.userId == pushTarget?.userId) TARGET_STAYS_METERS else 0.0 } ?: return null
@@ -222,7 +226,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
     private fun canBePushed(own: OwnRun, other: Run, reach: Double): Boolean {
         val lanesAside = abs(other.body.lane - own.body.lane)
         val farthestBehind = if (lanesAside == 0) PUSH_FARTHEST_BEHIND_IN_LANE else PUSH_FARTHEST_BEHIND
-        return other.isRunning && !other.isProtected(now) && lanesAside <= 1 && aheadOf(own, other) in -minOf(reach, farthestBehind)..minOf(reach, PUSH_FARTHEST_AHEAD)
+        return other.isRunning && !other.isProtected(now) && !other.isSafeFromPush(now) && lanesAside <= 1 && aheadOf(own, other) in -minOf(reach, farthestBehind)..minOf(reach, PUSH_FARTHEST_AHEAD)
     }
 
     private fun aheadOf(own: OwnRun, other: Run): Double = other.distanceAt(now) - own.distanceAt(now)

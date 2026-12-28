@@ -44,6 +44,7 @@ sealed interface RunnerFrame {
         val mode: RunnerMode,
         val speed: RunnerSpeed,
         val lanes: Int = LANES,
+        val pushing: Boolean = true,
         val runners: List<RunnerDto> = emptyList(),
         val sections: List<RunnerSectionDto> = emptyList(),
         val objects: List<RunnerObjectDto> = emptyList(),
@@ -95,6 +96,7 @@ sealed interface RunnerFrame {
         val epoch: Int? = null,
         val isHit: Boolean = false,
         val isBlocked: Boolean = false,
+        val pushSafeUntil: Long? = null,
     ) : RunnerFrame
 
     @Serializable
@@ -115,6 +117,7 @@ sealed interface RunnerFrame {
         val mode: RunnerMode,
         val speed: RunnerSpeed,
         val lanes: Int = LANES,
+        val pushing: Boolean = true,
         val runners: List<RunnerDto> = emptyList(),
         val sections: List<RunnerSectionDto> = emptyList(),
         val objects: List<RunnerObjectDto> = emptyList(),
@@ -135,6 +138,7 @@ data class RunnerDto(
     val coins: Int = 0,
     val stumbles: List<Long> = emptyList(),
     val protectedUntil: Long? = null,
+    val pushSafeUntil: Long? = null,
     val shieldUntil: Long? = null,
     val magnetUntil: Long? = null,
     val highJumpUntil: Long? = null,
@@ -229,6 +233,7 @@ fun RunnerMatch?.after(frame: RunnerFrame): RunnerMatch {
             mode = frame.mode,
             speed = frame.speed,
             lanes = frame.lanes.coerceIn(FEWEST_LANES, MOST_LANES),
+            hasPushing = frame.pushing,
             runners = frame.runners.map { it.toStatus() },
             sections = frame.sections.map { it.toSection() },
             objects = frame.objects.map { it.toObject() },
@@ -239,6 +244,7 @@ fun RunnerMatch?.after(frame: RunnerFrame): RunnerMatch {
             mode = frame.mode,
             speed = frame.speed,
             lanes = frame.lanes.coerceIn(FEWEST_LANES, MOST_LANES),
+            hasPushing = frame.pushing,
             runners = frame.runners.map { it.toStatus() },
             sections = frame.sections.map { it.toSection() },
             objects = frame.objects.map { it.toObject() },
@@ -298,7 +304,8 @@ private fun RunnerMatch.withPush(frame: RunnerFrame.Push): RunnerMatch {
         val earning = if (frame.isBlocked) it else it.earning(PUSH_POINTS, frame.at)
         earning.copy(held = it.held.takeIf { item -> item != RunnerItem.STRONG_PUSH })
     }.withStatus(frame.toId) {
-        if (frame.isBlocked) it.copy(shieldUntil = 0, protectedUntil = frame.at + PROTECTED_MS) else it
+        val safe = it.copy(pushSafeUntil = frame.pushSafeUntil ?: it.pushSafeUntil)
+        if (frame.isBlocked) safe.copy(shieldUntil = 0, protectedUntil = frame.at + PROTECTED_MS) else safe
     }.afterEvent(event)
 }
 
@@ -327,6 +334,7 @@ private fun RunnerDto.toStatus() = RunnerStatus(
     coins = coins,
     stumbles = stumbles,
     protectedUntil = protectedUntil ?: 0,
+    pushSafeUntil = pushSafeUntil ?: 0,
     shieldUntil = shieldUntil ?: 0,
     magnetUntil = magnetUntil ?: 0,
     highJumpUntil = highJumpUntil ?: 0,

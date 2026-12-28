@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ButtonSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ButtonSideSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
+import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -36,6 +37,7 @@ class RunnerLiveViewModel(
     userIdentityRepository: UserIdentityRepository,
     appVersion: AppVersion,
     private val gameSaves: GameSaveRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     val isDesktop: Boolean = appVersion.isDesktop()
@@ -49,6 +51,7 @@ class RunnerLiveViewModel(
     init {
         repository.lobby.collectInto { copy(lobby = it) }
         repository.connection.collectInto { copy(isReconnecting = it == LiveConnectionState.RECONNECTING) }
+        settingsRepository.getDevSettingsFlow().collectInto { copy(showsFrameRate = it) }
         viewModelScope.launch { repository.match.collect { onMatch(it as? RunnerMatch) } }
         repository.observePlayers(userIdentityRepository) { match -> (match as? RunnerMatch).playerIds() }
             .collectInto { copy(users = it) }

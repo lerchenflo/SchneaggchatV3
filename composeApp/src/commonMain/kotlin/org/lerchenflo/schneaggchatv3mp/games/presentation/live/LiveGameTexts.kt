@@ -9,15 +9,15 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.Castle
 import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Filter4
 import androidx.compose.material.icons.filled.Gesture
 import androidx.compose.material.icons.filled.Grid3x3
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.HistoryEdu
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PersonSearch
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Skateboarding
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.SportsEsports
@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOT_COUNT_SETTING
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
@@ -56,7 +57,12 @@ import schneaggchatv3mp.composeapp.generated.resources.live_option_last_driver
 import schneaggchatv3mp.composeapp.generated.resources.live_option_light
 import schneaggchatv3mp.composeapp.generated.resources.live_option_new_viewers
 import schneaggchatv3mp.composeapp.generated.resources.live_option_nobody
+import schneaggchatv3mp.composeapp.generated.resources.live_option_race
+import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
+import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
+import schneaggchatv3mp.composeapp.generated.resources.live_option_rush_hour
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
+import schneaggchatv3mp.composeapp.generated.resources.live_option_together
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_count
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_count_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_bot_level
@@ -66,32 +72,28 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_guess_second
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_impostors
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_jass_variant
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_kilometers
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_live_pins_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_meeting_seconds
-import schneaggchatv3mp.composeapp.generated.resources.live_option_race
-import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
-import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
-import schneaggchatv3mp.composeapp.generated.resources.live_option_rush_hour
-import schneaggchatv3mp.composeapp.generated.resources.live_option_together
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_levels_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_min_bid
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_must_move_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_on_death
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_pushing
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_pushing_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_rare_letters
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_runners
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_start_chips
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents_description
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_rare_letters
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early
-import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
-import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 
 /** The one setting whose options are map regions; it gets the searchable region list. */
 const val REGION_SETTING = "region"
@@ -111,6 +113,7 @@ internal const val LANES_SETTING = "lanes"
 
 /** Of Snail Rush, where nobody comes towards the players. */
 internal const val TRACK_LANES_SETTING = "trackLanes"
+internal const val PUSHING_SETTING = "pushing"
 private const val CRASH_IMPACT_SETTING = "impact"
 private const val CURVES_SETTING = "curves"
 
@@ -201,6 +204,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "traffic" -> stringResource(Res.string.live_setting_traffic)
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes)
     TRACK_LANES_SETTING -> stringResource(Res.string.live_setting_track_lanes)
+    PUSHING_SETTING -> stringResource(Res.string.live_setting_pushing)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves)
     "items" -> stringResource(Res.string.live_setting_items)
@@ -240,6 +244,7 @@ internal fun settingTitle(key: String): String = when (key) {
 @Composable
 internal fun settingDescription(key: String): String? = when (key) {
     "rush" -> stringResource(Res.string.live_setting_rush_description)
+    PUSHING_SETTING -> stringResource(Res.string.live_setting_pushing_description)
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes_description)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact_description)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves_description)

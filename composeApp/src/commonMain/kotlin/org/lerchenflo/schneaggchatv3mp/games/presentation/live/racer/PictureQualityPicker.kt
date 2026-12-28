@@ -29,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
+import schneaggchatv3mp.composeapp.generated.resources.live_picture_fps
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_quality
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_quality_automatic
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_quality_automatic_now
@@ -52,14 +53,17 @@ internal val PictureQuality.label: StringResource
     }
 
 /**
- * The [PictureQualityPicker] on the running race.
+ * The [PictureQualityPicker] on the running race, with the [picturesPerSecond] that the choice leads to. Null until they are counted.
  * Keywords: picture, quality, card, race, settings, close
  */
 @Composable
-internal fun PictureQualityCard(picture: RacerPicture, onAction: (RacerLiveAction) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+internal fun PictureQualityCard(picture: RacerPicture, picturesPerSecond: Int?, onAction: (RacerLiveAction) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     HudSurface(modifier = modifier.widthIn(max = 320.dp)) {
         Row(modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp)) {
-            PictureQualityPicker(picture, onAction, modifier = Modifier.weight(1f))
+            Column(modifier = Modifier.weight(1f)) {
+                PictureQualityPicker(picture, onAction)
+                picturesPerSecond?.let { Text(text = stringResource(Res.string.live_picture_fps, it), style = MaterialTheme.typography.bodySmall) }
+            }
             IconButton(onClick = onClose) { Icon(imageVector = Icons.Default.Close, contentDescription = stringResource(Res.string.close)) }
         }
     }
@@ -104,11 +108,11 @@ internal fun PictureQualityPicker(picture: RacerPicture, onAction: (RacerLiveAct
 @Preview
 @Composable
 private fun PictureQualityAutomaticPreview() {
-    SchneaggchatTheme { PictureQualityCard(RacerPicture(recommended = PictureQuality.HIGH), onAction = {}, onClose = {}) }
+    SchneaggchatTheme { PictureQualityCard(RacerPicture(recommended = PictureQuality.HIGH), picturesPerSecond = 58, onAction = {}, onClose = {}) }
 }
 
 @Preview
 @Composable
 private fun PictureQualityChosenPreview() {
-    SchneaggchatTheme { PictureQualityCard(RacerPicture(chosen = PictureQuality.BEST, recommended = PictureQuality.LOW), onAction = {}, onClose = {}) }
+    SchneaggchatTheme { PictureQualityCard(RacerPicture(chosen = PictureQuality.BEST, recommended = PictureQuality.LOW), picturesPerSecond = null, onAction = {}, onClose = {}) }
 }

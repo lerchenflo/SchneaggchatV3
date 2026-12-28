@@ -1,8 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -36,7 +34,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -87,7 +84,6 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_push
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_swap_sides
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_throw_slime
-import schneaggchatv3mp.composeapp.generated.resources.live_runner_your_place
 
 private const val MAX_SHOWN_STANDINGS = 3
 private const val JUMP_SCALE = 1.35f
@@ -113,7 +109,6 @@ private const val LOW_EFFECT_SHARE = 0.25f
 
 /** The bar stays full as long as an effect lasts longer than this. */
 private const val EFFECT_BAR_MILLIS = 8_000L
-private const val OWN_PLACE_MILLIS = 3_000L
 
 /** The way out and below it the own numbers to the left, how far it is in the middle, the others to the right. */
 @Composable
@@ -281,27 +276,6 @@ private fun Metres(metres: Int, isMain: Boolean) {
     )
 }
 
-/** Only for a moment, the standings go on showing it. */
-@Composable
-internal fun OwnPlace(place: Int) {
-    var isShown by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(OWN_PLACE_MILLIS)
-        isShown = false
-    }
-    AnimatedVisibility(visible = isShown, exit = fadeOut()) {
-        Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-            Text(
-                text = stringResource(Res.string.live_runner_your_place, place),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Black,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            )
-        }
-    }
-}
-
 /** The best ones, and the own runner also when it is further down. */
 @Composable
 private fun RunnerStandings(standings: List<RunnerStatus>, mode: RunnerMode, users: Map<String, UserIdentity>, ownUserId: String) {
@@ -363,12 +337,15 @@ private fun StandingLine(place: Int, runner: RunnerStatus, mode: RunnerMode, use
     }
 }
 
-/** For the thumb that doesn't swipe: pushing, and above it what is thrown. */
+/**
+ * For the thumb that doesn't swipe: pushing, unless the match goes without it, and above it what is thrown.
+ * Keywords: buttons, push, slime, throw, controls
+ */
 @Composable
-internal fun RunnerButtons(numbers: RunnerNumbers, serverNow: () -> Long, onAction: (RunnerLiveAction) -> Unit, modifier: Modifier = Modifier) {
+internal fun RunnerButtons(numbers: RunnerNumbers, hasPushing: Boolean, serverNow: () -> Long, onAction: (RunnerLiveAction) -> Unit, modifier: Modifier = Modifier) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
         if (numbers.held == RunnerItem.SLIME) SlimeButton(onClick = { onAction(RunnerLiveAction.OnThrowSlime) })
-        PushButton(
+        if (hasPushing) PushButton(
             side = numbers.pushSide,
             isStrong = numbers.held == RunnerItem.STRONG_PUSH,
             readyAt = numbers.pushReadyAt,
@@ -485,8 +462,8 @@ private fun RunnerButtonsPreview() {
     SchneaggchatTheme {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
             RunnerEffects(effects = previewRunnerNumbers.effects, serverNow = { 30_000L })
-            RunnerButtons(numbers = previewRunnerNumbers, serverNow = { 30_000L }, onAction = {})
-            RunnerButtons(numbers = RunnerNumbers(), serverNow = { 30_000L }, onAction = {})
+            RunnerButtons(numbers = previewRunnerNumbers, hasPushing = true, serverNow = { 30_000L }, onAction = {})
+            RunnerButtons(numbers = RunnerNumbers(), hasPushing = true, serverNow = { 30_000L }, onAction = {})
         }
     }
 }

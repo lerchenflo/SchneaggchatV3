@@ -1,7 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -33,7 +31,7 @@ internal fun interface StageShow {
  * @param onShown the picture is there, whatever covered it can go.
  * @param onFailed this device can't show it, nothing will ever be seen here.
  * @param control what the player decides about the picture, the same one as long as the [key]. Null: they can't.
- * @param showsFrameRate small over the picture, how many pictures a second there are.
+ * @param frameRate counts the pictures, null: nobody wants to know.
  * Keywords: 3d, stage, picture, frame rate, filament, show
  */
 @Composable
@@ -46,7 +44,7 @@ internal fun StageView(
     look: PostProcessing = StageLook,
     prepare: suspend () -> Unit = {},
     control: PictureControl? = null,
-    showsFrameRate: Boolean = true,
+    frameRate: FrameRate? = null,
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
@@ -55,11 +53,7 @@ internal fun StageView(
         return
     }
     val isPrepared by rememberIsPrepared(engine, key, prepare)
-    val frameRate = remember { FrameRate() }
-    Box(modifier = modifier) {
-        if (isPrepared) StagePictures(engine, key, onShown, Modifier.fillMaxSize(), look, control, frameRate, open)
-        if (showsFrameRate) FrameRateCorner(frameRate, modifier = Modifier.matchParentSize())
-    }
+    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, control, frameRate, open)
 }
 
 /** [LastingMeshes] go with their engine, so it has to be held already and every new one asks again. */
@@ -85,7 +79,7 @@ private fun StagePictures(
     modifier: Modifier,
     look: PostProcessing,
     control: PictureControl?,
-    frameRate: FrameRate,
+    frameRate: FrameRate?,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
@@ -112,7 +106,7 @@ private fun StagePictures(
                 show.play(frame.frameTimeNanos, current)
                 lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f) }
                 lastNanos = frame.frameTimeNanos
-                if (isShown) frameRate.onPicture(frame.frameTimeNanos)
+                if (isShown) frameRate?.onPicture(frame.frameTimeNanos)
                 if (isShown || view.viewport.width <= 0) return@onFrame
                 finished.check()
                 isShown = finished.hasAny

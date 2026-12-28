@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PICTURE_RADIUS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.math.PI
@@ -35,6 +36,29 @@ internal val ShellHalf = Point3(0.44f, 0.52f, 0.5f)
 private const val SWIRL_STEPS = 26
 private const val SWIRL_TURNS = 2.1f
 private const val BLADES = 3
+
+/** Of the frame around the profile picture. It stands out a bit, so the picture looks set into the shell. */
+private const val FRAME_INSIDE = PICTURE_RADIUS * 0.87f
+private const val FRAME_OUTSIDE = PICTURE_RADIUS * 1.12f
+private const val FRAME_FRONT = 0.1f
+private const val FRAME_BACK = -0.06f
+private const val FRAME_SIDES = 32
+
+/**
+ * Round, stands at the same place as the picture.
+ * Keywords: frame, picture, profile, badge, ring, shell
+ */
+internal fun pictureFrameShape(): MeshShape = meshShape {
+    fun at(side: Int, radius: Float, z: Float): Point3 {
+        val angle = side * 2 * PI.toFloat() / FRAME_SIDES
+        return Point3(radius * cos(angle), radius * sin(angle), z)
+    }
+    repeat(FRAME_SIDES) { side ->
+        val next = side + 1
+        quad(at(side, FRAME_INSIDE, FRAME_FRONT), at(side, FRAME_OUTSIDE, FRAME_FRONT), at(next, FRAME_OUTSIDE, FRAME_FRONT), at(next, FRAME_INSIDE, FRAME_FRONT), WorldColors.pictureFrame, glow = 0.1f)
+        quad(at(side, FRAME_OUTSIDE, FRAME_BACK), at(next, FRAME_OUTSIDE, FRAME_BACK), at(next, FRAME_OUTSIDE, FRAME_FRONT), at(side, FRAME_OUTSIDE, FRAME_FRONT), WorldColors.pictureFrame)
+    }
+}
 
 internal fun boardShape(): MeshShape = meshShape {
     val thickness = BOARD_TOP - 0.18f

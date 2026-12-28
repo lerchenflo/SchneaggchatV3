@@ -7,6 +7,7 @@ internal object HudColors {
     val number = Color(0xFFFFFFFF)
     val numberEdge = Color(0xFF17212E)
     val life = Color(0xFFFF4D5E)
+    val warningSign = Color(0xFFC62828)
     val lostLife = Color(0xFF6B737C)
     val healthGood = Color(0xFF3DCB78)
     val healthMiddle = Color(0xFFF5B324)

@@ -201,7 +201,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         if (input.followedId() != push.fromId && input.followedId() != push.toId) return
         holdAtHit(HOLD_AT_HIT_MILLIS)
         camera.hit(side, strength = if (push.toId == input.followedId()) 0.8f else 0.35f)
-        if (push.toId == input.followedId()) snails.onFollowedPushed(now)
+        if (push.toId == input.followedId()) snails.onFollowedPushed(push.fromId, now)
     }
 
     /** Closely over the shell and right after that over the camera. */

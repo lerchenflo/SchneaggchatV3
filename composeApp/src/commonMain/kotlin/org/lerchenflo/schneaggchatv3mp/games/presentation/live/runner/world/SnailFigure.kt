@@ -83,6 +83,7 @@ internal class SnailMeshes(stage: RunnerStage) {
     val feelers = stage.mesh(feelersShape())
     val propeller = stage.mesh(propellerShape())
     val disc = pictureDisc().let { stage.pictureMesh(it.shape, it.pictureCorners) }
+    val pictureFrame = stage.mesh(pictureFrameShape())
 }
 
 /** One runner. It only shows, everything that counts is in the [Run]. */
@@ -102,6 +103,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val track: Ru
     private val boardParts = axles + board
     private val snailParts = listOf(foot, shell, head, feelers)
     private var disc: StageThing? = null
+    private var pictureFrame: StageThing? = null
     private var picturePaint: MaterialInstance? = null
     private var shownPicture: StagePicture? = null
 
@@ -179,12 +181,23 @@ internal class SnailFigure(private val stage: RunnerStage, private val track: Ru
         picturePaint?.let { stage.changePicture(it, picture) } ?: addDisc(picture)
     }
 
+    /**
+     * The profile picture with the frame around it.
+     * Keywords: picture, profile, disc, frame, shell
+     */
     private fun addDisc(picture: StagePicture) {
         val paint = stage.createPicturePaint(picture).also { picturePaint = it }
-        disc = stage.add(meshes.disc, paint, castsShadow = false).also {
-            it.attachTo(shell)
-            it.moveTo(PicturePlace.x, PicturePlace.y, PicturePlace.z, pitch = PICTURE_PITCH)
-        }
+        disc = stage.add(meshes.disc, paint, castsShadow = false).also(::putOnShell)
+        pictureFrame = stage.add(meshes.pictureFrame, castsShadow = false).also(::putOnShell)
+    }
+
+    /**
+     * To the place of the profile picture, from then on it moves with the shell.
+     * Keywords: attach, shell, picture, place
+     */
+    private fun putOnShell(thing: StageThing) {
+        thing.attachTo(shell)
+        thing.moveTo(PicturePlace.x, PicturePlace.y, PicturePlace.z, pitch = PICTURE_PITCH)
     }
 
     // ── What happens to it ──
@@ -395,5 +408,6 @@ internal class SnailFigure(private val stage: RunnerStage, private val track: Ru
         snailParts.forEach { it.isShown = isShown }
         propeller.isShown = isShown && isFlying
         disc?.isShown = isShown
+        pictureFrame?.isShown = isShown
     }
 }

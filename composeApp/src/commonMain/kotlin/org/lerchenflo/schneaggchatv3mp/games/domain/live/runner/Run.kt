@@ -32,6 +32,12 @@ sealed class Run(status: RunnerStatus, protected val startsAt: Long) {
 
     fun isProtected(now: Long): Boolean = now in protectedFrom..<protectedFrom + PROTECTED_MS || now < status.protectedUntil - startsAt
 
+    /**
+     * Only from other runners, for a while after a push. [now] of the race.
+     * Keywords: safe, protected, push, pushed, again
+     */
+    fun isSafeFromPush(now: Long): Boolean = now < status.pushSafeUntil - startsAt
+
     open fun isShielded(now: Long): Boolean = now < status.shieldUntil - startsAt
 
     fun hasMagnet(now: Long): Boolean = now < status.magnetUntil - startsAt

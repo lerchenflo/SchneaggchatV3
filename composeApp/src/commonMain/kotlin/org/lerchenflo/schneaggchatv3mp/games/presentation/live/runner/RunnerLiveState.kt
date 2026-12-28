@@ -22,6 +22,8 @@ data class RunnerLiveState(
     /** Whom somebody without an own runner looks at, until that one is out; null: the best one. */
     val chosenWatchedId: String? = null,
     val buttonSide: ButtonSide = ButtonSide.LEFT,
+    /** Only for who has the developer settings on. */
+    val showsFrameRate: Boolean = false,
 ) {
     /** Null for who only watches. */
     val own: RunnerStatus? get() = match?.statusOf(ownUserId)

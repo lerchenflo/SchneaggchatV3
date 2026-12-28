@@ -55,7 +55,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.GiveUpAfterLongStart
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HideSystemBars
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.No3dMessage
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCallText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCover
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.StartCountdown
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
@@ -65,6 +64,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibra
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRate
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRateCorner
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_runner_title
@@ -72,8 +73,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_points
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to_keys
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to_keys_no_push
+import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to_no_push
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
-import schneaggchatv3mp.composeapp.generated.resources.live_runner_pushed_you
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_result_detail
 import kotlin.math.roundToInt
 
@@ -87,8 +89,7 @@ private const val OWN_FALL_MILLIS = 1_300L
 private val CountdownPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.3f)
 
 /** In the sky, the road below it stays free. */
-private val CallPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.42f)
-private const val PUSHED_NOTE_MILLIS = 1_800L
+private val PopUpPlace = BiasAlignment(horizontalBias = 0f, verticalBias = -0.42f)
 
 /** [onBackClick] asks before it leaves a running match. */
 @Composable
@@ -148,6 +149,7 @@ private fun RunningRace(
     } else {
         Modifier.keepSwipesFromBackGesture().steerWithFingers(onAction).steerRunnerWithKeys(onAction)
     }
+    val frameRate = remember(race) { FrameRate() }
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
     HideSystemBars()
     Box(modifier = modifier.fillMaxSize().keepScreenOn().then(input)) {
@@ -158,9 +160,11 @@ private fun RunningRace(
             serverNow = serverNow,
             onShown = { isShown = true },
             onFailed = onFailed,
+            frameRate = frameRate.takeIf { state.showsFrameRate },
             modifier = Modifier.overWholeWindow(),
         )
-        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(LiveGameId.RUNNER_LIVE, howToRide(isDesktop)) }
+        if (state.showsFrameRate) FrameRateCorner(frameRate, modifier = Modifier.overWholeWindow())
+        AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(LiveGameId.RUNNER_LIVE, howToRide(isDesktop, match.hasPushing)) }
         AnimatedVisibility(visible = isShown, enter = fadeIn(), exit = ExitTransition.None) {
             RaceControls(
                 state = state,
@@ -178,8 +182,19 @@ private fun RunningRace(
     }
 }
 
+/**
+ * Only names what works in this match.
+ * Keywords: how to, controls, help, keys, swipe, push
+ */
 @Composable
-private fun howToRide(isDesktop: Boolean): String = stringResource(if (isDesktop) Res.string.live_runner_how_to_keys else Res.string.live_runner_how_to)
+private fun howToRide(isDesktop: Boolean, hasPushing: Boolean): String = stringResource(
+    when {
+        isDesktop && hasPushing -> Res.string.live_runner_how_to_keys
+        isDesktop -> Res.string.live_runner_how_to_keys_no_push
+        hasPushing -> Res.string.live_runner_how_to
+        else -> Res.string.live_runner_how_to_no_push
+    },
+)
 
 /** Everything that lies on the 3D picture. */
 @Composable
@@ -194,7 +209,7 @@ private fun RaceControls(
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val pusherId = rememberPusherId(race, state.ownUserId)
+    VibrateWithRace(race, state.ownUserId)
     if (match.end != null) {
         WinnerCall(state = state, end = match.end, modifier = modifier)
         return
@@ -209,9 +224,6 @@ private fun RaceControls(
             RunnerTopBar(state = state, match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick)
             state.placeWhenOut?.let { OwnPlace(place = it) }
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
-            if (pusherId != null) {
-                HudText(text = stringResource(Res.string.live_runner_pushed_you, state.users[pusherId]?.name.text()), style = MaterialTheme.typography.titleMedium)
-            }
         }
         val areButtonsLeft = !state.isWatching && state.buttonSide == ButtonSide.LEFT
         val buttonCorner = if (areButtonsLeft) Alignment.BottomStart else Alignment.BottomEnd
@@ -226,7 +238,7 @@ private fun RaceControls(
                 modifier = Modifier.align(if (isWide) Alignment.BottomEnd else Alignment.BottomCenter).padding(16.dp),
             )
         } else {
-            RunnerButtons(numbers = numbers, serverNow = serverNow, onAction = onAction, modifier = Modifier.align(buttonCorner).padding(16.dp))
+            RunnerButtons(numbers = numbers, hasPushing = match.hasPushing, serverNow = serverNow, onAction = onAction, modifier = Modifier.align(buttonCorner).padding(16.dp))
             SwapSidesButton(
                 startsAt = match.startsAt,
                 serverNow = serverNow,
@@ -236,11 +248,11 @@ private fun RaceControls(
         }
         StartCountdown(
             startsAt = match.startsAt,
-            howTo = howToRide(isDesktop).takeUnless { state.isWatching },
+            howTo = howToRide(isDesktop, match.hasPushing).takeUnless { state.isWatching },
             serverNow = serverNow,
             modifier = Modifier.align(CountdownPlace),
         )
-        if (!state.isWatching) rememberRaceCall(race, state.ownUserId, match.mode)?.let { RaceCallText(call = it, modifier = Modifier.align(CallPlace)) }
+        if (!state.isWatching) rememberRunnerPopUp(race, state.ownUserId, match.mode)?.let { RunnerPopUpIcon(it, state.users, modifier = Modifier.align(PopUpPlace)) }
     }
 }
 
@@ -259,24 +271,21 @@ private fun WinnerCall(state: RunnerLiveState, end: RunnerEnd, modifier: Modifie
 @Composable
 private fun RunnerEnd.winnerNames(state: RunnerLiveState): List<String> = winnerIds.map { state.users[it]?.name.text() }
 
-/** Who pushed the own runner a moment ago. The phone vibrates with everything that happens to that runner. */
+/**
+ * The phone vibrates with everything that happens to the own runner.
+ * Keywords: vibrate, vibration, feel, haptic, happening
+ */
 @Composable
-private fun rememberPusherId(race: RunnerRace, ownUserId: String): String? {
+private fun VibrateWithRace(race: RunnerRace, ownUserId: String) {
     val vibrator = rememberVibrator()
-    var lastPush by remember(race) { mutableStateOf<RunnerHappening.Push?>(null) }
     LaunchedEffect(race, vibrator) {
         val happenings = race.happenings.reader()
         val feel = { happening: RunnerHappening ->
             vibrationOf(happening, ownUserId)?.let(vibrator::play)
-            if (happening is RunnerHappening.Push && happening.toId == ownUserId) lastPush = happening
+            Unit
         }
         while (true) withFrameNanos { happenings.readNew(feel) }
     }
-    LaunchedEffect(lastPush) {
-        delay(PUSHED_NOTE_MILLIS)
-        lastPush = null
-    }
-    return lastPush?.fromId
 }
 
 private fun vibrationOf(happening: RunnerHappening, ownUserId: String): Vibration? = when (happening) {

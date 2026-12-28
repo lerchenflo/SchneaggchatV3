@@ -29,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.Racer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.RacerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.fillWithRacerSample
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.lastingRoad
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRate
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PictureControl
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.PictureMeasurement
@@ -54,6 +55,7 @@ internal fun RacerScene(
     onShown: () -> Unit,
     onFailed: () -> Unit,
     onMeasured: (PictureMeasurement) -> Unit,
+    frameRate: FrameRate,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -71,7 +73,7 @@ internal fun RacerScene(
         RacerMeshes.prepare(race.rules.lanes)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, control = control) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, control = control, frameRate = frameRate) { stage ->
         val clock = FrameClock(serverNow)
         RacerShow(
             stage = stage,
@@ -112,7 +114,7 @@ internal fun GarageScene(car: CarLook, hand: HandTurn, onShown: () -> Unit, onFa
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
     val files by rememberMaterialFiles(onFailed)
-    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }, showsFrameRate = false) { stage ->
+    StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }) { stage ->
         GarageShow(stage, workshop, hand, chosen = { currentCar })
     }
 }

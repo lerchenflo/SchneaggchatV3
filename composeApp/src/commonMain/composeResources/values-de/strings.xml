@@ -3958,6 +3958,8 @@
     <string name="live_runner_metres">%1$d m</string>
     <string name="live_runner_how_to">Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen, nach unten zum Ducken. Tippe zum Schubsen</string>
     <string name="live_runner_how_to_keys">Pfeiltasten zum Lenken, Leertaste zum Schubsen, E zum Schleimwerfen</string>
+    <string name="live_runner_how_to_no_push">Wische nach links oder rechts zum Spurwechseln, nach oben zum Springen, nach unten zum Ducken</string>
+    <string name="live_runner_how_to_keys_no_push">Pfeiltasten zum Lenken, E zum Schleimwerfen</string>
     <string name="live_runner_pushed_you">%1$s hat dich geschubst!</string>
     <string name="live_runner_your_place">Du bist raus: Platz %1$d</string>
     <string name="live_runner_go">Los!</string>
@@ -4097,6 +4099,8 @@
     <string name="live_setting_traffic">Verkehr</string>
     <string name="live_setting_lanes">Spuren pro Richtung</string>
     <string name="live_setting_track_lanes">Spuren</string>
+    <string name="live_setting_pushing">Schubsen</string>
+    <string name="live_setting_pushing_description">Spieler können sich gegenseitig von der Spur schubsen</string>
     <string name="live_setting_lanes_description">Bei nur einer überholst du auf der Gegenfahrbahn</string>
     <string name="live_setting_curves">Kurven</string>
     <string name="live_setting_curves_description">Zu schnell in einer engen Kurve treibt es dich nach außen. Bei „Keine“ ist die Straße gerade und eben</string>

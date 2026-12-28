@@ -16,8 +16,9 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.firstSceneShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.firstSceneShapes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRate
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMaterialFiles
@@ -27,6 +28,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMat
  * The race in 3D from behind the runner [followedId].
  *
  * @param onFailed this device will never show it.
+ * @param frameRate counts the pictures, null: nobody wants to know.
+ * Keywords: snail rush, 3d, race, scene, picture, runner
  */
 @Composable
 internal fun RunnerScene(
@@ -36,6 +39,7 @@ internal fun RunnerScene(
     serverNow: () -> Long,
     onShown: () -> Unit,
     onFailed: () -> Unit,
+    frameRate: FrameRate?,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -46,7 +50,7 @@ internal fun RunnerScene(
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
     val scope = rememberCoroutineScope()
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, prepare = { firstSceneShapes(race.lanes) }) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, prepare = { firstSceneShapes(race.lanes) }, frameRate = frameRate) { stage ->
         val clock = FrameClock(serverNow)
         RunnerShow(
             stage = stage,

@@ -33,6 +33,7 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
     private val targetY = Follower(ARROW_SECONDS)
     private val targetAhead = Follower(ARROW_SECONDS)
     private val followedMark = FollowedMark(stage)
+    private val pusherMark = PusherMark(stage)
     private val snails = LinkedHashMap<String, SnailFigure>()
 
     /** Of runners who gave their place to somebody else. */
@@ -56,11 +57,18 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
         }
         val leading = find(followed.userId) ?: return
         followedMark.show(leading, followed.isRunning && podium == null, now)
+        pusherMark.show(if (podium == null) now else Long.MAX_VALUE, ::find)
         showTarget(race.pushTarget.takeIf { podium == null }, now, leading.z, seconds)
     }
 
-    /** Afterwards it isn't where one last looked. */
-    fun onFollowedPushed(now: Long) = followedMark.onPushed(now)
+    /**
+     * Afterwards the followed snail isn't where one last looked, and one wants to know who it was.
+     * Keywords: pushed, pusher, mark, arrow
+     */
+    fun onFollowedPushed(byUserId: String, now: Long) {
+        followedMark.onPushed(now)
+        pusherMark.onPushed(byUserId, now)
+    }
 
     private fun newSnail(number: Int): SnailFigure {
         val shell = stage.mesh(shellShape(WorldColors.shells[number % WorldColors.shells.size]))

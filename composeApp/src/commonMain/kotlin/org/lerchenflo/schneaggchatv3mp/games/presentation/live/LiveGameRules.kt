@@ -409,22 +409,35 @@ private val boomGridRules = LiveGameRules(
     ),
 )
 
-private fun runnerRules(settings: Map<String, String>) = LiveGameRules(
-    intro = Res.string.live_rules_runner,
-    points = listOf(
-        point(Icons.Default.PanTool, Res.string.live_runner_push, Res.string.live_rules_runner_push_text),
-        point(Icons.Default.LocalShipping, Res.string.live_rules_runner_platform, Res.string.live_rules_runner_platform_text),
-    ) + if (settings["items"] == "true") runnerItemRules + listOfNotNull(doublePointsRule.takeIf { settings["mode"] == RunnerMode.POINTS.name }) else emptyList(),
-)
+/**
+ * What is said about Snail Rush, only with what is switched on in the [settings] of the lobby.
+ * Keywords: rules, snail, runner, push, items, lobby
+ */
+private fun runnerRules(settings: Map<String, String>): LiveGameRules {
+    val hasPushing = settings[PUSHING_SETTING] != "false"
+    val hasItems = settings["items"] == "true"
+    val hasPoints = settings["mode"] == RunnerMode.POINTS.name
+    return LiveGameRules(
+        intro = Res.string.live_rules_runner,
+        points = listOfNotNull(
+            point(Icons.Default.PanTool, Res.string.live_runner_push, Res.string.live_rules_runner_push_text).takeIf { hasPushing },
+            point(Icons.Default.LocalShipping, Res.string.live_rules_runner_platform, Res.string.live_rules_runner_platform_text),
+            *(if (hasItems) runnerItemRules else emptyList()).toTypedArray(),
+            strongPushRule.takeIf { hasItems && hasPushing },
+            doublePointsRule.takeIf { hasItems && hasPoints },
+        ),
+    )
+}
 
 private val doublePointsRule = point(RunnerItem.DOUBLE_POINTS.icon, RunnerItem.DOUBLE_POINTS.title, Res.string.live_rules_runner_double_points_text)
+
+private val strongPushRule = point(RunnerItem.STRONG_PUSH.icon, RunnerItem.STRONG_PUSH.title, Res.string.live_rules_runner_strong_push_text)
 
 private val runnerItemRules = listOf(
     point(RunnerItem.MAGNET.icon, RunnerItem.MAGNET.title, Res.string.live_rules_runner_magnet_text),
     point(RunnerItem.SHIELD.icon, RunnerItem.SHIELD.title, Res.string.live_rules_runner_shield_text),
     point(RunnerItem.HIGH_JUMP.icon, RunnerItem.HIGH_JUMP.title, Res.string.live_rules_runner_high_jump_text),
     point(RunnerItem.SLIME.icon, RunnerItem.SLIME.title, Res.string.live_rules_runner_slime_text),
-    point(RunnerItem.STRONG_PUSH.icon, RunnerItem.STRONG_PUSH.title, Res.string.live_rules_runner_strong_push_text),
     point(RunnerItem.PROPELLER.icon, RunnerItem.PROPELLER.title, Res.string.live_rules_runner_propeller_text),
 )
 

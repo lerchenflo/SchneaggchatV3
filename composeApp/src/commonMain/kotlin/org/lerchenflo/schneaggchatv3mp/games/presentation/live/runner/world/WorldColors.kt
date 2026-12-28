@@ -41,6 +41,8 @@ internal object WorldColors {
     val boardGrip = Color(0xFF424242)
     val wheel = Color(0xFFFF7043)
     val target = Color(0xFFFF5252)
+    val pusher = Color(0xFFE53935)
+    val pictureFrame = Color(0xFFFAFAFA)
     val followed = Color(0xFF26E0F5)
     val star = Color(0xFFFFD740)
     val dust = Color(0xFFF3EDE2)

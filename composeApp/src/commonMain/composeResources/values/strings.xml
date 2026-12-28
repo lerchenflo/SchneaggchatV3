@@ -3963,6 +3963,8 @@
     <string name="live_runner_metres">%1$d m</string>
     <string name="live_runner_how_to">Swipe left or right to change lanes, up to jump, down to duck. Tap to push</string>
     <string name="live_runner_how_to_keys">Arrow keys to steer, space to push, E to throw slime</string>
+    <string name="live_runner_how_to_no_push">Swipe left or right to change lanes, up to jump, down to duck</string>
+    <string name="live_runner_how_to_keys_no_push">Arrow keys to steer, E to throw slime</string>
     <string name="live_runner_pushed_you">%1$s pushed you!</string>
     <string name="live_runner_your_place">You are out: place %1$d</string>
     <string name="live_runner_go">Go!</string>
@@ -4102,6 +4104,8 @@
     <string name="live_setting_traffic">Traffic</string>
     <string name="live_setting_lanes">Lanes per direction</string>
     <string name="live_setting_track_lanes">Lanes</string>
+    <string name="live_setting_pushing">Pushing</string>
+    <string name="live_setting_pushing_description">Players can push each other off their lane</string>
     <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
     <string name="live_setting_curves">Curves</string>
     <string name="live_setting_curves_description">Too fast in a tight one and you drift outwards. With "None" the road is straight and flat</string>

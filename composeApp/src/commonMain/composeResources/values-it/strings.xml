@@ -3952,6 +3952,8 @@
     <string name="live_runner_metres">%1$d m</string>
     <string name="live_runner_how_to">Scorri a sinistra o destra per cambiare corsia, in su per saltare, in giù per abbassarti. Tocca per spingere</string>
     <string name="live_runner_how_to_keys">Frecce per guidare, barra spaziatrice per spingere, E per lanciare la bava</string>
+    <string name="live_runner_how_to_no_push">Scorri a sinistra o destra per cambiare corsia, in su per saltare, in giù per abbassarti</string>
+    <string name="live_runner_how_to_keys_no_push">Frecce per guidare, E per lanciare la bava</string>
     <string name="live_runner_pushed_you">%1$s ti ha dato una spinta!</string>
     <string name="live_runner_your_place">Sei fuori: posto %1$d</string>
     <string name="live_runner_go">Via!</string>
@@ -4091,6 +4093,8 @@
     <string name="live_setting_traffic">Traffico</string>
     <string name="live_setting_lanes">Corsie per direzione</string>
     <string name="live_setting_track_lanes">Corsie</string>
+    <string name="live_setting_pushing">Spinte</string>
+    <string name="live_setting_pushing_description">I giocatori possono spingersi fuori dalla corsia</string>
     <string name="live_setting_lanes_description">Con una sola sorpassi sulla corsia opposta</string>
     <string name="live_setting_curves">Curve</string>
     <string name="live_setting_curves_description">Troppo veloce in una curva stretta e scivoli verso fuori. Con «Nessuno» la strada è dritta e piana</string>

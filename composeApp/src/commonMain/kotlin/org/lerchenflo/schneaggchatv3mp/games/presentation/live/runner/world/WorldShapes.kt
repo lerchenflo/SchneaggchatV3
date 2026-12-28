@@ -37,6 +37,8 @@ internal fun MeshShape.forLanes(lanes: Int): MeshShape {
 }
 
 private const val BAR_DEPTH = 0.3f
+private const val SIGN_DEPTH = 0.36f
+private const val SIGN_WIDTH = 0.8f
 private const val RING_SIDES = 32
 private const val RING_HEIGHT = 0.06f
 private const val WIND_LENGTH = 7f
@@ -51,6 +53,7 @@ internal fun lowBarShape(): MeshShape = meshShape {
     val height = LOW_HEIGHT.toFloat()
     for (side in listOf(-1f, 1f)) box(Point3(side * 0.75f, 0f, -0.5f), 0.14f, height * 0.9f, 0.5f, WorldColors.gateBlack)
     stripes(bottom = height * 0.5f, height = height * 0.5f, count = 5, first = WorldColors.barRed, second = WorldColors.barWhite)
+    waySign(bottom = height * 0.42f, height = height * 0.62f, isUp = true, WorldColors.barWhite)
 }
 
 /** To duck under. */
@@ -61,6 +64,7 @@ internal fun highBarShape(): MeshShape = meshShape {
     val high = top - 0.45f
     stripes(bottom = HIGH_BAR_BOTTOM, height = low - HIGH_BAR_BOTTOM, count = 4, first = WorldColors.gateYellow, second = WorldColors.gateBlack)
     stripes(bottom = high, height = top - high, count = 4, first = WorldColors.gateYellow, second = WorldColors.gateBlack)
+    waySign(bottom = HIGH_BAR_BOTTOM - 0.04f, height = low - HIGH_BAR_BOTTOM + 0.08f, isUp = false, WorldColors.gateYellow)
     // Open between the two, or nobody would see what comes behind it
     for (side in listOf(-1f, 1f)) tube(Point3(side * THING_WIDTH / 2, high, -0.5f), Point3(0f, low, -0.5f), 0.045f, 0.045f, WorldColors.gateBlack, sides = 6)
 }
@@ -71,6 +75,21 @@ private fun MeshBuilder.stripes(bottom: Float, height: Float, count: Int, first:
         val x = -THING_WIDTH / 2 + width * (stripe + 0.5f)
         box(Point3(x, bottom, -0.5f), width, height, BAR_DEPTH, if (stripe % 2 == 0) first else second, glow = 0.12f)
     }
+}
+
+/**
+ * In the middle of a barrier: a dark plate with an arrow that says where to go, over it or below it.
+ * Keywords: sign, arrow, barrier, jump, duck, up, down
+ */
+private fun MeshBuilder.waySign(bottom: Float, height: Float, isUp: Boolean, color: Color) {
+    val z = -0.5f + SIGN_DEPTH / 2
+    box(Point3(0f, bottom, -0.5f), SIGN_WIDTH, height, SIGN_DEPTH, WorldColors.gateBlack)
+    val upwards = if (isUp) 1f else -1f
+    fun at(x: Float, y: Float) = Point3(x, bottom + height / 2 + upwards * y * height, z + 0.01f)
+    val right = listOf(at(0f, 0.05f), at(0.28f, -0.25f), at(0.28f, -0.03f), at(0f, 0.27f))
+    val left = listOf(at(-0.28f, -0.25f), at(0f, 0.05f), at(0f, 0.27f), at(-0.28f, -0.03f))
+    // Upside down their corners go round the other way, and one would see them from behind
+    listOf(right, left).map { if (isUp) it else it.reversed() }.forEach { (a, b, c, d) -> quad(a, b, c, d, color, glow = 0.3f) }
 }
 
 /** Two on top of each other, to dodge. One meter long, longer ones are stretched. */

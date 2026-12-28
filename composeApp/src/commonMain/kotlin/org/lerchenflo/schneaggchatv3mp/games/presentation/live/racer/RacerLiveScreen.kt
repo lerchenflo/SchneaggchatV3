@@ -62,6 +62,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.liveWinnerText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.CRASH_FILM_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRate
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_racer_title
@@ -84,9 +85,6 @@ private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
 
 /** Right below the block with the own rank. */
 private val BELOW_TOP_BAR = 76.dp
-
-/** The pictures per second are in the corner. */
-private val BELOW_FRAME_RATE = 28.dp
 
 /** All start at once, so they change places all the time at first. */
 private const val RANKS_SORT_MILLIS = 5_000L
@@ -169,6 +167,7 @@ private fun RunningRace(
         Modifier.keepSwipesFromBackGesture().driveWithKeys(steering, onAction)
     }
     val howTo = howToDrive(isDesktop, steering.way)
+    val frameRate = remember(race) { FrameRate() }
     val rearView = rememberRearView(race, followedId, state.ownUserId)
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
     HideSystemBars()
@@ -192,6 +191,7 @@ private fun RunningRace(
             onShown = { isShown = true },
             onFailed = onFailed,
             onMeasured = { onAction(RacerLiveAction.OnPictureMeasured(it)) },
+            frameRate = frameRate,
             modifier = Modifier.overWholeWindow(),
         )
         HornGlowPicture(glow = rearView.glow, users = state.users, modifier = Modifier.overWholeWindow())
@@ -203,6 +203,7 @@ private fun RunningRace(
                 race = race,
                 steering = steering,
                 rearView = rearView,
+                frameRate = frameRate,
                 followedId = followedId,
                 howTo = howTo,
                 isDesktop = isDesktop,
@@ -242,6 +243,7 @@ private fun RaceControls(
     race: RacerRace,
     steering: RacerSteering,
     rearView: RearView,
+    frameRate: FrameRate,
     followedId: String?,
     howTo: String,
     isDesktop: Boolean,
@@ -275,10 +277,10 @@ private fun RaceControls(
         Column(
             horizontalAlignment = if (isWide) Alignment.End else Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = if (isWide) Modifier.align(Alignment.TopEnd).padding(start = 8.dp, top = BELOW_FRAME_RATE, end = 8.dp) else Modifier.align(Alignment.TopCenter).padding(top = BELOW_TOP_BAR),
+            modifier = if (isWide) Modifier.align(Alignment.TopEnd).padding(8.dp) else Modifier.align(Alignment.TopCenter).padding(top = BELOW_TOP_BAR),
         ) {
             // First, or it would jump away from the finger when the mirror appears
-            if (isPictureOpen) PictureQualityCard(state.picture, onAction, onClose = { isPictureOpen = false })
+            if (isPictureOpen) PictureQualityCard(state.picture, frameRate.perSecond, onAction, onClose = { isPictureOpen = false })
             // Nobody behind: the picture stays free
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
             state.slowPictureHelp?.let { SlowPictureMessage(it, onAction) }

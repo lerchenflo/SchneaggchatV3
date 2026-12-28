@@ -27,6 +27,8 @@ data class RunnerStatus(
     /** Those that still slow the runner down. */
     val stumbles: List<Long> = emptyList(),
     val protectedUntil: Long = 0,
+    /** Nobody can push the runner before, but obstacles still hurt. */
+    val pushSafeUntil: Long = 0,
     val shieldUntil: Long = 0,
     val magnetUntil: Long = 0,
     val highJumpUntil: Long = 0,
@@ -80,6 +82,8 @@ data class RunnerMatch(
     val mode: RunnerMode = RunnerMode.LAST_RUNNER,
     val speed: RunnerSpeed = RunnerSpeed.NORMAL,
     val lanes: Int = LANES,
+    /** As chosen in the lobby. */
+    val hasPushing: Boolean = true,
     /** Empty only when the user came back into a lobby whose match is already over. */
     val runners: List<RunnerStatus> = emptyList(),
     val sections: List<RunnerSection> = emptyList(),
