@@ -1,7 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
@@ -11,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -23,6 +28,15 @@ import kotlin.math.roundToInt
 
 /** So seldom that one can read it, and that composing it costs nothing. */
 private const val COUNTED_NANOS = 500_000_000L
+
+/** Of the whole small surface, about. */
+private val TEXT_HEIGHT = 20.dp
+
+/** The corners of a phone are round. */
+private val ROUND_CORNER = 20.dp
+
+/** The way out and the numbers of a game are above it. */
+private val BELOW_TOP_BAR = 76.dp
 
 /** Counts how many pictures a second the [StageView] really draws, for [FrameRateText]. */
 internal class FrameRate {
@@ -49,13 +63,31 @@ internal class FrameRate {
 }
 
 /**
- * Small at the edge of the picture.
+ * The [FrameRateText] in the top right corner: beside the camera of the phone if there is room, otherwise where the displays of the game leave it.
+ * Keywords: fps, frame rate, corner, place, display, cutout
+ */
+@Composable
+internal fun FrameRateCorner(frameRate: FrameRate, modifier: Modifier = Modifier) = BoxWithConstraints(contentAlignment = Alignment.TopEnd, modifier = modifier) {
+    val besideCamera = WindowInsets.displayCutout.asPaddingValues().calculateTopPadding()
+    val top = when {
+        besideCamera >= TEXT_HEIGHT -> (besideCamera - TEXT_HEIGHT) / 2
+        maxWidth > maxHeight -> 4.dp
+        else -> BELOW_TOP_BAR
+    }
+    FrameRateText(
+        frameRate = frameRate,
+        modifier = Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.End)).padding(top = top, end = ROUND_CORNER),
+    )
+}
+
+/**
+ * How many pictures a second there are, nothing until they are counted.
  * Keywords: fps, frame rate, text, display, performance
  */
 @Composable
-internal fun FrameRateText(frameRate: FrameRate, modifier: Modifier = Modifier) {
+private fun FrameRateText(frameRate: FrameRate, modifier: Modifier = Modifier) {
     val perSecond = frameRate.perSecond ?: return
-    HudSurface(shape = MaterialTheme.shapes.small, modifier = modifier.windowInsetsPadding(WindowInsets.displayCutout).padding(4.dp)) {
+    HudSurface(shape = MaterialTheme.shapes.small, modifier = modifier) {
         Text(text = stringResource(Res.string.live_picture_fps, perSecond), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
     }
 }
