@@ -235,7 +235,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         when (kind) {
             HitKind.REAR -> crash(vehicle, strength)
             HitKind.SCRAPE -> scrape(vehicle)
-            HitKind.HEAD_ON -> if (!isDeadly(kind, strength, rules.impact)) graze(vehicle)
+            HitKind.HEAD_ON -> if (!isDeadly(kind, strength, rules.impact)) graze(vehicle, strength)
             HitKind.RAIL, HitKind.TREE, HitKind.LOG -> Unit
         }
     }
@@ -276,12 +276,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         protectedUntil = time + protectedMillis(strength)
     }
 
-    private fun graze(vehicle: Vehicle) {
+    private fun graze(vehicle: Vehicle, strength: Double) {
         grazed += vehicle.id
-        losePower(MOST_POWER_LOST)
-        push += sideOf(state.x, vehicle.xAt(time)) * GRAZED_PUSH * rules.impact.share
-        state = state.copy(speed = maxOf(lowest, state.speed * keptOf(GRAZED_SPEED)))
-        loseControl((SPIN_MS * rules.impact.share).toLong())
+        losePower(powerLost(strength))
+        push = pushAfterHeadOn(state, vehicle, state.widthOf(values), time)
+        state = state.copy(speed = speedAfterHeadOn(state.speed, strength, lowest, rules.impact))
+        loseControl(spinMillis(strength, rules.impact))
     }
 
     private fun loseControl(millis: Long) {

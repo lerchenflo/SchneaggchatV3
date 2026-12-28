@@ -46,9 +46,9 @@ private const val RAM_DENT = 0.012f
 /** A ram from behind passes on this much of the difference of the speeds, see ram in RacerHits.kt. */
 private const val RAM_PASSED_ON = 0.7f
 
-/** The harder the hit, the deeper. A HEAD_ON is always fast, but whoever survives it was only hit at an edge. */
+/** The harder the hit, the deeper. */
 internal fun CarDamage.take(crash: Crash) = when (crash.kind) {
-    HitKind.HEAD_ON -> hitFront(HEAD_ON_DENT, aside = -crash.turns)
+    HitKind.HEAD_ON -> hitFront(crash.strength * HEAD_ON_DENT, aside = -crash.turns)
     HitKind.REAR, HitKind.TREE -> hitFront(crash.strength * REAR_HARDEST.toFloat(), aside = -crash.turns)
     HitKind.LOG -> hitFront(crash.strength * LOG_DENT, aside = -crash.turns)
     HitKind.SCRAPE -> hitSide(side = if (crash.turns < 0f) 1 else -1, SCRAPE_DENT)

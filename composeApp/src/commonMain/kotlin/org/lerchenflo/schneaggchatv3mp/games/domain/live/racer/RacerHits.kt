@@ -62,18 +62,21 @@ fun gapTo(x: Double, vehicle: Vehicle, millis: Long, width: Double = CAR_WIDTH):
 const val REAR_HARDEST = 150 * KMH
 const val SIDEWAYS_HARDEST = 10.0
 
+/** How fast the two come together in the hardest HEAD_ON. */
+const val HEAD_ON_HARDEST = 160 * KMH
+
 /** Of the strength, when only the edge of the car is hit. */
 const val EDGE_STRENGTH = 0.6
 
 /**
- * 0 for a touch to 1 for the hardest hit, from how fast the two come together. A HEAD_ON is always fast, so there only counts how much
- * of the car is hit. [state]: the car just before. [vehicle] is null at the rail.
+ * 0 for a touch to 1 for the hardest hit, from how fast the two come together, and how much of the car is hit.
+ * [state]: the car just before. [vehicle] is null at the rail.
  */
 fun hitStrength(kind: HitKind, state: CarState, vehicle: Vehicle?, millis: Long): Double {
     val strength = when {
         vehicle == null -> abs(state.sideways) / SIDEWAYS_HARDEST
         kind == HitKind.SCRAPE -> abs(state.sideways - sidewaysOf(vehicle, millis)) / SIDEWAYS_HARDEST
-        kind == HitKind.HEAD_ON -> coveredAt(state.x, vehicle, millis)
+        kind == HitKind.HEAD_ON -> ((state.speed - vehicle.velocityAt(millis)) / HEAD_ON_HARDEST).coerceAtMost(1.0) * coveredAt(state.x, vehicle, millis)
         else -> (state.speed - vehicle.velocityAt(millis)) / REAR_HARDEST * (EDGE_STRENGTH + (1 - EDGE_STRENGTH) * coveredAt(state.x, vehicle, millis))
     }
     return strength.coerceIn(0.0, 1.0)
@@ -150,9 +153,15 @@ const val LEAST_POWER = 0.7
 fun powerLost(strength: Double): Double =
     if (strength < HARD_FROM) 0.0 else LEAST_POWER_LOST + (MOST_POWER_LOST - LEAST_POWER_LOST) * (strength - HARD_FROM) / (1 - HARD_FROM)
 
-/** Speed and sideways push after a HARD HEAD_ON that is not the end. */
-const val GRAZED_SPEED = 0.6
-const val GRAZED_PUSH = 8.0
+/** After a HEAD_ON that is not the end, there is so much room between the two. */
+const val GRAZED_GAP = 0.3
+
+/** Sideways away from [vehicle], as fast as it takes to get out of its way. */
+fun pushAfterHeadOn(state: CarState, vehicle: Vehicle, width: Double, millis: Long): Double =
+    sideOf(state.x, vehicle.xAt(millis)) * (GRAZED_GAP - gapTo(state.x, vehicle, millis, width)) / PUSH_FADE
+
+fun speedAfterHeadOn(speed: Double, strength: Double, lowest: Double, impact: CrashImpact): Double =
+    speed + (lowest + (speed - lowest) * (1 - strength) * (1 - strength) - speed) * impact.share
 
 fun protectedMillis(strength: Double): Long = PROTECTED_LEAST_MS + ((PROTECTED_MS - PROTECTED_LEAST_MS) * strength).roundToLong()
 
