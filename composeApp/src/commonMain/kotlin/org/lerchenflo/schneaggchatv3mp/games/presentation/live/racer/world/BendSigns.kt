@@ -11,6 +11,9 @@ private const val SIGN_EVERY = 22.0
 /** A sharp one has bigger ones, closer together. */
 private const val SHARP_SIGN_EVERY = 12.0
 private const val SHARP_SIGN_SIZE = 1.9f
+
+/** Of [bendSign] with size 1. */
+private const val HALF_SIGN = 0.75f
 private const val MOST_SIGNS = 48
 
 /** In meters, from the followed car. */
@@ -29,7 +32,8 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
     private var shownFrom: List<Double> = emptyList()
 
     /**
-     * Puts the signs at the bends around [place] that are seen with this [reach].
+     * Puts the signs at the bends around [place] that are seen with this [reach]. They end at the edge of the road: beside a car at the rail the camera would be
+     * inside of them otherwise.
      * Keywords: bend, sign, arrow, show, place, visible
      */
     fun show(place: Double, reach: ViewReach) {
@@ -42,7 +46,7 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
             val those = signs.filter { it.side == side }.take(crowd.size)
             for (index in 0 until crowd.size) {
                 val sign = those.getOrNull(index)
-                if (sign == null) crowd.hide(index) else crowd.place(index, -side * aside, 0f, toWorldZ(sign.place), scale = sign.size)
+                if (sign == null) crowd.hide(index) else crowd.place(index, -side * (aside + HALF_SIGN * sign.size), 0f, toWorldZ(sign.place), scale = sign.size)
             }
             crowd.commit()
             crowd.thing.isShown = those.isNotEmpty()
