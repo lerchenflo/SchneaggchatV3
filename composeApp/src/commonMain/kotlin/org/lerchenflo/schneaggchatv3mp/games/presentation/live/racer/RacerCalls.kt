@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost_ready
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_caught
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_crash
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_finished
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed
@@ -42,7 +43,7 @@ internal fun rememberRacerCall(race: RacerRace, ownUserId: String): RaceCall? {
 
 private fun wordFor(happening: RacerHappening, ownUserId: String): StringResource? = when (happening) {
     is RacerHappening.CloseCall -> Res.string.live_runner_close
-    is RacerHappening.Out -> Res.string.live_racer_crash.takeIf { happening.userId == ownUserId }
+    is RacerHappening.Out -> (if (happening.isCaught) Res.string.live_racer_caught else Res.string.live_racer_crash).takeIf { happening.userId == ownUserId }
     is RacerHappening.Finished -> Res.string.live_racer_finished.takeIf { happening.userId == ownUserId }
     is RacerHappening.Ram -> if (!happening.isReal) null else when (ownUserId) {
         happening.toId -> if (happening.startsSlide) Res.string.live_racer_steer_against else Res.string.live_racer_rammed_you

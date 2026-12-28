@@ -28,8 +28,12 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
     private val crowds = listOf(-1, 1).associateWith { side -> stage.addCrowd(stage.mesh(bendSign(side)), MOST_SIGNS, stage.plainLacquer) }
     private var shownFrom: List<Double> = emptyList()
 
-    fun show(place: Double) {
-        val bends = bendsAround(place)
+    /**
+     * Puts the signs at the bends around [place] that are seen with this [reach].
+     * Keywords: bend, sign, arrow, show, place, visible
+     */
+    fun show(place: Double, reach: ViewReach) {
+        val bends = bendsWithin(reach.around(place, far = SHOWN_AHEAD, near = SHOWN_BEHIND))
         val from = bends.map { it.from }
         if (from == shownFrom) return
         shownFrom = from
@@ -46,11 +50,11 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
     }
 
     /** Those that begin somewhere there. A long one is still shown while somebody is in it. */
-    private fun bendsAround(place: Double): List<TightBend> {
-        val first = place - SHOWN_BEHIND - LONGEST_BEND
-        val within = LONGEST_BEND + SHOWN_BEHIND + SHOWN_AHEAD
+    private fun bendsWithin(seen: ClosedFloatingPointRange<Double>): List<TightBend> {
+        val first = seen.start - LONGEST_BEND
+        val within = seen.endInclusive - first
         return generateSequence(road.nextTightBend(first, within)) { last -> road.nextTightBend(last.from + 1, within) }
-            .takeWhile { it.from < place + SHOWN_AHEAD }.filter { it.to > place - SHOWN_BEHIND }.toList()
+            .takeWhile { it.from < seen.endInclusive }.filter { it.to > seen.start }.toList()
     }
 
     /** Not where the rail is open for a shortcut. */

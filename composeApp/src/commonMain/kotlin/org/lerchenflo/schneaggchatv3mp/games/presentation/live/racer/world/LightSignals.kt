@@ -99,10 +99,10 @@ internal class BrakeLights {
     val isBrakingHard: Boolean get() = hardSince != null
 
     fun follow(drive: Drive, now: Long, seconds: Float) {
-        val speed = drive.shown.speed
+        val speed = abs(drive.shown.pace)
         if (seconds > 0f) slowing.follow((((speedBefore ?: speed) - speed) / seconds).toFloat(), seconds)
         speedBefore = speed
-        brakesSince = if (drive.controls.hasBrake) brakesSince ?: now else null
+        brakesSince = if (drive.controls.hasBrake && drive.shown.forward >= 0) brakesSince ?: now else null
         hardSince = if (isHard(speed, now)) hardSince ?: now else null
         warnsSince = if (hardSince != null) warnsSince ?: now else warnsSince?.takeUnless { drive.controls.hasGas && now - it > WARNS_AT_LEAST_MILLIS }
         isLit = brakesSince != null && hardSince.let { it == null || (now - it) / FLICKER_MILLIS % 2 == 1L }

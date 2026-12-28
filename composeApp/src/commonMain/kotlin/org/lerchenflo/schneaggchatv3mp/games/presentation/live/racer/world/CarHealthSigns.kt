@@ -7,6 +7,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val BAR_WIDTH = 1.5f
 private const val BAR_HEIGHT = 0.2f
@@ -31,9 +33,8 @@ internal class CarHealthSigns(private val stage: RunnerStage) {
 
     private fun barMesh(width: Float, height: Float, color: Color) = stage.mesh(meshShape { box(Point3.Zero, width, height, BAR_DEPTH, color, glow = 1f) })
 
-    /** [size]: as in [signSize], [health]: from 0 to 1, [looksBack]: whoever sees it. */
-    fun show(userId: String, car: DriverFigure, size: Float, health: Float, looksBack: Boolean) {
-        val side = if (looksBack) -1 else 1
+    /** [size]: as in [signSize], [health]: from 0 to 1, [turn]: to whoever sees it. */
+    fun show(userId: String, car: DriverFigure, size: Float, health: Float, turn: Float) {
         val bar = bars.getOrPut(userId) {
             Bar(stage.add(emptyMesh, castsShadow = false), stage.add(healthyMesh, castsShadow = false), stage.add(lowMesh, castsShadow = false))
         }
@@ -42,10 +43,12 @@ internal class CarHealthSigns(private val stage: RunnerStage) {
         bar.healthy.isShown = size > 0f && !isLow
         bar.low.isShown = size > 0f && isLow
         val y = car.signsFrom + (PICTURE_RADIUS * 2 + BAR_GAP) * size
-        bar.empty.moveTo(car.x, y, car.z, scaleX = size)
+        bar.empty.moveTo(car.x, y, car.z, turn = turn, scaleX = size)
         val left = if (isLow) bar.low else bar.healthy
         // A bit in front, it empties to the left
-        left.moveTo(car.x - side * BAR_WIDTH * size * (1 - health) / 2, y + BAR_RIM * size, car.z + side * BAR_DEPTH * size, scaleX = size * health, scaleY = size, scaleZ = size)
+        val aside = -BAR_WIDTH * size * (1 - health) / 2
+        val before = BAR_DEPTH * size
+        left.moveTo(car.x + cos(turn) * aside + sin(turn) * before, y + BAR_RIM * size, car.z - sin(turn) * aside + cos(turn) * before, turn = turn, scaleX = size * health, scaleY = size, scaleZ = size)
     }
 
     fun hide(userId: String) {

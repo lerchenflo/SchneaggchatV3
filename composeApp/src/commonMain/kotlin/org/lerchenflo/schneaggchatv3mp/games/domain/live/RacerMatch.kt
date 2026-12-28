@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarValues
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerChaser
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
@@ -110,6 +111,9 @@ sealed interface RacerEvent {
 
     data class Finished(val userId: String, val at: Long, val place: Int) : RacerEvent
 
+    /** By the line that chases the last ones, that is the end for them. */
+    data class Caught(val userId: String, val at: Long) : RacerEvent
+
     /** The own car is where the server says, reports with an older [epoch] don't count. */
     data class Corrected(val epoch: Int, val report: CarReport) : RacerEvent
 
@@ -129,6 +133,10 @@ data class RacerOverview(
     /** The number that all bends and hills come from. */
     val road: Long = 0,
     val curves: RoadCurves = RoadCurves.NONE,
+    /** Only in [RacerMode.LAST_DRIVER]: whoever this line reaches is out. */
+    val chaser: RacerChaser? = null,
+    /** Then the race is over for everybody. Null: not known yet. */
+    val endsAt: Long? = null,
     /** Empty only when the user came back into a lobby whose match is already over. */
     val drivers: List<DriverStatus> = emptyList(),
     /** Set when the match is over. */

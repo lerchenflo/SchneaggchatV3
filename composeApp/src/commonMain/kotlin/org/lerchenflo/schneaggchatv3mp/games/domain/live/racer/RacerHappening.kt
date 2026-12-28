@@ -5,7 +5,8 @@ sealed interface RacerHappening {
     /** [id] of the vehicle or of the [Obstacle], null at the rail. [strength] as in [hitStrength]. */
     data class Hit(val userId: String, val kind: HitKind, val id: Int?, val strength: Double) : RacerHappening
 
-    data class Out(val userId: String) : RacerHappening
+    /** [isCaught]: by the line that chases the last ones, see [RacerChaser]. */
+    data class Out(val userId: String, val isCaught: Boolean = false) : RacerHappening
 
     /** [isReal]: it counts in the result, else they only touch. [startsSlide]: the rammed car loses its grip. */
     data class Ram(val fromId: String, val toId: String, val sideways: Double, val forward: Double, val isReal: Boolean, val startsSlide: Boolean) : RacerHappening

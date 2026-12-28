@@ -4144,9 +4144,9 @@
     <string name="live_racer_rammed">Gerammt!</string>
     <string name="live_racer_rammed_you">Du wurdest gerammt!</string>
     <string name="live_racer_steer_against">Lenk dagegen!</string>
-    <string name="live_racer_how_to_tilt">Neige das Handy zum Lenken, rechtes Pedal ist Gas, linkes Bremse</string>
-    <string name="live_racer_how_to_touch">Links ziehen zum Lenken, rechts sind die Pedale</string>
-    <string name="live_racer_how_to_keys">Pfeiltasten zum Fahren, Umschalt für die Lichthupe, Leertaste für den Boost, Q und E zum Blinken, H für den Warnblinker, B zum Zurückschauen</string>
+    <string name="live_racer_how_to_tilt">Neige das Handy zum Lenken, rechtes Pedal ist Gas, linkes Bremse und Rückwärtsgang</string>
+    <string name="live_racer_how_to_touch">Links ziehen zum Lenken, rechts sind die Pedale, weiter bremsen fährt rückwärts</string>
+    <string name="live_racer_how_to_keys">Pfeiltasten zum Vorwärts- und Rückwärtsfahren, Umschalt für die Lichthupe, Leertaste für den Boost, Q und E zum Blinken, H für den Warnblinker, B zum Zurückschauen</string>
     <string name="live_racer_result_detail">%1$d Rammer, %2$d knapp überholt</string>
     <string name="live_racer_result_wrecked">Totalschaden</string>
     <string name="live_racer_car_sports">Sportwagen</string>
@@ -4158,6 +4158,10 @@
     <string name="live_racer_car_tractor">Rasentraktor</string>
     <string name="live_racer_jam_ahead">Stau! Fahr durch die Rettungsgasse</string>
     <string name="live_racer_sharp_bend_ahead">Bremsen! Scharfe Kurve</string>
+    <string name="live_racer_wrong_way">Falsche Richtung! Umdrehen</string>
+    <string name="live_racer_chaser">Die Linie ist hinter dir</string>
+    <string name="live_racer_ends_in">Das Rennen endet in %1$d s</string>
+    <string name="live_racer_caught">Die Linie hat dich erwischt!</string>
     <string name="live_racer_speed">Tempo</string>
     <string name="live_racer_acceleration">Beschleunigung</string>
     <string name="live_racer_steering">Lenkung</string>

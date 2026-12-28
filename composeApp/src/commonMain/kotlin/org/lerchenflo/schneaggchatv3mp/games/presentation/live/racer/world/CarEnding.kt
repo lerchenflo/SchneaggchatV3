@@ -90,7 +90,8 @@ internal class CrashFlight(
 
     override var y = 0f
         private set
-    override var turn = 0f
+    private val pointed = -from.turn.toFloat()
+    override var turn = pointed
         private set
     override var pitch = 0f
         private set
@@ -100,7 +101,7 @@ internal class CrashFlight(
     override fun moveTo(share: Float) {
         val slowing = share * (2 - share)
         val turned = smooth(shareBetween(share, 0f, DOWN_AGAIN_AT))
-        turn = turns * slowing
+        turn = pointed + turns * slowing
         pitch = flips * turned
         roll = rolls * turned
         y = liftOf(pitch, roll, length, height) + flies * (arc(share, 0f, DOWN_AT) + BOUNCES * arc(share, DOWN_AT, DOWN_AGAIN_AT))
@@ -120,14 +121,17 @@ private const val FROM_RAIL = 0.2
 /** It has had enough: it rolls out. */
 internal class Breakdown(from: CarState, lanes: Int, isOver: Boolean) : CarEnding(from, ROLL_OUT_SECONDS, isOver) {
     private val side = if (from.x < 0) -1f else 1f
-    private val stopsAskew = -side * between(0.05f, 0.3f)
+    private val pointed = -from.turn.toFloat()
+
+    /** Nearly along the road again, whichever way it pointed. */
+    private val stopsAt = (if (abs(pointed) > HALF_TURN / 2) sideOf(pointed) * HALF_TURN else 0f) - side * between(0.05f, 0.3f)
     override val ownGoal = RestingPlace(x = side * (railX(lanes) - CAR_WIDTH / 2 - FROM_RAIL).toFloat(), z = toWorldZ(from.place + from.speed * ROLL_OUT_SECONDS / 2))
 
-    override var turn = 0f
+    override var turn = pointed
         private set
 
     override fun moveTo(share: Float) {
-        turn = stopsAskew * share
+        turn = mix(pointed, stopsAt, share)
     }
 }
 

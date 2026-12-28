@@ -278,8 +278,7 @@ private fun RaceControls(
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
             state.slowPictureHelp?.let { SlowPictureMessage(it, onAction) }
             if (isPictureOpen) PictureQualityCard(state.picture, onAction, onClose = { isPictureOpen = false })
-            AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
-            numbers.sharpBend?.let { SharpBendWarning(it) }
+            RaceWarnings(numbers)
             if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers)
         }
         when {

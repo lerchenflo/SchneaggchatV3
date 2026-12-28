@@ -48,7 +48,7 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
     private val obstacleMeshes by lazy { ObstacleKind.entries.associateWith { stage.mesh(obstacleShape(it)) } }
     private val scenes = shortcuts.all.map(::Scene)
 
-    fun show(place: Double, seconds: Float) = scenes.forEach { it.show(place, seconds) }
+    fun show(place: Double, reach: ViewReach, seconds: Float) = scenes.forEach { it.show(place, reach, seconds) }
 
     fun find(obstacleId: Int): Obstacle? = shortcuts.all.firstNotNullOfOrNull { shortcut -> shortcut.obstacles.find { it.id == obstacleId } }
 
@@ -70,10 +70,15 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
         private var obstacles: List<ObstacleCrowd>? = null
         private var sign: StageThing? = null
 
-        fun show(place: Double, seconds: Float) {
+        /**
+         * Everything of this shortcut, as long as it is near enough to [place] to be seen.
+         * Keywords: shortcut, land, obstacles, sign, show, near
+         */
+        fun show(place: Double, reach: ViewReach, seconds: Float) {
             if (place < shortcut.from - ORDERED_BEFORE) return
             if (!isOrdered) order()
-            val isNear = place > shortcut.from - SHOWN_BEFORE && place < shortcut.to + SHOWN_AFTER
+            val seen = reach.around(place, far = SHOWN_BEFORE, near = SHOWN_AFTER)
+            val isNear = shortcut.from < seen.endInclusive && shortcut.to > seen.start
             land?.let { uploadNext(it, isNear) }
             lands.forEach { it.isShown = isNear }
             if (isNear && obstacles == null) prepareThings()

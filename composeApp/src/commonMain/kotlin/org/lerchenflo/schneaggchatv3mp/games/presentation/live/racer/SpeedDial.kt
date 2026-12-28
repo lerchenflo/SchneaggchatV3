@@ -36,6 +36,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_kmh
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -114,7 +115,7 @@ internal fun rememberNeedle(race: RacerRace, followedId: String?): State<Float> 
     LaunchedEffect(race, followedId) {
         while (true) withFrameNanos {
             val drive = followedId?.let(race::find)
-            kmh.floatValue = if (drive == null || drive.outAt != null) 0f else (drive.state.speed.coerceAtMost(drive.values.boostSpeed) / KMH).toFloat()
+            kmh.floatValue = if (drive == null || drive.outAt != null) 0f else (abs(drive.state.pace).coerceAtMost(drive.values.boostSpeed) / KMH).toFloat()
         }
     }
     return kmh

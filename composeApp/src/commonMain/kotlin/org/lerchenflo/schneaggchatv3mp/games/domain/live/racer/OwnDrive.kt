@@ -128,9 +128,12 @@ class OwnDrive(
         if (finish != null && state.place >= finish && isDriving) crossLine()
     }
 
-    /** Over the line: the car goes on by itself, but nothing counts any more. */
+    /**
+     * Over the line: the car goes on along the road by itself, but nothing counts any more.
+     * Keywords: finish, roll, coast, autopilot, road, after
+     */
     fun coast(now: Long) {
-        car.controls = Controls()
+        car.controls = Controls(steer = wheelFor(state, sideways = 0.0, bend = rules.shortcuts.bendAt(state.place, state.x), car = values))
         car.advance(now, emptyList())
     }
 
@@ -159,9 +162,9 @@ class OwnDrive(
         tell(RacerHappening.Finished(userId))
     }
 
-    private fun getOut(at: Long) {
+    private fun getOut(at: Long, isCaught: Boolean = false) {
         outAt = at
-        tell(RacerHappening.Out(userId))
+        tell(RacerHappening.Out(userId, isCaught))
     }
 
     // ── From the server ──
@@ -178,9 +181,9 @@ class OwnDrive(
     /** [turning]: the car starts to slide with it, see [turningBy]. */
     fun getPushed(sideways: Double, forward: Double, turning: Double = 0.0) = car.pushed(sideways, forward, turning)
 
-    /** The server counts the health, so only it knows when a hit or a ram was one too many. */
-    fun onDestroyed(at: Long) {
-        if (outAt == null) getOut(at)
+    /** The server counts the health, so only it knows when a hit or a ram was one too many. It also decides whom the line has caught. */
+    fun onDestroyed(at: Long, isCaught: Boolean) {
+        if (outAt == null) getOut(at, isCaught)
     }
 
     fun putTo(report: CarReport, epoch: Int, lastNumber: Int, now: Long) {

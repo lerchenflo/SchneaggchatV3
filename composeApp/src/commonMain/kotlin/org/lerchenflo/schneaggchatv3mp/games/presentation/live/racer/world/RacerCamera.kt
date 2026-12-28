@@ -1,7 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.REVERSE_SPEED
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoomAcross
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.START_SPEED
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.wrapped
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
@@ -11,7 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.smooth
 import kotlin.math.PI
-import kotlin.math.atan2
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.sin
@@ -40,7 +44,9 @@ private const val LOOKS_AHEAD = 11f
 private const val LOOKS_AT_HEIGHT = 0.95f
 /** Of its height, so that a car that flies stays in the picture. */
 private const val LOOKS_AFTER_FLIGHT = 1.3f
-private const val TILT_PER_SPEED = 0.0045f
+
+/** In radians, for every meter per second that the car goes faster to the side in a second. */
+private const val TILT_PER_FORCE = 0.002f
 private const val SHAKE_SECONDS = 0.22f
 private const val SHAKE_METERS = 0.22f
 private const val PUNCH_SPEED = 9f
@@ -60,10 +66,20 @@ private const val AROUND_HEIGHT = 1.15f
 private const val AROUND_LIFT = 2.4f
 private const val CAR_MIDDLE = 0.6f
 
-/** In a bend and before a hill it looks to where the road is this many meters ahead, by such a share. */
-private const val LOOKS_INTO_BEND = 38.0
-private const val INTO_BEND_SHARE = 0.4f
+/** Before a hill it looks to where the road is this many meters ahead, by such a share. */
+private const val LOOKS_OVER_HILL = 38.0
 private const val OVER_HILL_SHARE = 0.5f
+
+/** How fast it turns after the car, and never faster than this in radians per second. */
+private const val TURNS_WITHIN_SECONDS = 0.2f
+private const val TURNS_AT_MOST = 3.2f
+
+/** In meters per second. Slower a car that slides has no direction it goes to. */
+private const val SLIDES_SOMEWHERE_FROM = 5.0
+
+/** So far over the edge of the road it may stand, beside a car that stands across, but never closer to it than that. */
+private const val OVER_EDGE = 1.2f
+private const val CLOSEST = 3.6f
 
 /** So far up and mostly back it begins before the start, and looks so much further ahead. The car is in the picture all the way down. */
 private val FromBehind = Point3(0f, 34f, 118f)
@@ -80,16 +96,22 @@ private const val SHORTEST_WAY_DOWN_SECONDS = 0.7f
 private const val WAITS_FOR_PICTURE_SECONDS = 0.09f
 private const val LONGEST_STEP_DOWN_SECONDS = 0.034f
 
-/** It turns by this share of the way the car goes across the road. All of it where the car leaves the road, or the picture would turn there at once. */
-private const val TURNS_ALONG = 0.35f
-private const val MOST_TURNED = 0.5f
-
-/** Drives behind the followed car, low above the road. [course]: null on a straight road. */
+/**
+ * Drives behind the followed car, low above the road, and looks to where the car goes. The road never turns it. [course]: null on a straight road.
+ * [RacerShow] first lets it [aim] and then [follow].
+ */
 internal class RacerCamera(private val course: StageCourse?) {
-    private val x = Follower(seconds = 0.09f)
-    private val sideSpeed = Follower(seconds = 0.12f)
-    private val turned = Follower(seconds = 0.14f)
-    private var lastPlace = 0.0
+    private val sideForce = Follower(seconds = 0.2f)
+    private var looksBack = false
+
+    /** To the right of the road at the car, in radians, and the direction of the road there in the world. */
+    private var turned = 0f
+    private var roadHeading = 0f
+
+    /** Where it looks, to the right of the road at the car, in radians. */
+    val angle: Float get() = if (looksBack) turned + PI.toFloat() else turned
+    val reach: ViewReach get() = ViewReach.of(angle)
+
     private val speedShare = Follower(seconds = 0.35f)
     private val boost = Follower(seconds = 0.25f)
     private val punch = Spring(swings = 2.4f, damping = 0.5f)
@@ -112,22 +134,37 @@ internal class RacerCamera(private val course: StageCourse?) {
     }
 
     /**
-     * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [looksBack]: from as far in front of it.
-     * [untilStart]: in seconds, before the start it comes down from high above the land. [freely]: from 0 on the road to 1 where a car leaves it or comes back, see [freedomOf].
+     * Turns to where the car goes. In a slide that is not where its nose points, and in the reverse gear it still looks along the nose.
+     * Keywords: camera, turn, direction, follow, slide, heading, radians
      */
-    fun follow(car: DriverFigure, speed: Double, freely: Float, isBoosting: Boolean, around: Float, looksBack: Boolean, untilStart: Float, seconds: Float, camera: StageCamera) {
+    fun aim(car: CarState, looksBack: Boolean, seconds: Float) {
+        this.looksBack = looksBack
+        val slidesSomewhere = car.isSliding && abs(car.pace) > SLIDES_SOMEWHERE_FROM || car.pace < -REVERSE_SPEED
+        val goal = (car.turn - if (slidesSomewhere) car.offCourse else 0.0).toFloat()
+        val road = course?.headingAt(car.place, car.x.toFloat()) ?: 0f
         if (!isPlaced) {
-            x.jumpTo(car.x)
-            turned.jumpTo(0f)
-            lastPlace = -car.z.toDouble()
+            roadHeading = road
+            turned = goal
         }
         isPlaced = true
-        followTurn(car, speed, freely, seconds)
+        // The road turns away under it
+        turned = wrapped(turned - road + roadHeading)
+        roadHeading = road
+        val step = wrapped(goal - turned) * (1f - exp(-seconds / TURNS_WITHIN_SECONDS))
+        turned = wrapped(turned + step.coerceIn(-TURNS_AT_MOST * seconds, TURNS_AT_MOST * seconds))
+    }
+
+    private fun wrapped(angle: Float): Float = wrapped(angle.toDouble()).toFloat()
+
+    /**
+     * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way.
+     * [untilStart]: in seconds, before the start it comes down from high above the land.
+     * Keywords: camera, chase, behind, eye, target, picture, follow
+     */
+    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera) {
         passed += seconds
-        val before = x.value
-        x.follow(car.x, seconds)
-        sideSpeed.follow(if (seconds > 0f) (x.value - before) / seconds else 0f, seconds)
-        speedShare.follow(shareBetween(speed.toFloat(), START_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
+        sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat(), seconds)
+        speedShare.follow(shareBetween(abs(state.pace).toFloat(), START_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
         boost.follow(if (isBoosting) 1f else 0f, seconds)
         punch.follow(0f, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)
@@ -137,13 +174,11 @@ internal class RacerCamera(private val course: StageCourse?) {
         val behind = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
-        val direction = if (looksBack) -1 else 1
-        val (behindAt, shift) = course?.straightBehind(-car.z.toDouble(), car.x, turned.value, behind * direction) ?: Pair(-car.z.toDouble() - behind * direction, 0f)
-        val chase = Point3(x.value + shift, above, toWorldZ(behindAt))
-        val ahead = Point3(mix(x.value, car.x, 0.35f) + sin(turned.value) * LOOKS_AHEAD * direction, LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT, car.z - cos(turned.value) * LOOKS_AHEAD * direction) +
-            intoBend(car, direction) * (1f - freely)
-        val angle = around * 2 * PI.toFloat()
-        val beside = Point3(car.x + sin(angle) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(angle) * sin(angle), car.z + cos(angle) * AROUND_DISTANCE)
+        val away = behindWithin(room, car.x, behind)
+        val chase = Point3(car.x - sin(angle) * away, above, car.z + cos(angle) * away)
+        val ahead = Point3(car.x + sin(angle) * LOOKS_AHEAD, LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT + overHill(car), car.z - cos(angle) * LOOKS_AHEAD)
+        val way = around * 2 * PI.toFloat()
+        val beside = Point3(car.x + sin(way) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(way) * sin(way), car.z + cos(way) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
         val share = shareBetween(minOf(around, 1f - around), 0f, 0.12f)
         val high = comeDown(untilStart, seconds)
@@ -151,7 +186,7 @@ internal class RacerCamera(private val course: StageCourse?) {
             eye = chase * (1f - share) + beside * share + shake() + FromBehind * high,
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
-            tilt = sideSpeed.value * TILT_PER_SPEED * direction * (1f - freely),
+            tilt = sideForce.value * TILT_PER_FORCE * if (looksBack) -1 else 1,
             watched = Point3(car.x, 0f, car.z),
         )
     }
@@ -166,20 +201,24 @@ internal class RacerCamera(private val course: StageCourse?) {
         return beganAt * (1f - smooth(cameDown))
     }
 
-    /** Whoever gets onto a side way goes straight on, only the direction that everything is measured from is another one at once. */
-    private fun followTurn(car: DriverFigure, speed: Double, freely: Float, seconds: Float) {
-        val place = -car.z.toDouble()
-        course?.let { turned.jumpTo(turned.value - it.turnsBetween(from = lastPlace, to = place, aside = car.x)) }
-        lastPlace = place
-        val across = atan2(car.lastState?.sideways ?: 0.0, maxOf(speed, 1.0)).toFloat()
-        turned.follow(across.coerceIn(-MOST_TURNED, MOST_TURNED) * mix(TURNS_ALONG, 1f, freely), seconds)
+    /**
+     * How far behind the car it stands: closer when it would be in the land beside the road otherwise. In meters.
+     * Keywords: camera, distance, edge, rail, wall, closer
+     */
+    private fun behindWithin(room: RoomAcross, x: Float, behind: Float): Float {
+        val aside = -sin(angle) * behind
+        val free = if (aside > 0f) room.right.toFloat() + OVER_EDGE - x else x - room.left.toFloat() + OVER_EDGE
+        return if (abs(aside) <= free) behind else (behind * free / abs(aside)).coerceIn(minOf(CLOSEST, behind), behind)
     }
 
-    /** How far it looks aside and up for that, where it looks at. */
-    private fun intoBend(car: DriverFigure, direction: Int): Point3 {
-        val far = course?.leadsTo(along = -car.z.toDouble(), car.x, distance = LOOKS_INTO_BEND * direction) ?: return Point3.Zero
-        val share = (BEHIND + LOOKS_AHEAD) / LOOKS_INTO_BEND.toFloat()
-        return Point3(far.x * share * INTO_BEND_SHARE, far.y * share * OVER_HILL_SHARE, 0f)
+    /**
+     * How much further up it looks for a hill in front of it, in meters.
+     * Keywords: hill, height, look, up, road, slope
+     */
+    private fun overHill(car: DriverFigure): Float {
+        val along = cos(angle)
+        val far = course?.leadsTo(along = -car.z.toDouble(), car.x, distance = LOOKS_OVER_HILL * along) ?: return 0f
+        return far.y * (BEHIND + LOOKS_AHEAD) / LOOKS_OVER_HILL.toFloat() * OVER_HILL_SHARE * abs(along)
     }
 
     /** Only from hits. A picture that trembles all the time looks like one that stutters. */

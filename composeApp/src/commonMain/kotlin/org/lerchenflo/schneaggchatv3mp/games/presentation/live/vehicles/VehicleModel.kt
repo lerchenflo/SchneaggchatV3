@@ -67,20 +67,36 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
             if (!value) glows.hide()
         }
 
-    /** To somebody at [eye] who watches the car at [watchedZ]. */
-    fun showTo(eye: Point3, watchedZ: Float) {
-        if (isInTheWay(eye, watchedZ) || trailer?.vehicle?.isInTheWay(eye, watchedZ) == true) isShown = false
-        trailer?.vehicle?.showTo(eye, watchedZ)
-        if (isShown) glows.show(lights, distance = hypot(eye.x - x, eye.z - z), isSeenFromBehind = (eye.z - z) * cos(turn) > 0f)
+    /**
+     * To somebody at [eye] who looks at the car that stands at [watched]. Whoever is right between them is hidden.
+     * Keywords: show, camera, eye, lights, glow, hide, between
+     */
+    fun showTo(eye: Point3, watched: Point3) {
+        if (isInTheWay(eye, watched) || trailer?.vehicle?.isInTheWay(eye, watched) == true) isShown = false
+        trailer?.vehicle?.showTo(eye, watched)
+        val isSeenFromBehind = (eye.x - x) * sin(turn) + (eye.z - z) * cos(turn) > 0f
+        if (isShown) glows.show(lights, distance = hypot(eye.x - x, eye.z - z), isSeenFromBehind)
     }
 
-    /** It drives so close to the camera, between it and the watched car, that nothing else could be seen. */
-    private fun isInTheWay(eye: Point3, watchedZ: Float): Boolean {
+    /**
+     * It drives so close to the camera, between it and the watched car, that nothing else could be seen.
+     * Keywords: camera, blocks, view, between, close, hidden
+     */
+    private fun isInTheWay(eye: Point3, watched: Point3): Boolean {
+        val distance = hypot(watched.x - eye.x, watched.z - eye.z)
+        if (distance == 0f) return false
+        val lookX = (watched.x - eye.x) / distance
+        val lookZ = (watched.z - eye.z) / distance
+        val alongLook = abs(sin(turn) * lookX + cos(turn) * lookZ)
+        val acrossLook = abs(cos(turn) * lookX - sin(turn) * lookZ)
         val (halfWidth, _, halfLength) = model.body.bounds.halfExtent
-        if (abs(x - eye.x) >= halfWidth + ROOM_ASIDE) return false
-        // The watched car itself is exactly at watchedZ, wherever the middle of its shape is
-        val middle = z + model.body.bounds.center[2] * cos(turn)
-        return if (eye.z > watchedZ) z > watchedZ && middle - halfLength < eye.z else z < watchedZ && middle + halfLength > eye.z
+        val center = model.body.bounds.center[2]
+        val middleX = x + center * sin(turn) - eye.x
+        val middleZ = z + center * cos(turn) - eye.z
+        if (abs(middleX * lookZ - middleZ * lookX) >= halfWidth * alongLook + halfLength * acrossLook + ROOM_ASIDE) return false
+        // The watched car itself is exactly there, wherever the middle of its shape is
+        val isBefore = (x - eye.x) * lookX + (z - eye.z) * lookZ < distance - SAME_PLACE
+        return isBefore && middleX * lookX + middleZ * lookZ + halfLength * alongLook + halfWidth * acrossLook > 0f
     }
 
     /** Then it has all details, as soon as they are there. */
@@ -135,6 +151,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
 
         /** In meters, the camera has a bit of space to both sides. */
         const val ROOM_ASIDE = 0.4f
+        const val SAME_PLACE = 0.01f
 
         /** Higher above the road it doesn't darken it any more. */
         const val SHADOW_UNTIL_HEIGHT = 1.6f

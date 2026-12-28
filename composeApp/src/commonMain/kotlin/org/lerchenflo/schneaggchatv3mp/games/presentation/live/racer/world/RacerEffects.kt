@@ -39,8 +39,7 @@ internal class RacerEffects(stage: RunnerStage) {
     /** [speed]: of the car right after it. */
     fun crash(crash: Crash, car: DriverFigure, speed: Float) {
         if (crash.isAlongSide) return scrape(car, side = -sign(crash.turns), count = 4 + (14 * crash.strength).toInt(), speed)
-        val x = car.x - crash.turns * HALF_WIDTH
-        val z = car.z - car.length / 2
+        val (x, _, z) = car.placeOn(aside = -crash.turns * HALF_WIDTH, ahead = car.length / 2)
         sparks.burst(4 + (30 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed)
         smoke.burst((14 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed)
         if (crash.strength < MIDDLE_FROM) return
@@ -50,19 +49,19 @@ internal class RacerEffects(stage: RunnerStage) {
 
     /** [side]: 1 along its right one. */
     fun scrape(car: DriverFigure, side: Float, count: Int, speed: Float) =
-        sparks.burst(count, car.x + side * HALF_WIDTH, DOOR_HEIGHT, car.z, speed)
+        car.placeOn(aside = side * HALF_WIDTH, ahead = 0f).let { sparks.burst(count, it.x, DOOR_HEIGHT, it.z, speed) }
 
     fun ram(from: DriverFigure, to: DriverFigure, strength: Float, speed: Float) =
         sparks.burst(6 + (18 * strength).toInt(), (from.x + to.x) / 2, DOOR_HEIGHT, (from.z + to.z) / 2, speed)
 
-    fun smokeFromTires(car: DriverFigure, speed: Float) = smokeFromTires(car.x, car.z + car.length / 4, speed)
+    fun smokeFromTires(car: DriverFigure, speed: Float) = car.placeOn(aside = 0f, ahead = -car.length / 4).let { smokeFromTires(it.x, it.z, speed) }
 
     fun smokeFromTires(x: Float, z: Float, speed: Float) = smoke.burst(1, x, 0.1f, z, speed * 0.4f)
 
     fun smokeFromEngine(car: DriverFigure, speed: Float) =
-        engineSmoke.burst(1, car.x, car.y + BONNET_HEIGHT, car.z - car.length * ENGINE_AHEAD, speed * SMOKE_DRIVES_ALONG)
+        car.placeOn(aside = 0f, ahead = car.length * ENGINE_AHEAD).let { engineSmoke.burst(1, it.x, car.y + BONNET_HEIGHT, it.z, speed * SMOKE_DRIVES_ALONG) }
 
     fun boost(car: DriverFigure, speed: Float) {
-        for (side in listOf(-1, 1)) flames.burst(1, car.x + side * EXHAUST_ASIDE, EXHAUST_HEIGHT, car.z + car.length / 2, speed)
+        for (side in listOf(-1, 1)) car.placeOn(aside = side * EXHAUST_ASIDE, ahead = -car.length / 2).let { flames.burst(1, it.x, EXHAUST_HEIGHT, it.z, speed) }
     }
 }

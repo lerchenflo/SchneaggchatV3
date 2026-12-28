@@ -12,6 +12,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -23,6 +25,11 @@ private const val SHORTEST_ROUTE = 300.0
 
 /** In meters: early enough to brake. */
 private const val SHARP_BEND_TOLD_BEFORE = 320.0
+
+private const val WRONG_WAY_AFTER_MILLIS = 700L
+
+/** In meters. */
+private const val CHASER_TOLD_WITHIN = 250.0
 
 /** What the numbers and buttons over the picture show of the car the camera follows. */
 @Immutable
@@ -43,6 +50,11 @@ internal data class RacerNumbers(
     val blinker: BlinkerSide = BlinkerSide.OFF,
     val isJamAhead: Boolean = false,
     val sharpBend: SharpBendAhead? = null,
+    val isWrongWay: Boolean = false,
+    /** The line that chases the last ones is this near behind, in steps of ten. Null: far away. */
+    val chaserMetres: Int? = null,
+    /** The first one has arrived, the others have so long left. Null: not yet. */
+    val endsInSeconds: Int? = null,
     val route: List<RouteDot> = emptyList(),
 )
 
@@ -57,11 +69,34 @@ internal data class RouteDot(val userId: String, val share: Float, val color: Co
 @Composable
 internal fun rememberRacerNumbers(race: RacerRace, followedId: String?): State<RacerNumbers> =
     produceState(initialValue = race.numbersOf(followedId), race, followedId) {
+        val wrongWay = WrongWaySign()
         while (true) {
-            value = race.numbersOf(followedId)
+            value = race.numbersOf(followedId).copy(isWrongWay = wrongWay.follow(followedId?.let(race::find), race.now))
             delay(READ_INTERVAL)
         }
     }
+
+/** Tells whoever drives against the race to turn around. Not at once: after a crash one may look there for a moment. */
+private class WrongWaySign {
+    private var since: Long? = null
+
+    /**
+     * Whether [drive] has been driving the wrong way for a while, [now] is since the start of the race. Rolling back in the reverse gear is none.
+     * Keywords: wrong way, direction, against, turned, warning, sign
+     */
+    fun follow(drive: Drive?, now: Long): Boolean {
+        val isWrong = now > 0 && drive != null && drive.isDriving && drive.state.run { isWrongWay && !isSliding && abs(turn) > PI / 2 }
+        since = if (isWrong) since ?: now else null
+        return since.let { it != null && now - it > WRONG_WAY_AFTER_MILLIS }
+    }
+}
+
+/**
+ * How long everybody still has after the first one arrived, null before that.
+ * Keywords: countdown, seconds, end, finish, time left
+ */
+private fun RacerRace.endsInSeconds(): Int? =
+    endsAt?.takeIf { !isOver && drives.any { drive -> drive.finishedAt != null } }?.let { ((it - now).coerceAtLeast(0) / 1000).toInt() }
 
 private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
     val drive = userId?.let(::find) ?: return RacerNumbers()
@@ -69,7 +104,7 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
     val own = own?.takeIf { it === drive }
     val place = drive.state.place
     return RacerNumbers(
-        kmh = if (drive.outAt == null) (drive.state.speed / KMH).roundToInt() else 0,
+        kmh = if (drive.outAt == null) (abs(drive.state.pace) / KMH).roundToInt() else 0,
         topKmh = (drive.values.topSpeed / KMH).roundToInt(),
         health = drive.healthShare,
         rank = ranked.indexOf(drive) + 1,
@@ -79,7 +114,9 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         isBoosting = drive.isBoosting(now),
         blinker = drive.blinker,
         isJamAhead = isJamAheadOf(drive),
-        sharpBend = if (drive.isDriving && drive.state.isOnRoad(rules.lanes)) sharpBendAfter(place) else null,
+        chaserMetres = chaserGapOf(drive)?.takeIf { now > 0 && it < CHASER_TOLD_WITHIN }?.let { (it / 10).toInt().coerceAtLeast(0) * 10 },
+        endsInSeconds = endsInSeconds(),
+        sharpBend = if (drive.isDriving && !drive.state.isWrongWay && drive.state.isOnRoad(rules.lanes)) sharpBendAfter(place) else null,
         route = routeOf(ranked),
     )
 }

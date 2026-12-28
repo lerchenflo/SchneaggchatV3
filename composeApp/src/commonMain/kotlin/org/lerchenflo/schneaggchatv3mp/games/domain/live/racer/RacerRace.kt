@@ -20,7 +20,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val finish: Double? = match.overview.finish
 
     val road = RacerRoad(match.overview.road, match.overview.curves, finish, match.overview.lanes)
-    val rules = RaceRules(isPaceRising = match.overview.mode == RacerMode.LAST_DRIVER, match.overview.lanes, match.overview.impact, road)
+    val rules = RaceRules(match.overview.lanes, match.overview.impact, road)
 
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
@@ -38,6 +38,12 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     /** Null for who only watches. */
     val own: OwnDrive? get() = drivesById[ownUserId] as? OwnDrive
+
+    /** Whoever this line reaches is out, null without one. */
+    val chaser: RacerChaser? get() = match.overview.chaser
+
+    /** Since the start of the race, when it ends for everybody at the latest. Null: not known yet. */
+    val endsAt: Long? get() = match.overview.endsAt?.minus(startsAt)
 
     val isOver: Boolean get() = match.overview.end != null
     private var seenEvents = match.events.count
@@ -69,6 +75,12 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         !jam.isOncoming && jam.from - drive.state.place in 0.0..drive.state.speed * JAM_WARNING_SECONDS
     }
 
+    /**
+     * In meters, how far the line is behind [drive]. Null without a line or when it no longer matters for them.
+     * Keywords: line, chase, gap, distance, behind, meters
+     */
+    fun chaserGapOf(drive: Drive): Double? = chaser?.takeIf { drive.isDriving }?.let { drive.state.place - it.placeAt(now) }
+
     fun follow(next: RacerMatch) {
         match = next
         traffic.follow(next.vehicles, now)
@@ -85,6 +97,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             is RacerEvent.LightHorn -> showLightHorn(event)
             is RacerEvent.Boost -> if (event.userId != ownUserId) happenings.add(RacerHappening.Boost(event.userId))
             is RacerEvent.Finished -> showFinish(event)
+            is RacerEvent.Caught -> destroy(event.userId, event.at - startsAt, isCaught = true)
             is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now)
             RacerEvent.Renewed -> renew()
         }
@@ -109,12 +122,17 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         if (event.isOut) destroy(event.userId, event.at - startsAt)
     }
 
-    private fun destroy(userId: String, at: Long) {
+    /**
+     * Ends the race for somebody, [at] is since the start. [isCaught]: by the line and not by a crash.
+     * Keywords: out, destroy, crash, caught, end, driver
+     */
+    private fun destroy(userId: String, at: Long, isCaught: Boolean = false) {
+        drivesById[userId]?.takeIf { it.outAt == null }?.isCaught = isCaught
         when (val drive = drivesById[userId]) {
-            is OwnDrive -> drive.onDestroyed(at)
+            is OwnDrive -> drive.onDestroyed(at, isCaught)
             is OtherDrive -> if (drive.outAt == null) {
                 drive.outAt = at
-                happenings.add(RacerHappening.Out(userId))
+                happenings.add(RacerHappening.Out(userId, isCaught))
             }
             null -> Unit
         }
@@ -155,7 +173,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         sinceNow = time - now
         if (now >= 0) drive()
         // Before the start everybody stands still
-        drives.forEach { it.showAfter(if (now >= 0) sinceNow else 0.0) }
+        drives.forEach { it.showAfter(if (now >= 0) sinceNow else 0.0, rules.shortcuts) }
     }
 
     private fun drive() {

@@ -149,10 +149,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * To where the server says the car is. Boost, spin and protection go on.
+     * To where the server says the car is. Spin and protection go on, and the boost unless [boostUntil] is told.
      * Keywords: correct, server, place, set, reset, teleport
      */
-    fun putTo(next: CarState, at: Long) {
+    fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil) {
+        this.boostUntil = boostUntil
         state = next
         time = at
         touching.clear()

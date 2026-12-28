@@ -5,12 +5,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 
 private const val BLINK_MILLIS = 110L
 
@@ -25,9 +26,8 @@ private const val NEAR_UNTIL = 29f
 /** In meters per second, for a car that is out. */
 private const val WRECKED_AT = 70f
 
-/** In radians, by how much more than they really do when they steer. The own car shows it clearly, the others not. */
-private const val MOST_TURN_OWN = 0.2f
-private const val MOST_TURN_OTHERS = 0f
+/** In radians. Whoever turns farther turns around and does not change the lane. */
+private const val CHANGES_LANE_WITHIN = 1.0
 
 /** Of the light on the road. */
 private const val BEAM_ON_VEHICLES = 0.025f
@@ -36,17 +36,13 @@ private const val BEAM_ON_VEHICLES = 0.025f
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
     val motion = CarMotion(model)
     private val beams = if (isOwn) HeadBeams(stage, daytime, BEAM_ON_VEHICLES) else null
-    private val mostTurn = if (isOwn) MOST_TURN_OWN else MOST_TURN_OTHERS
     private val laneChange = LaneChangeSignal()
     private val brakeLights = BrakeLights()
     private val blinker = Blinker()
     private val skid = Skid()
 
-    /** Slowly: where the car leaves the road, it is suddenly measured from another direction. */
-    private val shownFurther = Follower(seconds = 0.1f)
     private var lastCrash: Crash? = null
     private var ending: CarEnding? = null
-    private var place: Double? = null
     private val damage = CarDamage(CAR_WIDTH.toFloat(), car.length)
 
     /** From 0 to 1. */
@@ -67,6 +63,16 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     var z = 0f
         private set
 
+    /** In radians, to the left as in every picture: 0 along the road. */
+    var turn = 0f
+        private set
+
+    /**
+     * A place on the car on the ground, in meters from its middle: [aside] to its right and [ahead] to its nose.
+     * Keywords: point, place, car, front, rear, side, rotate
+     */
+    fun placeOn(aside: Float, ahead: Float): Point3 = Point3(x + cos(turn) * aside - sin(turn) * ahead, 0f, z - sin(turn) * aside - cos(turn) * ahead)
+
     /** [distance]: from whoever the camera follows, in meters. */
     fun detailFor(distance: Float) {
         car.isNear = distance < if (car.isNear) NEAR_UNTIL else NEAR_FROM
@@ -82,21 +88,20 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     /** [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. */
     fun show(drive: Drive, now: Long, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null) {
         val state = drive.shown
-        val driven = (state.place - (place ?: state.place)).toFloat()
-        place = state.place
         drive.outAt?.let { outAt ->
-            val ending = ending ?: endingFrom(state, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
+            val ending = ending ?: endingFrom(state, drive.isCaught, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
             return showEnding(ending, wreck, now, pictureSeconds)
         }
         lastState = state
         motion.follow(state, seconds)
         skid.follow(pictureSeconds)
-        x = state.x.toFloat()
-        z = toWorldZ(state.place) + skid.back
-        val turn = state.steeredAngle + shownFurther.follow(shownFurther(state.steeredAngle, mostTurn), seconds) + state.slideAngle + skid.angle
+        val points = -state.turn.toFloat()
+        x = state.x.toFloat() + sin(points) * skid.back
+        z = toWorldZ(state.place) + cos(points) * skid.back
+        turn = points + skid.angle
         // On its nose the front wheels would be in the road
         y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
-        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = driven.coerceAtLeast(0f))
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = (state.forward * seconds).toFloat())
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
@@ -109,7 +114,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
 
     /** The hazard lights go over everything, and what the driver chose over what goes on by itself. */
     private fun signalOf(drive: Drive, chosen: Signal, now: Long): Signal {
-        val aside = laneChange.follow(drive.shown.sideways.takeIf { !drive.shown.isSliding } ?: 0.0, now)
+        val aside = laneChange.follow(drive.shown.sideways.takeIf { !drive.shown.isSliding && abs(drive.shown.turn) < CHANGES_LANE_WITHIN } ?: 0.0, now)
         return when {
             brakeLights.isWarning -> Signal.HAZARDS
             chosen != Signal.NONE -> chosen
@@ -122,13 +127,17 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.show(damage)
     }
 
-    fun showTo(eye: Point3, watchedZ: Float) {
-        if (ending == null) car.showTo(eye, watchedZ)
+    fun showTo(eye: Point3, watched: Point3) {
+        if (ending == null) car.showTo(eye, watched)
     }
 
-    private fun endingFrom(state: CarState, isOver: Boolean): CarEnding {
+    /**
+     * What happens to the car now that its driver is out: it flies after a head-on crash, else it rolls out.
+     * Keywords: end, crash, flight, breakdown, out, caught
+     */
+    private fun endingFrom(state: CarState, isCaught: Boolean, isOver: Boolean): CarEnding {
         val crash = lastCrash ?: Crash(HitKind.HEAD_ON, strength = 1f, turns = 0.5f)
-        if (crash.kind != HitKind.HEAD_ON) return Breakdown(state, lanes, isOver)
+        if (isCaught || crash.kind != HitKind.HEAD_ON) return Breakdown(state, lanes, isOver)
         hurt {
             hitFront(WRECKED_AT, aside = -crash.turns)
             crushRoof(car.height)
@@ -141,7 +150,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         x = ending.x
         y = ending.y
         z = ending.z
-        car.moveTo(x, z, y = y, turn = ending.turn, pitch = ending.pitch, roll = ending.roll)
+        turn = ending.turn
+        car.moveTo(x, z, y = y, turn = turn, pitch = ending.pitch, roll = ending.roll)
         car.switch(daytime.lights(isBraking = false, isFlashing = false, signal = blinker.lit(Signal.HAZARDS, now)))
         car.isShown = true
         beams?.switch(isOn = false)

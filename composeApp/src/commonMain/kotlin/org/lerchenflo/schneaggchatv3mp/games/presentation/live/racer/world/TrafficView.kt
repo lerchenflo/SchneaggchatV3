@@ -48,15 +48,18 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
 
     private val shown = HashMap<Int, Shown>()
 
-    /** [pictureSeconds]: with slow motion. */
-    fun show(race: RacerRace, place: Double, pictureSeconds: Float, looksBack: Boolean = false) {
-        val seen = if (looksBack) -SHOWN_AHEAD..SHOWN_BEHIND else -SHOWN_BEHIND..SHOWN_AHEAD
+    /**
+     * Moves everybody who is seen from [place] and parks the others. [pictureSeconds]: with slow motion.
+     * Keywords: traffic, vehicles, show, move, visible, picture
+     */
+    fun show(race: RacerRace, place: Double, pictureSeconds: Float, reach: ViewReach) {
+        val seen = reach.around(place, far = SHOWN_AHEAD, near = SHOWN_BEHIND)
         shown.values.forEach { it.isSeen = false }
         for (vehicle in race.traffic.vehicles) {
             // The wreck of a driver is still their own car, see DriverFigure
             if (vehicle.driverId?.let(race::find) != null) continue
             val at = race.shownPlaceOf(vehicle)
-            if (at - place !in seen) continue
+            if (at !in seen) continue
             val car = shown.getOrPut(vehicle.id) { garage.lookOf(vehicle).let { Shown(it, garage.fetch(it)) } }
             car.isSeen = true
             car.move(vehicle, at, race.now, pictureSeconds)
@@ -74,7 +77,7 @@ internal class TrafficView(private val garage: Garage, private val daytime: Dayt
         !car.isSeen
     }
 
-    fun showTo(eye: Point3, watchedZ: Float) = shown.values.forEach { it.figure.showTo(eye, watchedZ) }
+    fun showTo(eye: Point3, watched: Point3) = shown.values.forEach { it.figure.showTo(eye, watched) }
 
     /** Those who come towards somebody with flashing lights answer. */
     fun answer(race: RacerRace, flasherPlace: Double) {

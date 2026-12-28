@@ -21,6 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_CHANGE_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LaneChange
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerChaser
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Slide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
@@ -47,6 +48,9 @@ sealed interface RacerFrame {
         /** The number that all bends and hills come from. */
         val road: Long = 0,
         val curves: RoadCurves = RoadCurves.NONE,
+        val chaser: RacerChaserDto? = null,
+        /** Null until somebody has finished, or without an end. */
+        val endsAt: Long? = null,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
     ) : RacerFrame
@@ -73,7 +77,7 @@ sealed interface RacerFrame {
         val steer: Double = 0.0,
         val gas: Boolean = false,
         val brake: Boolean = false,
-        /** Of a car that slides, see [CarState]. */
+        /** From the direction of the road to that of the nose, see [CarState]. */
         val turn: Double = 0.0,
         val turnSpeed: Double = 0.0,
     ) : RacerFrame
@@ -146,10 +150,15 @@ sealed interface RacerFrame {
         val turnSpeed: Double = 0.0,
     ) : RacerFrame
 
-    /** [place] is the rank. */
+    /** [place] is the rank. After the first one [endsAt] is when the race is over for everybody. */
     @Serializable
     @SerialName("finished")
-    data class Finished(val userId: String, val at: Long, val place: Int) : RacerFrame
+    data class Finished(val userId: String, val at: Long, val place: Int, val endsAt: Long? = null) : RacerFrame
+
+    /** The line has reached somebody, they are out. */
+    @Serializable
+    @SerialName("caught")
+    data class Caught(val userId: String, val at: Long) : RacerFrame
 
     @Serializable
     @SerialName("car")
@@ -167,6 +176,9 @@ sealed interface RacerFrame {
         /** The number that all bends and hills come from. */
         val road: Long = 0,
         val curves: RoadCurves = RoadCurves.NONE,
+        val chaser: RacerChaserDto? = null,
+        /** Null until somebody has finished, or without an end. */
+        val endsAt: Long? = null,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
         val epoch: Int = 0,
@@ -176,6 +188,10 @@ sealed interface RacerFrame {
     @SerialName("matchEnd")
     data class MatchEnd(val winnerIds: List<String> = emptyList(), val standings: List<RacerStandingDto> = emptyList()) : RacerFrame
 }
+
+/** The line behind the field, see [RacerChaser]. */
+@Serializable
+data class RacerChaserDto(val place: Double, val speed: Double, val gain: Double)
 
 /** [place] is the way along the road. */
 @Serializable
@@ -312,8 +328,8 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
 fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
     val before = this ?: RacerMatch()
     return when (frame) {
-        is RacerFrame.Start -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.impact, frame.road, frame.curves, frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
-        is RacerFrame.Snapshot -> matchOf(frame.startsAt, frame.mode, frame.finish, frame.lanes, frame.impact, frame.road, frame.curves, frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
+        is RacerFrame.Start -> matchOf(frame.overview(), frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
+        is RacerFrame.Snapshot -> matchOf(frame.overview(), frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
             .copy(epoch = frame.epoch, events = before.events + RacerEvent.Renewed)
         is RacerFrame.Traffic -> before.withVehicles(frame.vehicles)
         is RacerFrame.Changed -> before.withVehicles(frame.vehicles)
@@ -332,13 +348,23 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
         is RacerFrame.Corrected -> before.copy(epoch = frame.epoch).afterEvent(RacerEvent.Corrected(frame.epoch, frame.toReport()))
         is RacerFrame.Finished -> before
             .withStatus(frame.userId) { it.copy(finishedAt = frame.at, finishPlace = frame.place) }
+            .endingAt(frame.endsAt)
             .afterEvent(RacerEvent.Finished(frame.userId, frame.at, frame.place))
+        is RacerFrame.Caught -> before.withStatus(frame.userId) { it.copy(outAt = frame.at) }.afterEvent(RacerEvent.Caught(frame.userId, frame.at))
         is RacerFrame.Car -> before.withStatus(frame.userId) { it.copy(look = CarLook(frame.model, frame.paint), health = carOf(frame.model).health) }
         is RacerFrame.MatchEnd -> before.copy(overview = before.overview.copy(end = RacerEnd(frame.winnerIds, frame.standings.map { it.toStanding() })))
     }
 }
 
-private fun matchOf(
+private fun RacerFrame.Start.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, chaser, endsAt)
+
+private fun RacerFrame.Snapshot.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, chaser, endsAt)
+
+/**
+ * What the start and the snapshot tell about the race itself, without its drivers.
+ * Keywords: overview, start, snapshot, race, settings, map
+ */
+private fun overviewOf(
     startsAt: Long,
     mode: RacerMode,
     finish: Double?,
@@ -346,15 +372,23 @@ private fun matchOf(
     impact: CrashImpact,
     road: Long,
     curves: RoadCurves,
-    drivers: List<RacerDriverDto>,
-    vehicles: List<RacerVehicleDto>,
-    reportedAt: Long,
-) = RacerMatch(
-    overview = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, drivers.map { it.toStatus() }),
+    chaser: RacerChaserDto?,
+    endsAt: Long?,
+) = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, chaser?.run { RacerChaser(place, speed, gain) }, endsAt)
+
+/**
+ * A new match. [reportedAt]: from when the places of the [drivers] are, on the server's clock.
+ * Keywords: match, start, snapshot, drivers, vehicles, map
+ */
+private fun matchOf(overview: RacerOverview, drivers: List<RacerDriverDto>, vehicles: List<RacerVehicleDto>, reportedAt: Long) = RacerMatch(
+    overview = overview.copy(drivers = drivers.map { it.toStatus() }),
     reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways, it.turn, it.turnSpeed)) },
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },
 )
+
+/** [endsAt] null: nothing new. */
+private fun RacerMatch.endingAt(endsAt: Long?) = copy(overview = overview.copy(endsAt = endsAt ?: overview.endsAt))
 
 private fun RacerMatch.afterEvent(event: RacerEvent) = copy(events = events + event)
 

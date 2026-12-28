@@ -6,6 +6,7 @@ import io.github.erkko68.filament.View
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.tan
@@ -38,16 +39,17 @@ internal class StageCamera(private val engine: Engine, val view: View) {
 
     /**
      * [tilt] in radians leans the picture into a curve. [opening] in degrees from the bottom to the top.
-     * [watched]: who is looked at, the [target] is seen as if the track went on straight from there.
+     * [watched]: who is looked at, [eye] and [target] are seen as if the track went on straight from there.
+     * Keywords: camera, look, eye, target, opening, tilt, projection
      */
     fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f, watched: Point3 = eye) {
         val viewport = view.viewport
         if (viewport.width <= 0 || viewport.height <= 0) return
         this.eye = eye
         val course = course
-        val from = course?.carry(eye, aside = watched.x) ?: eye
+        val from = course?.carry(eye, from = watched) ?: eye
         val to = course?.carry(target, from = watched) ?: target
-        val upright = Point3(sin(tilt), cos(tilt), 0f).let { course?.carryDirection(it, from = watched) ?: it }
+        val upright = leaning(tilt, looksTo = target - eye).let { course?.carryDirection(it, from = watched) ?: it }
         ahead = (to - from).normalized()
         right = ahead.cross(upright).normalized()
         up = right.cross(ahead)
@@ -67,6 +69,16 @@ internal class StageCamera(private val engine: Engine, val view: View) {
             upY = upright.y.toDouble(),
             upZ = upright.z.toDouble(),
         )
+    }
+
+    /**
+     * What is up in the picture: tilted by so many radians to the right of the direction it [looksTo].
+     * Keywords: up, tilt, lean, camera, direction, vector
+     */
+    private fun leaning(tilt: Float, looksTo: Point3): Point3 {
+        val flat = hypot(looksTo.x, looksTo.z)
+        if (tilt == 0f || flat == 0f) return Point3.Up
+        return Point3(-looksTo.z / flat * sin(tilt), cos(tilt), looksTo.x / flat * sin(tilt))
     }
 
     /** What is seen at this place of the picture [distance] in front of the camera. [across] and [upwards] go from -1 to 1. */

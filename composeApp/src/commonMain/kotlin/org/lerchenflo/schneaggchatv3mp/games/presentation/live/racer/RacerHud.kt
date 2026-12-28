@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Swipe
+import androidx.compose.material.icons.filled.UTurnLeft
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -48,6 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.SIGNAL_BLINK_MILLIS
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -55,7 +57,10 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_right
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_hazard_lights
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_chaser
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_ends_in
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_wrong_way
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_more_controls
@@ -76,22 +81,30 @@ private val BLINKER_GAP = 10.dp
 /** Upright there is room for this much beside the pedals. */
 private val PAD_WIDTH = 164.dp
 
+/**
+ * A short warning over the picture, [metres] says how far away it is.
+ * Keywords: warning, card, hud, icon, text, metres
+ */
 @Composable
-internal fun JamWarning(modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
+private fun RaceWarning(text: String, icon: ImageVector, modifier: Modifier = Modifier, metres: Int? = null) = HudSurface(modifier = modifier) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Icon(imageVector = Icons.Default.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp))
-        Text(text = stringResource(Res.string.live_racer_jam_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+        Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(26.dp))
+        Text(text = text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+        if (metres != null) Text(text = stringResource(Res.string.live_runner_metres, metres), style = MaterialTheme.typography.titleMedium)
     }
 }
 
-/** Early enough to brake, on which side and how far away. */
+/**
+ * Everything the driver has to know at once, the most important first.
+ * Keywords: warnings, wrong way, line, countdown, jam, bend
+ */
 @Composable
-internal fun SharpBendWarning(bend: SharpBendAhead, modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-        Icon(imageVector = if (bend.isRight) RightBlinkerIcon else LeftBlinkerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(28.dp))
-        Text(text = stringResource(Res.string.live_racer_sharp_bend_ahead), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
-        Text(text = stringResource(Res.string.live_runner_metres, bend.metres), style = MaterialTheme.typography.titleMedium)
-    }
+internal fun RaceWarnings(numbers: RacerNumbers) {
+    if (numbers.isWrongWay) RaceWarning(stringResource(Res.string.live_racer_wrong_way), Icons.Default.UTurnLeft)
+    numbers.chaserMetres?.let { RaceWarning(stringResource(Res.string.live_racer_chaser), Icons.Default.Warning, metres = it) }
+    numbers.endsInSeconds?.let { HudText(text = stringResource(Res.string.live_racer_ends_in, it), style = MaterialTheme.typography.titleMedium) }
+    AnimatedVisibility(visible = numbers.isJamAhead) { RaceWarning(stringResource(Res.string.live_racer_jam_ahead), Icons.Default.Warning) }
+    numbers.sharpBend?.let { RaceWarning(stringResource(Res.string.live_racer_sharp_bend_ahead), if (it.isRight) RightBlinkerIcon else LeftBlinkerIcon, metres = it.metres) }
 }
 
 /** Everything for the thumbs. Whoever steers with a finger has both pedals to the right. */
@@ -317,6 +330,8 @@ private fun ProgressButton(label: String, color: Color, progress: Float, onClick
 
 @Preview
 @Composable
-private fun SharpBendWarningPreview() {
-    SchneaggchatTheme { SharpBendWarning(SharpBendAhead(isRight = true, metres = 120)) }
+private fun RaceWarningsPreview() {
+    val numbers = RacerNumbers(isWrongWay = true, chaserMetres = 120, endsInSeconds = 42, isJamAhead = true, sharpBend = SharpBendAhead(isRight = true, metres = 120))
+    SchneaggchatTheme { Column { RaceWarnings(numbers) } }
+}
 }

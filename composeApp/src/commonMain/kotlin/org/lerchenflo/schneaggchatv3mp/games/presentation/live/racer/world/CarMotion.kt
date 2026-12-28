@@ -26,22 +26,26 @@ internal class CarMotion(model: Int) {
     private val lean = LEANS.getOrElse(model) { NORMAL_LEAN }
     private val pitchSpring = Spring(swings = 1.9f, damping = 0.42f)
     private val rollSpring = Spring(swings = 2.1f, damping = 0.38f)
-    private var speed: Float? = null
-    private var sideways = 0f
+    private var forward: Float? = null
+    private var aside = 0f
 
     val pitch: Float get() = pitchSpring.value
     val roll: Float get() = rollSpring.value
 
+    /**
+     * Lets the springs work with what the car does in this picture. In a bend the force to the side comes from the turning itself.
+     * Keywords: spring, lean, roll, pitch, body, force, bend
+     */
     fun follow(state: CarState, seconds: Float) {
         if (seconds <= 0f) return
-        val nextSpeed = state.speed.toFloat()
-        val nextSideways = state.sideways.toFloat()
-        val along = (nextSpeed - (speed ?: nextSpeed)) / seconds
-        val aside = (nextSideways - sideways) / seconds
-        speed = nextSpeed
-        sideways = nextSideways
+        val nextForward = state.forward.toFloat()
+        val nextAside = state.aside.toFloat()
+        val along = (nextForward - (forward ?: nextForward)) / seconds
+        val toSide = (nextAside - aside) / seconds + if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat()
+        forward = nextForward
+        aside = nextAside
         pitchSpring.follow(along.coerceIn(-MOST_FORCE, MOST_FORCE) * PITCH_PER_FORCE * lean, seconds)
-        rollSpring.follow(aside.coerceIn(-MOST_FORCE, MOST_FORCE) * ROLL_PER_FORCE * lean, seconds)
+        rollSpring.follow(toSide.coerceIn(-MOST_FORCE, MOST_FORCE) * ROLL_PER_FORCE * lean, seconds)
     }
 
     /** Hit from one side: 1 throws the car to the right. */

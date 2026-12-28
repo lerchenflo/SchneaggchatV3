@@ -15,6 +15,9 @@ private const val GIVES_WAY_SECONDS = 0.03
 private const val COMES_BACK_SECONDS = 0.2
 private const val FARTHEST_ASIDE = 1.5
 private const val OVER_BELOW = 0.01
+
+/** So long the own car keeps about a third of what it got from the other one. */
+private const val GIVEN_FADES_SECONDS = 0.25
 private const val LONGEST_STEP_SECONDS = 0.05
 
 private val Drive.width: Double get() = state.widthOf(values)
@@ -41,7 +44,7 @@ class PlayerContacts(private val rules: RaceRules) {
         /** One of the two slides. Then nobody leans on the other, and the server moves both apart. */
         var isSliding = false
 
-        /** The speed the own car got from it and still has, see [PUSH_FADE]. */
+        /** The speed the own car got from it and still has, see [GIVEN_FADES_SECONDS]. */
         var given = 0.0
     }
 
@@ -69,7 +72,7 @@ class PlayerContacts(private val rules: RaceRules) {
     private fun leanSideways(own: OwnDrive, others: List<OtherDrive>, beside: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long, seconds: Double): Double {
         followOthers(others)
         if (beside.isEmpty()) return 0.0
-        fun leaning(drive: Drive) = leaningCar(drive.state, drive.controls, drive.values, vehicles, rules, now)
+        fun leaning(drive: Drive) = leaningCar(drive.state, drive.values, vehicles, rules, now)
         val ownCar = leaning(own)
         val cars = others.associate { it.userId to leaning(it) }
         val touching = beside.map { ownCar to cars.getValue(it.userId) } +
@@ -117,7 +120,7 @@ class PlayerContacts(private val rules: RaceRules) {
         val depth = inside.coerceAtLeast(0.0)
         aside = asideAfter(aside, depth, seconds)
         val forward = if (isAlong && inside > 0) pushAlong(own, other, inside, seconds) else 0.0
-        given = given * exp(-seconds / PUSH_FADE) + if (isAlong) forward else sideways.takeIf { side * it < 0 } ?: 0.0
+        given = given * exp(-seconds / GIVEN_FADES_SECONDS) + if (isAlong) forward else sideways.takeIf { side * it < 0 } ?: 0.0
         if (isAlong) other.drawAside(sideways = 0.0, along = side * aside) else other.drawAside(sideways = side * aside, along = 0.0)
         val isLeaning = !isAlong && inside > -STILL_BESIDE
         if (inside <= 0 && !isLeaning && aside < OVER_BELOW) contacts -= other.userId

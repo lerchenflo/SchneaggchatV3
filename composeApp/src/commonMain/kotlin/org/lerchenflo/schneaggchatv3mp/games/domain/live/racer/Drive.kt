@@ -28,6 +28,9 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
 
     var outAt: Long? = status.outAt?.minus(startsAt)
         internal set
+    /** The line got them, their car is still whole. */
+    var isCaught: Boolean = false
+        internal set
     var finishedAt: Long? = status.finishedAt?.minus(startsAt)
         internal set
     val isDriving: Boolean get() = outAt == null && finishedAt == null
@@ -43,9 +46,13 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
         this.status = status
     }
 
-    internal fun showAfter(millis: Double) {
+    /**
+     * Moves the drawn car on by the part of a millisecond after [state], see [shown].
+     * Keywords: show, picture, smooth, move, millis, place
+     */
+    internal fun showAfter(millis: Double, shortcuts: RacerShortcuts) {
         val seconds = if (outAt == null) millis / 1000 else 0.0
-        shown = state.copy(x = state.x + state.sideways * seconds, place = state.place + state.speed * seconds, turn = state.turn + state.turnSpeed * seconds)
+        shown = state.straightOn(seconds, shortcuts).run { copy(turn = wrapped(turn + turnSpeed * seconds)) }
     }
 
     /** What is left of the car, from 0 to 1. */

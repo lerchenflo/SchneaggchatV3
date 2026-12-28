@@ -235,31 +235,13 @@ internal class StageCourse(
         return Point3(x = -way.x * aheadZ + way.z * aheadX, y = way.y - slope * ahead, z = -ahead)
     }
 
-    /** How much further to the right somebody [aside] looks in the end who goes on straight [from] one place [to] another, only by getting onto a side way or off it. */
-    fun turnsBetween(from: Double, to: Double, aside: Float): Float {
-        if (from > to) return -turnsBetween(to, from, aside)
-        return sideWays.filter { aside * it.side > it.beyond }.sumOf { way -> way.side * ((if (way.from > from && way.from <= to) way.angle else 0.0) + if (way.to > from && way.to <= to) way.angleAtEnd else 0.0) }.toFloat()
-    }
-
     /**
-     * Where somebody is who stands [distance] meters straight behind another one, below 0 before them: the place along the track, and how much further to the
-     * right. The other one is [aside] at a [place] and looks [turned] to the right, in radians.
+     * Where the track goes to at a place, in the world, for somebody [aside] of its middle. In radians to the right, on a side way that of the side way.
+     * Keywords: heading, direction, road, bend, angle, radians
      */
-    fun straightBehind(place: Double, aside: Float, turned: Float, distance: Float): Pair<Double, Float> {
-        val way = sideWays.firstOrNull { aside * it.side > it.beyond && place >= it.from && place - distance <= it.to }
-        val isOnWay = way != null && place < way.to
-        val gainOnWay = way?.let { (it.to - it.from) / it.length } ?: 1.0
-        // Outside of a bend it takes more than a meter to get one further
-        val gainOnTrack = 1 / (1 - aside * bendAt(place))
-        val ownGain = if (isOnWay) gainOnWay else gainOnTrack
-        // As far as one end of the way that may lie in between
-        val near = if (way == null || distance < 0) distance else minOf(distance, ((place - if (isOnWay) way.from else way.to) / ownGain / cos(turned)).toFloat())
-        val far = distance - near
-        val turnedThere = turned + (way?.let { it.side * if (isOnWay) it.angle else it.angleAtEnd } ?: 0.0)
-        return Pair(
-            place - near * cos(turned) * ownGain - far * cos(turnedThere) * if (isOnWay) gainOnTrack else gainOnWay,
-            -near * sin(turned) - far * sin(turnedThere).toFloat(),
-        )
+    fun headingAt(along: Double, aside: Float): Float {
+        goTo(along, aside)
+        return atan2(aheadX, -aheadZ)
     }
 
     /** Lays [thing], made for [COURSE_PIECE] meters of a straight track, along the course from [from] on. It needs a [paint] of its own. */

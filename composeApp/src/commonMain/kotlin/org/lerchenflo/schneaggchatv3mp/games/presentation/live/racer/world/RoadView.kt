@@ -15,11 +15,12 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
+import kotlin.math.floor
 import kotlin.random.Random
 
-private const val PIECES = 5
-private const val PIECES_BEHIND = 1
-private const val PIECES_LOOKING_BACK = 3
+private const val PIECES = 7
+private const val PIECES_NEAR = 1
+private const val PIECES_FAR = 3
 
 /** On a mountain pass one also sees the legs below and above. */
 private const val PASS_PIECES = 14
@@ -98,18 +99,30 @@ internal class RoadView(
     /** The windows of the houses shine like headlights. */
     private fun createPaint() = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows)) }
 
-    fun show(place: Double, looksBack: Boolean = false) {
-        val behind = if (isPass) PASS_PIECES_BEHIND else if (looksBack) PIECES_LOOKING_BACK else PIECES_BEHIND
-        val first = (place / PIECE_LENGTH).toInt() - behind
+    /**
+     * Lays the road down around [place], in the directions of the [reach].
+     * Keywords: road, pieces, lay, show, place, visible
+     */
+    fun show(place: Double, reach: ViewReach) {
+        val seen = if (isPass) piecesOnPass(place) else piecesAround(place, reach)
         if (wasPlain != stage.isPlain) numbers.fill(null)
         wasPlain = stage.isPlain
-        for (number in first until first + count) {
+        for (number in seen) {
             val index = number.mod(count)
             if (numbers[index] == number) continue
             numbers[index] = number
             pieces[index].layDown(number)
         }
+        pieces.forEachIndexed { index, piece -> piece.thing.isShown = numbers[index].let { it != null && it in seen } }
     }
+
+    private fun piecesOnPass(place: Double): IntRange = (pieceAt(place) - PASS_PIECES_BEHIND).let { it until it + PASS_PIECES }
+
+    private fun piecesAround(place: Double, reach: ViewReach): IntRange =
+        pieceAt(place).let { it - (if (reach == ViewReach.AHEAD) PIECES_NEAR else PIECES_FAR)..it + if (reach == ViewReach.BACK) PIECES_NEAR else PIECES_FAR }
+
+    /** Below 0 it is behind the start. */
+    private fun pieceAt(place: Double): Int = floor(place / PIECE_LENGTH).toInt()
 
     /** A detour begins with a piece of the road, and ends a few meters after one. */
     private fun detourAt(number: Int): DetourLook? {
@@ -138,6 +151,5 @@ internal class RoadView(
             thing.changeMesh(mesh)
             thing.moveTo(0f, 0f, -number * PIECE_LENGTH)
         }
-        thing.isShown = true
     }
 }
