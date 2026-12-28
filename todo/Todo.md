@@ -21,6 +21,10 @@ When the user says "pick next todo", never start on your own: interview the user
 
 - `game-109` · L · Snail Rush: better look and feel, solo game with high score, setting for the lanes, app and server (games.md)
 
+**For the session on the other PC, start with this** (user, 2026-12-28): the local sessions leave all files of the race alone.
+
+- `game-111` · L · Brennerautobahn: free driving, the road no longer decides the direction, app and server, plan is ready (games.md)
+
 **When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
 
 - `game-110` · M · Tarock: check the structure of another agent's changes, add tests, then merge, app and server (games.md)
