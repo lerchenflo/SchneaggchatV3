@@ -55,11 +55,13 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.requestFocusUntilSafe
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_guess
@@ -291,7 +293,8 @@ fun Modifier.playWithSpaceKey(
     onAction: (SchneaggguessGameAction) -> Unit,
 ): Modifier {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(state.game?.currentRound, state.resultRound) { focusRequester.requestFocus() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(state.game?.currentRound, state.resultRound) { focusRequester.requestFocusUntilSafe(focusManager) }
 
     return focusRequester(focusRequester)
         .onPreviewKeyEvent { event ->

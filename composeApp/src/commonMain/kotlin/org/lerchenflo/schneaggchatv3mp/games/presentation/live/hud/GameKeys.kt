@@ -19,6 +19,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import kotlinx.coroutines.delay
 
@@ -38,16 +39,17 @@ internal fun Modifier.takeGameKeys(isActive: Boolean = true, onLost: () -> Unit,
 @Composable
 internal fun Modifier.keepGameKeys(isActive: Boolean = true, onLost: () -> Unit = {}): Modifier {
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     var hasKeys by remember { mutableStateOf(false) }
     val currentOnLost by rememberUpdatedState(onLost)
     val isWindowInFront = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(focusRequester, isActive, isWindowInFront) {
         if (!isWindowInFront) currentOnLost()
         if (!isWindowInFront || !isActive) return@LaunchedEffect
-        focusRequester.requestFocus()
+        focusRequester.requestFocusSafely(focusManager)
         while (true) {
             giveKeysToWindowContent()
-            if (!hasKeys) focusRequester.requestFocus()
+            if (!hasKeys) focusRequester.requestFocusSafely(focusManager)
             delay(KEY_CHECK_MILLIS)
         }
     }
@@ -63,7 +65,7 @@ internal fun Modifier.keepGameKeys(isActive: Boolean = true, onLost: () -> Unit 
                 while (true) {
                     // The release too: a clicked button took them, and the space bar would click it again
                     val type = awaitPointerEvent(PointerEventPass.Initial).type
-                    if (type == PointerEventType.Press || type == PointerEventType.Release) focusRequester.requestFocus()
+                    if (type == PointerEventType.Press || type == PointerEventType.Release) focusRequester.requestFocusSafely(focusManager)
                 }
             }
         }
