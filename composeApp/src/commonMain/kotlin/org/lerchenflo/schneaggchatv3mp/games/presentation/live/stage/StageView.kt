@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import io.github.erkko68.filament.compose.FilamentEffect
@@ -59,7 +58,7 @@ internal fun StageView(
     val frameRate = remember { FrameRate() }
     Box(modifier = modifier) {
         if (isPrepared) StagePictures(engine, key, onShown, Modifier.fillMaxSize(), look, control, frameRate, open)
-        if (showsFrameRate) FrameRateText(frameRate, modifier = Modifier.align(Alignment.CenterStart))
+        if (showsFrameRate) FrameRateCorner(frameRate, modifier = Modifier.matchParentSize())
     }
 }
 

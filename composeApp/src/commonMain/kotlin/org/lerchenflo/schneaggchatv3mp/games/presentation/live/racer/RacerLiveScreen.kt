@@ -85,6 +85,9 @@ private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
 /** Right below the block with the own rank. */
 private val BELOW_TOP_BAR = 76.dp
 
+/** The pictures per second are in the corner. */
+private val BELOW_FRAME_RATE = 28.dp
+
 /** All start at once, so they change places all the time at first. */
 private const val RANKS_SORT_MILLIS = 5_000L
 
@@ -272,12 +275,13 @@ private fun RaceControls(
         Column(
             horizontalAlignment = if (isWide) Alignment.End else Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = if (isWide) Modifier.align(Alignment.TopEnd).padding(8.dp) else Modifier.align(Alignment.TopCenter).padding(top = BELOW_TOP_BAR),
+            modifier = if (isWide) Modifier.align(Alignment.TopEnd).padding(start = 8.dp, top = BELOW_FRAME_RATE, end = 8.dp) else Modifier.align(Alignment.TopCenter).padding(top = BELOW_TOP_BAR),
         ) {
+            // First, or it would jump away from the finger when the mirror appears
+            if (isPictureOpen) PictureQualityCard(state.picture, onAction, onClose = { isPictureOpen = false })
             // Nobody behind: the picture stays free
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
             state.slowPictureHelp?.let { SlowPictureMessage(it, onAction) }
-            if (isPictureOpen) PictureQualityCard(state.picture, onAction, onClose = { isPictureOpen = false })
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
             numbers.sharpBend?.let { SharpBendWarning(it) }
             if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers)
