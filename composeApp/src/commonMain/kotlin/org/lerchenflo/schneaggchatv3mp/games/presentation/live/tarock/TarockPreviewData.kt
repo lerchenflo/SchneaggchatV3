@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.tarock
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockAnnouncement
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockBid
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockContract
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockDouble
@@ -31,6 +32,19 @@ private val previewSeats = listOf("anna", "ben", "clara", null).mapIndexed { ind
 private val previewCards = listOf(1, 5, 9, 14, 17, 21).map(::tarock) +
     listOf(TarockCard(TarockSuit.HERZ, 8), TarockCard(TarockSuit.HERZ, 3), TarockCard(TarockSuit.KARO, 7), TarockCard(TarockSuit.PIK, 6), TarockCard(TarockSuit.PIK, 2))
 
+/** Everybody else has passed, the own seat picks the game. */
+internal fun previewForehandPicks(): TarockState {
+    val state = previewTarockState(TarockPhase.BIDDING)
+    val match = state.match ?: return state
+    return state.copy(
+        match = match.copy(
+            table = match.table?.copy(highestBid = null, highestSeat = null, passedSeats = setOf(1, 2, 3), bids = listOf(1, 2, 3).map { TarockBid(it, null) }),
+            hand = match.hand?.copy(bids = TarockContract.entries, canPass = false),
+        ),
+        selectedContract = null,
+    )
+}
+
 internal fun previewTarockState(phase: TarockPhase = TarockPhase.PLAYING): TarockState {
     val isBidding = phase == TarockPhase.BIDDING
     val isPlaying = phase == TarockPhase.PLAYING
@@ -43,9 +57,11 @@ internal fun previewTarockState(phase: TarockPhase = TarockPhase.PLAYING): Taroc
         phaseEndsAt = 20_000,
         seats = previewSeats,
         currentSeat = 0.takeIf { phase != TarockPhase.ROUND_DONE },
+        forehandSeat = 0,
         highestBid = TarockContract.SOLORUFER.takeIf { isBidding },
         highestSeat = 1.takeIf { isBidding },
         passedSeats = if (isBidding) setOf(2) else emptySet(),
+        bids = if (isBidding) listOf(TarockBid(3, TarockContract.PICCOLO), TarockBid(1, TarockContract.SOLORUFER), TarockBid(2, null)) else emptyList(),
         contract = TarockContract.PAGATRUFER.takeIf { !isBidding },
         declarerSeat = 0.takeIf { !isBidding },
         partnerSeat = 2.takeIf { isPlaying },

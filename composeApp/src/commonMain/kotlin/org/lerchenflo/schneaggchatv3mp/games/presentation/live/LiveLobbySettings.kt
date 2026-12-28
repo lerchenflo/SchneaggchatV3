@@ -38,16 +38,23 @@ import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.BOT_COUNT_SETTING
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.isContractOn
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobby
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveSettingSpec
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.switchedContract
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRegion
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.tarock.title
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_no
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_all_games
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_games
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_games_description
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_games_without
 import schneaggchatv3mp.composeapp.generated.resources.live_visibility_title
 import schneaggchatv3mp.composeapp.generated.resources.live_yes
 
@@ -62,7 +69,8 @@ private val MAX_ANSWER_TIME = 2.seconds
 /** The own values of a lobby in one line, e.g. "Everyone, German, Rounds 3, 60 s". A bare number says nothing without its title. */
 @Composable
 internal fun settingsSummary(state: LiveGamesState, lobby: LiveLobby): String {
-    val values = state.lobbyGame?.settings.orEmpty().filter { it.key !in SETTINGS_NOT_IN_SUMMARY && lobby.isNeeded(it.key) }.mapNotNull { spec ->
+    val (contractSpecs, specs) = state.lobbyGame?.settings.orEmpty().partition { it.switchedContract != null }
+    val values = specs.filter { it.key !in SETTINGS_NOT_IN_SUMMARY && lobby.isNeeded(it.key) }.mapNotNull { spec ->
         val value = lobby.settings[spec.key].orEmpty()
         when (spec.kind) {
             LiveSettingKind.CHOICE -> {
@@ -72,7 +80,17 @@ internal fun settingsSummary(state: LiveGamesState, lobby: LiveLobby): String {
             LiveSettingKind.BOOL -> if (value.toBoolean()) settingTitle(spec.key) else null
         }
     }
-    return (listOf(stringResource(lobby.visibility.label)) + values).joinToString()
+    return (listOf(stringResource(lobby.visibility.label)) + values + listOfNotNull(gamesSwitchedOff(contractSpecs, lobby))).joinToString()
+}
+
+/**
+ * "Without Zwiccolo, Bettler", null when everything can be played.
+ * Keywords: games, switched, off, lobby, summary, tarock
+ */
+@Composable
+private fun gamesSwitchedOff(contractSpecs: List<LiveSettingSpec>, lobby: LiveLobby): String? {
+    val names = contractSpecs.filterNot { it.isContractOn(lobby.settings) }.mapNotNull { it.switchedContract?.title }
+    return if (names.isEmpty()) null else stringResource(Res.string.live_tarock_games_without, names.joinToString())
 }
 
 /** False for a setting that changes nothing together with the other ones. */
@@ -95,7 +113,7 @@ internal fun LiveSettings(
     onAction: (LiveGamesAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val specs = state.lobbyGame?.settings.orEmpty().filter { lobby.isNeeded(it.key) }
+    val (contractSpecs, specs) = state.lobbyGame?.settings.orEmpty().filter { lobby.isNeeded(it.key) }.partition { it.switchedContract != null }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (state.isHost) {
             ChoiceRow(
@@ -108,10 +126,16 @@ internal fun LiveSettings(
             specs.forEach { spec ->
                 HostSetting(spec = spec, value = lobby.settings[spec.key].orEmpty(), regions = state.regions, freeSeats = state.freeSeats, onAction = onAction)
             }
+            if (contractSpecs.isNotEmpty()) {
+                TarockGamesRow(specs = contractSpecs, lobby = lobby, onChange = { spec, isOn -> onAction(LiveGamesAction.OnSettingChange(spec, isOn.toString())) })
+            }
         } else {
             ValueRow(title = stringResource(Res.string.live_visibility_title), value = stringResource(lobby.visibility.label))
             specs.forEach { spec ->
                 ValueRow(title = settingTitle(spec.key), value = settingValue(spec, lobby.settings[spec.key].orEmpty(), state.regions))
+            }
+            if (contractSpecs.isNotEmpty()) {
+                ValueRow(title = stringResource(Res.string.live_tarock_games), value = gamesSwitchedOff(contractSpecs, lobby) ?: stringResource(Res.string.live_tarock_all_games))
             }
         }
     }
@@ -190,6 +214,28 @@ private fun <T> ChoiceRow(
                     onClick = { if (option != selected) onSelect(option) },
                     label = { Text(label(option)) },
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Every game of Tarock the host can switch off, close together because there are so many.
+ * Keywords: tarock, games, chips, host, lobby, settings
+ */
+@Composable
+private fun TarockGamesRow(specs: List<LiveSettingSpec>, lobby: LiveLobby, onChange: (LiveSettingSpec, Boolean) -> Unit) {
+    Column {
+        Text(text = stringResource(Res.string.live_tarock_games), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = stringResource(Res.string.live_tarock_games_description),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            specs.forEach { spec ->
+                val isOn = spec.isContractOn(lobby.settings)
+                FilterChip(selected = isOn, onClick = { onChange(spec, !isOn) }, label = { Text(spec.switchedContract?.title.orEmpty()) })
             }
         }
     }

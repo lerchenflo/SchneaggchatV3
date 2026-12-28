@@ -15,24 +15,31 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockContract
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockHand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTable
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.CardPanel
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.live_jass_pass
+import schneaggchatv3mp.composeapp.generated.resources.live_jass_passed
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_announce_title
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_announces
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_bid
@@ -43,11 +50,16 @@ import schneaggchatv3mp.composeapp.generated.resources.live_tarock_calls
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_done
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_done_nothing
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_double_title
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_everybody_passed
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_everybody_passed_you
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_first_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_forehand_waits
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_give_up
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_lay_away
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_lay_away_title
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_lays_away
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_no_bid
+import schneaggchatv3mp.composeapp.generated.resources.live_tarock_only_now
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_pick_game
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_pick_half
 import schneaggchatv3mp.composeapp.generated.resources.live_tarock_picks_half
@@ -61,7 +73,7 @@ private val PANEL_CARD_WIDTH = 44.dp
 /** Between the halves; all six cards just fit into the panel. */
 internal val TALON_GAP = 6.dp
 
-/** The game to beat, and on the own turn every game that beats it. */
+/** Everything said so far with the game to beat, and on the own turn every game that beats it. */
 @Composable
 internal fun TarockBiddingPanel(state: TarockState, table: TarockTable, onAction: (TarockAction) -> Unit) {
     val options = state.options
@@ -69,13 +81,17 @@ internal fun TarockBiddingPanel(state: TarockState, table: TarockTable, onAction
         modifier = Modifier.widthIn(max = PANEL_WIDTH),
         buttons = options?.let { { BidButtons(selected = state.selectedContract, canPass = it.canPass, onAction = onAction) } },
     ) {
-        PanelTitle(highestBidText(state, table))
         if (options == null) {
-            table.currentSeat?.let { PanelNote(stringResource(Res.string.live_tarock_bids, nameOfSeat(state, table, it))) }
+            OtherIsBidding(state, table)
             return@CardPanel
         }
+        when {
+            table.isForehandPicking -> FirstBidNote(stringResource(Res.string.live_tarock_everybody_passed_you))
+            table.highestBid == null -> FirstBidNote(stringResource(Res.string.live_tarock_first_bid))
+        }
+        if (!table.isForehandPicking) BidsSoFar(state, table)
         // In the place of the hint, so it is in sight without scrolling
-        PanelNote(state.selectedContract?.let { stringResource(it.explanation) + " (" + stringResource(Res.string.live_tarock_worth, it.value) + ")" } ?: stringResource(Res.string.live_tarock_pick_game))
+        PanelNote(state.selectedContract?.let { stringResource(it.explanation) + " (" + stringResource(Res.string.live_tarock_worth, it.value) + ")" } ?: pickGameHint(options))
         Choices { options.bids.forEach { bid -> Choice(text = bid.title, isSelected = bid == state.selectedContract) { onAction(TarockAction.OnContractClick(bid)) } } }
     }
 }
@@ -90,10 +106,73 @@ private fun BidButtons(selected: TarockContract?, canPass: Boolean, onAction: (T
     )
 }
 
+/**
+ * Which games only the forehand can play, else the usual hint.
+ * Keywords: hint, forehand, games, bidding, tarock
+ */
 @Composable
-private fun highestBidText(state: TarockState, table: TarockTable): String {
-    val bid = table.highestBid ?: return stringResource(Res.string.live_tarock_no_bid)
-    return "${nameOfSeat(state, table, table.highestSeat)}: ${bid.title}"
+private fun pickGameHint(options: TarockHand): String {
+    val onlyNow = options.bids.filter { it.isForehandOnly }
+    return if (onlyNow.isEmpty()) stringResource(Res.string.live_tarock_pick_game) else stringResource(Res.string.live_tarock_only_now, onlyNow.joinToString { it.title })
+}
+
+/**
+ * What has been said and who is next, while somebody else bids.
+ * Keywords: bidding, waiting, other, player, forehand, tarock
+ */
+@Composable
+private fun OtherIsBidding(state: TarockState, table: TarockTable) {
+    val bidder = nameOfSeat(state, table, table.currentSeat)
+    if (table.isForehandPicking) {
+        PanelTitle(stringResource(Res.string.live_tarock_everybody_passed, bidder))
+        return
+    }
+    if (table.highestBid == null) PanelTitle(stringResource(Res.string.live_tarock_no_bid))
+    BidsSoFar(state, table)
+    PanelNote(stringResource(Res.string.live_tarock_bids, bidder))
+    val isOwnForehand = table.forehandSeat != null && table.forehandSeat == state.ownSeat?.seat
+    if (isOwnForehand && table.highestBid == null) PanelNote(stringResource(Res.string.live_tarock_forehand_waits))
+}
+
+/**
+ * Stands out: whoever reads it is the first to name a game.
+ * Keywords: note, first, bid, highlight, tarock
+ */
+@Composable
+private fun FirstBidNote(text: String) {
+    Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/**
+ * What everybody has said, the one with the highest bid stands out. All in one text, so the games below stay in sight.
+ * Keywords: bids, passed, highest, players, bidding, tarock
+ */
+@Composable
+private fun BidsSoFar(state: TarockState, table: TarockTable) {
+    if (table.bids.isEmpty()) return
+    val saidBySeat = table.bids.groupBy { it.seat }.map { (seat, bids) ->
+        val said = bids.map { it.contract?.title ?: stringResource(Res.string.live_jass_passed) }.joinToString()
+        seat to "${nameOfSeat(state, table, seat)}: $said"
+    }
+    Text(
+        text = buildAnnotatedString {
+            saidBySeat.forEachIndexed { index, (seat, said) ->
+                if (index > 0) append(" · ")
+                if (seat == table.highestSeat) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(said) } else append(said)
+            }
+        },
+        style = MaterialTheme.typography.bodyLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** The card whose owner becomes the partner. */
@@ -111,17 +190,21 @@ internal fun TarockCallingPanel(state: TarockState, table: TarockTable, onAction
     }
 }
 
-/** Both halves lie open for everybody, the declarer takes one. */
+/** Both halves lie open for everybody, the declarer takes one. The others see them until the declarer has laid cards away. */
 @Composable
 internal fun TarockTalonPanel(state: TarockState, table: TarockTable, onAction: (TarockAction) -> Unit) {
     val canChoose = state.options?.canChooseHalf == true
     CardPanel(modifier = Modifier.widthIn(max = PANEL_WIDTH)) {
         PanelTitle(
-            if (canChoose) stringResource(Res.string.live_tarock_pick_half) else stringResource(Res.string.live_tarock_picks_half, nameOfSeat(state, table, table.declarerSeat)),
+            when {
+                canChoose -> stringResource(Res.string.live_tarock_pick_half)
+                table.phase == TarockPhase.LAYING_AWAY -> stringResource(Res.string.live_tarock_lays_away, nameOfSeat(state, table, table.declarerSeat))
+                else -> stringResource(Res.string.live_tarock_picks_half, nameOfSeat(state, table, table.declarerSeat))
+            },
         )
         Row(horizontalArrangement = Arrangement.spacedBy(TALON_GAP)) {
             table.talon.forEachIndexed { index, half ->
-                TalonHalf(half, modifier = if (canChoose) Modifier.selectable(index == state.selectedHalf) { onAction(TarockAction.OnHalfClick(index)) } else Modifier)
+                TalonHalf(half, modifier = if (canChoose) Modifier.selectable(index == state.selectedHalf) { onAction(TarockAction.OnHalfClick(index)) } else Modifier.marked(index == table.chosenHalf))
             }
         }
         if (canChoose) {
@@ -145,7 +228,10 @@ internal fun TalonHalf(cards: List<TarockCard>, modifier: Modifier = Modifier) {
 /** The declarer puts cards out of the hand on the table, for the others only the tarocks among them are open. */
 @Composable
 internal fun TarockLayAwayPanel(state: TarockState, table: TarockTable, onAction: (TarockAction) -> Unit) {
-    val options = state.options ?: return OtherDoes(stringResource(Res.string.live_tarock_lays_away, nameOfSeat(state, table, table.currentSeat)))
+    val options = state.options ?: return when {
+        table.talon.isNotEmpty() -> TarockTalonPanel(state = state, table = table, onAction = onAction)
+        else -> OtherDoes(stringResource(Res.string.live_tarock_lays_away, nameOfSeat(state, table, table.declarerSeat)))
+    }
     CardPanel(modifier = Modifier.widthIn(max = PANEL_WIDTH)) {
         PanelTitle(stringResource(Res.string.live_tarock_lay_away_title))
         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -212,16 +298,17 @@ private fun Choices(content: @Composable () -> Unit) = FlowRow(horizontalArrange
 private fun Choice(text: String, isSelected: Boolean, onClick: () -> Unit) = FilterChip(selected = isSelected, onClick = onClick, label = { Text(text) })
 
 @Composable
-private fun Modifier.selectable(isSelected: Boolean, onClick: () -> Unit): Modifier {
-    val shape = MaterialTheme.shapes.small
-    return clip(shape).clickable(onClick = onClick).then(if (isSelected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
-}
+private fun Modifier.selectable(isSelected: Boolean, onClick: () -> Unit): Modifier = clip(MaterialTheme.shapes.small).clickable(onClick = onClick).marked(isSelected)
+
+@Composable
+private fun Modifier.marked(isMarked: Boolean): Modifier = if (isMarked) border(3.dp, MaterialTheme.colorScheme.primary, MaterialTheme.shapes.small) else this
 
 @Preview
 @Composable
 private fun TarockPanelsPreview() {
     SchneaggchatTheme {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            previewForehandPicks().let { TarockBiddingPanel(state = it, table = it.table ?: return@let, onAction = {}) }
             previewTarockState(TarockPhase.CALLING_KING).let { TarockCallingPanel(state = it, table = it.table ?: return@let, onAction = {}) }
             previewTarockState(TarockPhase.CHOOSING_TALON).let { TarockTalonPanel(state = it, table = it.table ?: return@let, onAction = {}) }
             previewTarockState(TarockPhase.LAYING_AWAY).let { TarockLayAwayPanel(state = it, table = it.table ?: return@let, onAction = {}) }

@@ -3393,6 +3393,12 @@
     <string name="live_tarock_worth">worth %1$d</string>
     <string name="live_tarock_bid">Bid %1$s</string>
     <string name="live_tarock_bids">%1$s is bidding</string>
+    <string name="live_tarock_forehand">Forehand</string>
+    <string name="live_tarock_forehand_waits">You are forehand: when everybody else passes, you pick the game</string>
+    <string name="live_tarock_first_bid">No game yet: you can name the first one!</string>
+    <string name="live_tarock_everybody_passed_you">Everybody passed: you pick the game!</string>
+    <string name="live_tarock_everybody_passed">Everybody passed: %1$s picks the game</string>
+    <string name="live_tarock_only_now">Only you can pick these, and only now: %1$s</string>
     <string name="live_tarock_call_king">Who plays with you? Call a card</string>
     <string name="live_tarock_call">Call</string>
     <string name="live_tarock_calls">%1$s calls a partner</string>
@@ -3446,6 +3452,10 @@
     <string name="live_tarock_game_quapilrufer">Rufer, and tarock IIII must catch the fourth to last trick</string>
     <string name="live_tarock_game_farbensolo">Alone without the talon, tarocks don’t beat the suits</string>
     <string name="live_tarock_game_solodreier">Alone without the talon, bonuses count double</string>
+    <string name="live_tarock_games">Games</string>
+    <string name="live_tarock_games_description">Tap a game to switch it off, then nobody can bid it. Rufer can always be played</string>
+    <string name="live_tarock_all_games">All</string>
+    <string name="live_tarock_games_without">Without %1$s</string>
     <string name="live_game_swipe_title">Swipe</string>
     <string name="live_game_swipe_description">Everybody sees the same arrow: swipe along or against it, wrong or too late is out</string>
     <string name="live_swipe_go">Swipe!</string>
@@ -3708,6 +3718,8 @@
     <string name="live_setting_schneagg_cards_description">Four extra cards: everybody draws, pass on, jump and color hunt</string>
     <string name="live_setting_messy_pile">Messy pile</string>
     <string name="live_setting_messy_pile_description">Dropped cards stay where they were let go, for everybody</string>
+    <string name="live_setting_doubling">Doubling</string>
+    <string name="live_setting_doubling_description">Kontra, Re and Subre: the game and announcements count ×2, ×4 or ×8</string>
     <string name="live_setting_vents">Vents</string>
     <string name="live_setting_vents_description">The impostor can hide in a vent and come out in another room</string>
     <string name="live_setting_penalty_cards">Cards for a forgotten Schneaggo!</string>

@@ -78,6 +78,8 @@ class TarockViewModel(
         val isSameStep = newMatch?.table?.step == table?.step
         return copy(
             match = newMatch,
+            // Every match counts its steps from the start, so an old one would block the same step of the next match
+            sentStep = sentStep.takeIf { isSameStep },
             selectedCard = selectedCard?.takeIf { it in newMatch?.hand?.cards.orEmpty() },
             selectedContract = selectedContract.takeIf { isSameStep },
             selectedKing = selectedKing.takeIf { isSameStep },

@@ -26,7 +26,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
 
-- `game-110` · M · Tarock: check the structure of another agent's changes, add tests, then merge, app and server (games.md)
 
 **Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
 
@@ -153,6 +152,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
 ### Games → `games.md`
 - `game-3` · S · Crossword leaderboard after the change of the puzzles
+- `game-103` · S · Jass and Schneaggo: a turn can be blocked in the next match
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)

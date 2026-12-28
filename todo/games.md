@@ -4,12 +4,6 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 
 ## Next up
 
-- [ ] `game-110` **M** **Tarock: review the changes of another agent, then merge them** (user, 2026-12-28). **Waits until the branches are there: one in the app repo, one in the server repo** (expected around 2026-12-29 or 2026-12-30, the user says when; the names are not known). Done by the "Test game session" (app) and the server session (server), **not** by the session on the other PC. An agent that knows our code less well fixes small things in Tarock, app and server at the same time. The code should work; what has to be checked is the structure. Both sides do the same, each in its own repo:
-  1. Read the whole diff against `main` (app) or `beta` (server) and write down what is done right and what is not: code in the right layer and package, existing functions and components reused instead of built again, small functions, no new class where one exists, names, no hardcoded colours or texts, strings in en/de/it, architecture skills followed. App and server must fit together (field names, settings, older apps).
-  2. Fix what is wrong in the structure, without changing how it plays.
-  3. Add some tests and run them.
-  4. All good: merge, commit and push, server to `beta`, app to `main`, both together.
-  - **Something changed outside the games folder (app or server): tell the user before anything is merged or pushed**, with the list of files.
 - [ ] `game-109` **L** **Snail Rush: better look and feel** (user, 2026-12-28). **NOT for the session on the other PC: the "Test game session" and the server session build this, in work since 2026-12-28.** Please leave everything of Snail Rush alone until this item is gone: `C/games/presentation/live/runner`, `C/games/domain/live/runner`, the server's `games/live/runner`. The stage (`C/games/presentation/live/stage`) stays free for `game-107`.
   - Approved by the user: camera higher and level during a jump, it only goes up when the snail lands on something high; a snappier jump (rules file, app and server the same); a really light vibration for every coin; a setting for the number of lanes (today always 5, `LANES` in `RunnerPhysics.kt`).
   - Never rails: the street and the cars stay, however much it gets like Subway Surfers (user, 2026-12-28). The ways up are ramp trucks now (`rampTruck` in `C/games/presentation/live/vehicles/HeavyShapes.kt`, length and height are free), made to be used again for the jumps of the Brennerautobahn.
@@ -21,6 +15,7 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 ## P2
 
 - [ ] `game-3` **S** **Crossword leaderboard after the change of the puzzles** (game rename work 2026-11-24, crossword work 2026-12-25). The score is the number of letters in the grid (`C/games/domain/crossword/Crossword.kt`, `letterCellCount`). The newspaper grids (`C/games/domain/crossword/CrosswordGenerator.kt`) have about 210 letters, the small ones before them about 60: every score made with those is beaten by the first new puzzle, and all new ones are close together, so the time hardly counts. Open: reset both crossword boards on the server, keep them, or change the score (e.g. letters per minute). *(user decides)*
+- [ ] `game-103` **S** **Jass and Schneaggo: a turn can be blocked in the next match** (found with the same bug in Tarock, 2026-12-28). `sentStep`, the step of the last move sent, is never cleared when the table moves on, and the view model outlives the match. A new match counts its steps from the start, so at the same step the own turn shows nothing to do. Fix as in `C/games/presentation/live/tarock/TarockViewModel.kt` (`withMatch`): keep it only while the step is the same. Places: `C/games/presentation/live/jass/JassLiveViewModel.kt:72`, `C/games/presentation/live/schneaggo/SchneaggoViewModel.kt:67`. Jass also doesn't clear it when the server refuses a move, the other two do.
 
 ## P3
 

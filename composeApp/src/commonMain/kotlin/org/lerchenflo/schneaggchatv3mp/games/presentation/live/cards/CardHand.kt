@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,6 +32,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -51,6 +55,9 @@ private val CARD_GAP = 3.dp
 /** A full row may cover this share of a card, on the side without its sign. */
 private const val MAX_COVERED = 0.22f
 private const val LIFT_SHARE = 0.16f
+
+/** Under the mouse: enough to see which card a click takes, less than one that is lifted. */
+private const val HOVER_LIFT_SHARE = 0.06f
 
 /** Of a card's height, how far the second row lies below the first; the sign at the top stays free. */
 private const val ROW_STEP = 0.62f
@@ -168,12 +175,23 @@ private fun BoxScope.HandCard(
     val width by animateDpAsState(spot.width)
     val x by animateDpAsState(spot.x)
     val bottom by animateDpAsState(spot.bottom)
-    val lift by animateFloatAsState(if (isLifted) LIFT_SHARE else 0f)
+    val hover = remember { MutableInteractionSource() }
+    val isHovered by hover.collectIsHoveredAsState()
+    val lift by animateFloatAsState(
+        when {
+            isLifted -> LIFT_SHARE
+            isHovered && onClick != null -> HOVER_LIFT_SHARE
+            else -> 0f
+        },
+    )
     val shade by animateFloatAsState(if (isBlocked) BLOCKED_SHADE else 0f)
     Box(
         modifier = Modifier
             .align(Alignment.BottomStart)
             .offset(x = x, y = -bottom)
+            // Before the layer that lifts, else the card would rise away from the mouse at its lower edge and fall back again
+            .hoverable(hover)
+            .then(if (onClick != null) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
             .graphicsLayer { translationY = -size.height * lift }
             .pullOutOfHand(card = card, isAsking = isAsking, onPlay = onPullOut)
             .clickable(
