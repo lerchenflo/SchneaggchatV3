@@ -71,6 +71,8 @@ data class DriverStatus(
     val boostUntil: Long = 0,
     val protectedUntil: Long = 0,
     val outAt: Long? = null,
+    /** By the line that chases the last ones, not by a crash. */
+    val isCaught: Boolean = false,
     /** The vehicle of the traffic the destroyed car has become. */
     val wreckId: Int? = null,
     val finishedAt: Long? = null,

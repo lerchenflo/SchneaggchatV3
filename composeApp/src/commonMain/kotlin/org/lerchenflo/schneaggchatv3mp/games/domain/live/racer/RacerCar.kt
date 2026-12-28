@@ -240,14 +240,14 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * At a flat angle to the rail the nose turns along it, at a steep one nothing happens.
+     * At a flat angle to the rail the nose turns along it, with gas also when the car has come to a stop there. At a steep one nothing happens.
      * Keywords: rail, wall, turn, nose, along, angle
      */
     private fun turnAlongRail(isRight: Boolean) {
         val along = if (abs(state.turn) > PI / 2) sign(state.turn) * PI else 0.0
         val steep = wrapped(state.turn - along)
         val pointsAtRail = sin(state.turn) * (if (isRight) 1 else -1) * (if (state.forward < 0) -1 else 1) > 0
-        if (!pointsAtRail || abs(steep) > RAIL_TURNS_UP_TO || abs(state.pace) < 1) return
+        if (!pointsAtRail || abs(steep) > RAIL_TURNS_UP_TO || abs(state.pace) < 1 && !controls.hasGas) return
         state = state.copy(turn = wrapped(along + sign(steep) * (abs(steep) - RAIL_TURNS * STEP_MS / 1000.0).coerceAtLeast(0.0)))
     }
 

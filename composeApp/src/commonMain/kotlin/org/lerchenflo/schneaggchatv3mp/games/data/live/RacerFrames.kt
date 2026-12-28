@@ -350,7 +350,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
             .withStatus(frame.userId) { it.copy(finishedAt = frame.at, finishPlace = frame.place) }
             .endingAt(frame.endsAt)
             .afterEvent(RacerEvent.Finished(frame.userId, frame.at, frame.place))
-        is RacerFrame.Caught -> before.withStatus(frame.userId) { it.copy(outAt = frame.at) }.afterEvent(RacerEvent.Caught(frame.userId, frame.at))
+        is RacerFrame.Caught -> before.withStatus(frame.userId) { it.copy(outAt = frame.at, isCaught = true) }.afterEvent(RacerEvent.Caught(frame.userId, frame.at))
         is RacerFrame.Car -> before.withStatus(frame.userId) { it.copy(look = CarLook(frame.model, frame.paint), health = carOf(frame.model).health) }
         is RacerFrame.MatchEnd -> before.copy(overview = before.overview.copy(end = RacerEnd(frame.winnerIds, frame.standings.map { it.toStanding() })))
     }

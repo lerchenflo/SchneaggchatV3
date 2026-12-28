@@ -70,6 +70,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_keys
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_touch
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_detail
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_caught
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_wrecked
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
@@ -336,7 +337,7 @@ private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLi
                 name = user?.name.text(),
                 isOwn = standing.userId == state.ownUserId,
                 score = standing.score(),
-                detail = standing.detail(),
+                detail = standing.detail(isCaught = state.match?.statusOf(standing.userId)?.isCaught == true),
             )
         },
         winnerNames = end.winnerNames(state),
@@ -353,11 +354,18 @@ private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLi
 @Composable
 private fun RacerStanding.score(): String = millis?.let(::formatGameTime) ?: stringResource(Res.string.live_runner_metres, metres)
 
-/** Says who was wrecked: they stand below everybody who lasted longer, also with more metres. */
+/**
+ * Says who is out and why: they stand below everybody who lasted longer, also with more metres. [isCaught]: by the line.
+ * Keywords: result, standing, out, wrecked, caught, detail
+ */
 @Composable
-private fun RacerStanding.detail(): String {
-    val wrecked = if (isOut) stringResource(Res.string.live_racer_result_wrecked) else null
-    return listOfNotNull(wrecked, stringResource(Res.string.live_racer_result_detail, rams, closePasses)).joinToString(" · ")
+private fun RacerStanding.detail(isCaught: Boolean): String {
+    val reason = when {
+        !isOut -> null
+        isCaught -> stringResource(Res.string.live_racer_result_caught)
+        else -> stringResource(Res.string.live_racer_result_wrecked)
+    }
+    return listOfNotNull(reason, stringResource(Res.string.live_racer_result_detail, rams, closePasses)).joinToString(" · ")
 }
 
 @Preview(widthDp = 800, heightDp = 360)

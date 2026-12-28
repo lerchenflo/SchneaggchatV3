@@ -4148,6 +4148,7 @@
     <string name="live_racer_how_to_keys">Frecce per guidare e fare retromarcia, Maiusc per lampeggiare, barra spaziatrice per il turbo, Q ed E per gli indicatori, H per le quattro frecce, B per guardare indietro</string>
     <string name="live_racer_result_detail">%1$d speronate, %2$d sorpassi al pelo</string>
     <string name="live_racer_result_wrecked">Auto distrutta</string>
+    <string name="live_racer_result_caught">Preso dalla linea</string>
     <string name="live_racer_car_sports">Sportiva</string>
     <string name="live_racer_car_convertible">Cabrio</string>
     <string name="live_racer_car_estate">Station wagon</string>
