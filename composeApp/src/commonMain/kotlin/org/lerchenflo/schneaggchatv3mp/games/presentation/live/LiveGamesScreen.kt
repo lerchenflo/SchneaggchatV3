@@ -45,9 +45,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.FEWEST_LANES
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.MOST_LANES as MOST_TRACK_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRoot
@@ -124,8 +121,6 @@ private val GAMES_WITH_CHAT = setOf(
 
 private fun lanesOf(settings: Map<String, String>?): Int = settings?.get(LANES_SETTING)?.toIntOrNull()?.coerceIn(1, MOST_LANES) ?: NORMAL_LANES
 
-private fun trackLanesOf(settings: Map<String, String>?): Int = settings?.get(TRACK_LANES_SETTING)?.toIntOrNull()?.coerceIn(FEWEST_LANES, MOST_TRACK_LANES) ?: LANES
-
 /** Their picture has the whole display. */
 private val GAMES_WITHOUT_SYSTEM_BARS = setOf(LiveGameId.RUNNER_LIVE, LiveGameId.RACER_LIVE, LiveGameId.ELEMENTS_LIVE)
 
@@ -149,7 +144,7 @@ fun LiveGamesRoot(
 
     // Stays for the whole lobby, so a rematch finds it ready as well
     when (state.lobby?.gameId) {
-        LiveGameId.RUNNER_LIVE -> RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null, lanes = trackLanesOf(state.lobby?.settings))
+        LiveGameId.RUNNER_LIVE -> RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null)
         LiveGameId.RACER_LIVE -> RacerWarmUp(isRaceOpen = state.lobby?.playedGameId != null, lanes = lanesOf(state.lobby?.settings))
         else -> Unit
     }

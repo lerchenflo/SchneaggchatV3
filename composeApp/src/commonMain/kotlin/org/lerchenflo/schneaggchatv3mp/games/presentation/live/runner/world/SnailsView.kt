@@ -64,7 +64,7 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
 
     private fun newSnail(number: Int): SnailFigure {
         val shell = stage.mesh(shellShape(WorldColors.shells[number % WorldColors.shells.size]))
-        return SnailFigure(stage, input.track, meshes, shell)
+        return SnailFigure(stage, meshes, shell)
     }
 
     private fun freeWhoeverIsGone(race: RunnerRace) {
@@ -80,7 +80,7 @@ internal class SnailsView(private val stage: RunnerStage, private val input: Run
 
     /** Whoever is behind the followed snail runs right in front of the camera. */
     private fun isInTheWay(run: Run, snail: SnailFigure, followed: Run, now: Long): Boolean {
-        val aside = abs(run.xAt(now) - followed.xAt(now)).toFloat()
+        val aside = abs(toWorldX(run.xAt(now)) - toWorldX(followed.xAt(now)))
         val asideShare = shareBetween(aside, HARDLY_ASIDE, CLEARLY_ASIDE)
         val startsBehind = mix(PUSH_FARTHEST_BEHIND_IN_LANE.toFloat(), PUSH_FARTHEST_BEHIND.toFloat(), asideShare)
         val behind = (followed.distanceAt(now) - run.distanceAt(now)).toFloat()

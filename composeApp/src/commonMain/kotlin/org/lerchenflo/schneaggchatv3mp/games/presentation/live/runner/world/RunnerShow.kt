@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
@@ -70,11 +71,11 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     private val happenings = race.happenings.reader()
     private val clock = HitClock()
 
-    private val landscape = LandscapeView(stage, input.workshop, input.track.lanes)
+    private val landscape = LandscapeView(stage, input.workshop)
     private val sky = SkyView(stage)
     private val course = RoadCourse(stage)
-    private val things = ThingsView(stage, race.pace, input.track)
-    private val coins = CoinsView(stage, input.track)
+    private val things = ThingsView(stage, race.pace)
+    private val coins = CoinsView(stage)
     private val snails = SnailsView(stage, input)
     private val stars = ParticlesView(stage, stage.mesh(starShape()), Stars)
     private val dustPaint = stage.createPaint(DUST_ROUGHNESS)
@@ -117,8 +118,8 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             things.clearWay(followed.body.laneAt(now), distance, now)
         }
         if (finale != null) things.sinkAll(seconds)
-        things.findRushingVehicles(distance, input.track.toWorldX(followed.xAt(now)), now, ::rushPast)
-        things.show(race.match.objects, distance, input.track.toWorldX(followed.xAt(now)), cameraX = camera.eye.x, exactNow)
+        things.findRushingVehicles(distance, toWorldX(followed.xAt(now)), now, ::rushPast)
+        things.show(race.match.objects, distance, toWorldX(followed.xAt(now)), cameraX = camera.eye.x, exactNow)
         finale?.show(toWorldZ(distance), seconds, camera.eye)
         snails.show(race, followed, finale?.podium, exactNow, seconds)
         val speedShare = shareOfTopSpeed(distance)
@@ -225,7 +226,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
         things.landAt(slime, now + THROW_MILLIS)
         slimeThrows.start(
             from = Point3(thrower.x, thrower.y + TOUCH_HEIGHT, thrower.z),
-            to = Point3(input.track.middleOf(slime.lane), 0f, toWorldZ(slime.at)),
+            to = Point3(toWorldX(laneX(slime.lane)), 0f, toWorldZ(slime.at)),
             now,
         )
     }

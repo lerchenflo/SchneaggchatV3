@@ -14,10 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStep
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.FEWEST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANDING_SAFE_MS
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.MOST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PROTECTED_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PUSH_POINTS
@@ -43,7 +40,6 @@ sealed interface RunnerFrame {
         val endsAt: Long? = null,
         val mode: RunnerMode,
         val speed: RunnerSpeed,
-        val lanes: Int = LANES,
         val runners: List<RunnerDto> = emptyList(),
         val sections: List<RunnerSectionDto> = emptyList(),
         val objects: List<RunnerObjectDto> = emptyList(),
@@ -114,7 +110,6 @@ sealed interface RunnerFrame {
         val endsAt: Long? = null,
         val mode: RunnerMode,
         val speed: RunnerSpeed,
-        val lanes: Int = LANES,
         val runners: List<RunnerDto> = emptyList(),
         val sections: List<RunnerSectionDto> = emptyList(),
         val objects: List<RunnerObjectDto> = emptyList(),
@@ -228,7 +223,6 @@ fun RunnerMatch?.after(frame: RunnerFrame): RunnerMatch {
             endsAt = frame.endsAt,
             mode = frame.mode,
             speed = frame.speed,
-            lanes = frame.lanes.coerceIn(FEWEST_LANES, MOST_LANES),
             runners = frame.runners.map { it.toStatus() },
             sections = frame.sections.map { it.toSection() },
             objects = frame.objects.map { it.toObject() },
@@ -238,7 +232,6 @@ fun RunnerMatch?.after(frame: RunnerFrame): RunnerMatch {
             endsAt = frame.endsAt,
             mode = frame.mode,
             speed = frame.speed,
-            lanes = frame.lanes.coerceIn(FEWEST_LANES, MOST_LANES),
             runners = frame.runners.map { it.toStatus() },
             sections = frame.sections.map { it.toSection() },
             objects = frame.objects.map { it.toObject() },

@@ -86,7 +86,7 @@ internal class SnailMeshes(stage: RunnerStage) {
 }
 
 /** One runner. It only shows, everything that counts is in the [Run]. */
-internal class SnailFigure(private val stage: RunnerStage, private val track: RunnerTrack, private val meshes: SnailMeshes, shellMesh: StageMesh) {
+internal class SnailFigure(private val stage: RunnerStage, private val meshes: SnailMeshes, shellMesh: StageMesh) {
     private val paint = stage.createPaint(ROUGHNESS)
 
     /** Where the board touches the ground; everything else hangs on it. */
@@ -219,7 +219,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val track: Ru
         val size = presence.follow(if (isInTheWay) 0f else 1f, seconds).takeIf { it > SMALLEST_SIZE } ?: 0f
         val side = if (lanePlace % 2 == 1) 1 else -1
         val row = (lanePlace + 1) / 2
-        x = track.toWorldX(exactlyAt(exactNow, run::xAt)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
+        x = toWorldX(exactlyAt(exactNow, run::xAt)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
         y = heightOf(run, exactNow, ramp)
         z = toWorldZ(exactlyAt(exactNow, run::distanceAt)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
         podium?.let(::climbOn)

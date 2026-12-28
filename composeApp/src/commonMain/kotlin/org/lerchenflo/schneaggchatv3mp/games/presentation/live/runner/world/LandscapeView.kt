@@ -3,7 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerScene
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerSection
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstScene
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.firstSceneShapes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstSceneShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -28,8 +28,8 @@ private fun List<RunnerSection>.sceneOfPiece(piece: Int): RunnerScene {
 }
 
 /** A few pieces of ground and scenery that are always put down again further ahead. */
-internal class LandscapeView(private val stage: RunnerStage, private val workshop: SceneWorkshop, lanes: Int) {
-    private val meshes = SceneMeshes(stage).also { it.uploadAll(firstSceneShapes(lanes)) }
+internal class LandscapeView(private val stage: RunnerStage, private val workshop: SceneWorkshop) {
+    private val meshes = SceneMeshes(stage).also { it.uploadAll(FirstSceneShapes) }
     private val pieces = List(PIECES) { Piece(meshes.find(FirstScene)) }
 
     fun show(sections: List<RunnerSection>, distance: Double) {

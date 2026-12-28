@@ -1,8 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import androidx.compose.ui.graphics.Color
-import kotlin.math.abs
-import kotlin.math.sign
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.HIGH_BAR_TOP
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
@@ -20,22 +18,7 @@ import kotlin.math.sin
 // Everything stands on y = 0 and begins at z = 0, away from the viewer it goes on to -z
 
 internal const val LANE = LANE_WIDTH.toFloat()
-
-/** Of a track with [LANES] lanes. The world is built for that one, see [forLanes]. */
 internal const val TRACK_HALF = LANE * LANES / 2
-
-/** The same with a wider or narrower track: whatever stands beside it moves, and what lies on it or leads over it is stretched. */
-internal fun MeshShape.forLanes(lanes: Int): MeshShape {
-    if (lanes == LANES) return this
-    val stretch = lanes.toFloat() / LANES
-    val aside = TRACK_HALF * (stretch - 1)
-    val moved = positions.copyOf()
-    for (corner in 0 until cornerCount) {
-        val x = positions[corner * 3]
-        moved[corner * 3] = if (abs(x) < TRACK_HALF) x * stretch else x + sign(x) * aside
-    }
-    return MeshShape(moved, normals, colors, indices)
-}
 
 private const val BAR_DEPTH = 0.3f
 private const val RING_SIDES = 32

@@ -9,7 +9,7 @@ enum class ContactKind { CRASH, BUMP, SLIP, PICKUP }
 class Contact(val at: Long, val what: RunnerObject, val kind: ContactKind)
 
 /** Where one runner is: lane, height and distance from the inputs, and what they run into. */
-class RunnerBody(startLane: Int, private val pace: RunnerPace, private val lanes: Int = LANES) {
+class RunnerBody(startLane: Int, private val pace: RunnerPace) {
 
     private sealed interface Flight {
         fun heightAt(millis: Long): Double
@@ -91,7 +91,7 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace, private val lanes
     /** From the side of a platform in [platformLane] back to the lane the runner came from, wherever they wanted to go. */
     fun bumpBack(at: Long, platformLane: Int) {
         val side = if (changeFrom < laneX(platformLane)) -1 else 1
-        changeLane(at, (platformLane + side).coerceIn(0, lanes - 1))
+        changeLane(at, (platformLane + side).coerceIn(0, LANES - 1))
     }
 
     /** Does nothing in the air. */

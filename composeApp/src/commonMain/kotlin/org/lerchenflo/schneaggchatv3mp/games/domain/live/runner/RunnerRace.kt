@@ -11,10 +11,6 @@ import kotlin.math.abs
 
 private const val TARGET_STAYS_METERS = 0.8
 
-/** What can be chosen in the lobby. */
-const val FEWEST_LANES = 3
-const val MOST_LANES = 7
-
 /** Whom a push would hit, and to which side. */
 data class PushTarget(val userId: String, val side: PushSide)
 
@@ -25,7 +21,6 @@ data class PushTarget(val userId: String, val side: PushSide)
 class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: Long, private val send: (RunnerMove) -> Unit) {
     val startsAt: Long = match.startsAt
     val pace = RunnerPace(match.speed)
-    val lanes: Int = match.lanes
 
     /** Since the start of the run, before it negative. */
     var now = serverNow - match.startsAt
@@ -45,11 +40,7 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
     val isOver: Boolean get() = match.end != null
     private var seenEvents = match.events.count
 
-    /** What can be chosen in the lobby. */
-const val FEWEST_LANES = 3
-const val MOST_LANES = 7
-
-/** Whom a push would hit now. */
+    /** Whom a push would hit now. */
     var pushTarget: PushTarget? = null
         private set
 
@@ -63,9 +54,9 @@ const val MOST_LANES = 7
 
     private fun enter(status: RunnerStatus) {
         runsById[status.userId] = if (status.userId == ownUserId) {
-            OwnRun(status, startsAt, pace, lanes, now, window.grounds, match.epoch, send, happenings::add)
+            OwnRun(status, startsAt, pace, now, window.grounds, match.epoch, send, happenings::add)
         } else {
-            OtherRun(status, startsAt, pace, lanes, now, window.grounds)
+            OtherRun(status, startsAt, pace, now, window.grounds)
         }
     }
 
@@ -224,17 +215,17 @@ const val MOST_LANES = 7
     }
 
     private fun canBePushed(own: OwnRun, other: Run, reach: Double): Boolean {
-        val lanesAside = abs(other.body.lane - own.body.lane)
-        val farthestBehind = if (lanesAside == 0) PUSH_FARTHEST_BEHIND_IN_LANE else PUSH_FARTHEST_BEHIND
-        return other.isRunning && !other.isProtected(now) && lanesAside <= 1 && aheadOf(own, other) in -minOf(reach, farthestBehind)..minOf(reach, PUSH_FARTHEST_AHEAD)
+        val lanes = abs(other.body.lane - own.body.lane)
+        val farthestBehind = if (lanes == 0) PUSH_FARTHEST_BEHIND_IN_LANE else PUSH_FARTHEST_BEHIND
+        return other.isRunning && !other.isProtected(now) && lanes <= 1 && aheadOf(own, other) in -minOf(reach, farthestBehind)..minOf(reach, PUSH_FARTHEST_AHEAD)
     }
 
     private fun aheadOf(own: OwnRun, other: Run): Double = other.distanceAt(now) - own.distanceAt(now)
 
     /** Somebody in the own lane goes the shorter way to the edge. */
     private fun sideOf(own: OwnRun, other: Run): PushSide {
-        val lanesAside = other.body.lane - own.body.lane
-        val isToTheLeft = if (lanesAside != 0) lanesAside < 0 else own.body.lane < lanes / 2
+        val lanes = other.body.lane - own.body.lane
+        val isToTheLeft = if (lanes != 0) lanes < 0 else own.body.lane < LANES / 2
         return if (isToTheLeft) PushSide.LEFT else PushSide.RIGHT
     }
 }

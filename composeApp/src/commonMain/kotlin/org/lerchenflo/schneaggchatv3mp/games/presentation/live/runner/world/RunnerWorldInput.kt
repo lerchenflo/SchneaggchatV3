@@ -16,19 +16,12 @@ internal class RunnerWorldInput(
     /** Null until it is loaded. */
     val pictureOf: (userId: String) -> StagePicture?,
     val workshop: SceneWorkshop,
-) {
-    val track = RunnerTrack(race.lanes)
-}
+)
 
-/** Where everything on a track with so many [lanes] stands in the picture: its middle is at 0. */
-internal class RunnerTrack(val lanes: Int) {
-    private val middle = laneX(lanes - 1) / 2
+private val TrackMiddle = laneX(2)
 
-    /** From the first lane on to the right -> from the middle of the track on. */
-    fun toWorldX(x: Double): Float = (x - middle).toFloat()
-
-    fun middleOf(lane: Int): Float = toWorldX(laneX(lane))
-}
+/** From the first lane on to the right -> from the middle of the track on. */
+internal fun toWorldX(x: Double): Float = (x - TrackMiddle).toFloat()
 
 /** The rules only know whole milliseconds, at top speed that is 3 cm of road too much or too little in every picture. */
 internal inline fun exactlyAt(time: Double, valueAt: (Long) -> Double): Double {

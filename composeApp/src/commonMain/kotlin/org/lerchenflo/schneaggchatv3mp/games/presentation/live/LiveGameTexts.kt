@@ -108,9 +108,6 @@ internal const val MUST_MOVE_SETTING = "mustMove"
 /** Brennerautobahn: how far it is to the finish. */
 internal const val KILOMETERS_SETTING = "kilometers"
 internal const val LANES_SETTING = "lanes"
-
-/** Of Snail Rush, where nobody comes towards the players. */
-internal const val TRACK_LANES_SETTING = "trackLanes"
 private const val CRASH_IMPACT_SETTING = "impact"
 private const val CURVES_SETTING = "curves"
 
@@ -200,7 +197,6 @@ internal fun settingTitle(key: String): String = when (key) {
     KILOMETERS_SETTING -> stringResource(Res.string.live_setting_kilometers)
     "traffic" -> stringResource(Res.string.live_setting_traffic)
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes)
-    TRACK_LANES_SETTING -> stringResource(Res.string.live_setting_track_lanes)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves)
     "items" -> stringResource(Res.string.live_setting_items)

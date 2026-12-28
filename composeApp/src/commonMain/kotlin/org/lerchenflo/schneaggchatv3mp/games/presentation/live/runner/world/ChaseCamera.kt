@@ -14,11 +14,11 @@ import kotlin.math.sin
 import kotlin.math.tan
 
 private const val BEHIND = 4.7f
-private const val ABOVE = 3.7f
+private const val ABOVE = 3f
 
 /** Upright there is much room below the snail, nearer and higher it comes further down and more of the track is seen. */
 private const val BEHIND_UPRIGHT = 3.8f
-private const val ABOVE_UPRIGHT = 4f
+private const val ABOVE_UPRIGHT = 3.2f
 
 /** At top speed it hangs back a bit, higher and with a wider view: one sees more of what comes. */
 private const val BEHIND_AT_TOP_SPEED = 0.9f
@@ -36,9 +36,8 @@ private const val LOOKS_AHEAD = 10f
 /** The camera stays nearer to the middle than the runner, so the whole track stays in sight. */
 private const val SIDE_SHARE = 0.9f
 
-/** Of a jump, and only slowly: a short one leaves the picture calm. A platform, a flight and a fall are followed completely. */
-private const val JUMP_SHARE = 0.22f
-private const val JUMP_SECONDS = 0.4f
+/** Of a jump, so one sees how high it goes. A platform, a flight and a fall are followed completely. */
+private const val JUMP_SHARE = 0.34f
 
 /** Degrees. Upright this many are needed to see the lanes to both sides, sideways the height decides. */
 private const val WIDTH_OPENING = 43f
@@ -65,7 +64,6 @@ private const val DIP_PER_LANDING_SPEED = 0.32f
 internal class ChaseCamera {
     private val x = Follower(seconds = 0.06f)
     private val groundHeight = Follower(seconds = 0.12f)
-    private val jump = Follower(JUMP_SECONDS)
     private val dip = Spring(swings = 3f, damping = 0.55f)
     private val speed = Follower(seconds = 0.8f)
     private val rush = Follower(seconds = 0.1f)
@@ -102,8 +100,7 @@ internal class ChaseCamera {
         kick.follow(0f, passedSeconds)
         punch.follow(0f, passedSeconds)
         rush.follow(if (snail.isInAir || snail.isTucked) 1f else 0f, passedSeconds)
-        jump.follow((snail.y - groundHeight.value) * JUMP_SHARE, passedSeconds)
-        val rise = groundHeight.value + jump.value + dip.value
+        val rise = groundHeight.value + (snail.y - groundHeight.value) * JUMP_SHARE + dip.value
 
         shakeStrength *= exp(-passedSeconds / SHAKE_SECONDS)
         val shake = Point3(sin(seconds * 71f), sin(seconds * 83f + 1f), 0f) * (shakeStrength * SHAKE_METERS)
