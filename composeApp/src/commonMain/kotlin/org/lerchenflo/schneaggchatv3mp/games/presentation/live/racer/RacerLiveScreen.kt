@@ -69,8 +69,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_game_racer_title
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_keys
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_how_to_touch
-import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_detail
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_caught
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_detail
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_result_wrecked
 import schneaggchatv3mp.composeapp.generated.resources.live_reconnecting
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
