@@ -314,7 +314,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: obstacle, tree, log, mud, shortcut, hit, collision
      */
     private fun meet(obstacle: Obstacle, seconds: Double, events: DriveEvents) {
-        if (obstacle.id in struck || !isAgainst(state, values, obstacle)) return
+        if (obstacle.id in struck || !isAgainst(state, values, obstacle, rules.shortcuts.wayGainAt(state.place, state.x))) return
         if (obstacle.kind == ObstacleKind.MUD) {
             if (!isBoosting(time)) state = state.copy(speed = speedInMud(state.speed, seconds))
             return

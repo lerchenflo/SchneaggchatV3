@@ -132,8 +132,8 @@ const val LOG_COSTS = 0.4
 const val MUD_SPEED = 80 * KMH
 const val MUD_BRAKES = 1.5
 
-fun isAgainst(state: CarState, car: CarValues, obstacle: Obstacle): Boolean =
-    overlap(state.x - obstacle.x, state.widthOf(car), 2 * obstacle.kind.halfWidth) > 0 && overlap(state.place - obstacle.place, state.lengthOf(car), 2 * obstacle.kind.halfLength) > 0
+fun isAgainst(state: CarState, car: CarValues, obstacle: Obstacle, gain: Double): Boolean =
+    overlap(state.x - obstacle.x, state.widthOf(car), 2 * obstacle.kind.halfWidth) > 0 && overlap((state.place - obstacle.place) / gain, state.lengthOf(car), 2 * obstacle.kind.halfLength) > 0
 
 /**
  * 0 to 1, from the speed and how much of the [obstacle] is in the way. [state]: the car just before.
@@ -227,12 +227,13 @@ const val WEIGHT_MOST = 1.4
 /**
  * Side by side the one who steers harder into the other pushes it away; from behind the front car gets faster and the other one slower.
  * Seen from the car that pushes, [ownCar] and [otherCar] count by their weight and length. Null: they don't touch, or it is the other one that pushes.
+ * [gain]: see [RacerShortcuts.wayGainAt].
  * Keywords: ram, push, cars, collision, shove, weight, drivers
  */
-fun ram(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues): Ram? {
+fun ram(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues, gain: Double = 1.0): Ram? {
     val heavier = (ownCar.weight / otherCar.weight).coerceIn(1 / WEIGHT_MOST, WEIGHT_MOST)
     val sideways = overlap(own.x - other.x, own.widthOf(ownCar), other.widthOf(otherCar))
-    val along = overlap(own.place - other.place, own.lengthOf(ownCar), other.lengthOf(otherCar))
+    val along = overlap((own.place - other.place) / gain, own.lengthOf(ownCar), other.lengthOf(otherCar))
     if (sideways <= 0 || along <= 0) return null
     if (sideways > along) {
         // Towards the other car, so that it is the same in both directions
@@ -273,13 +274,13 @@ const val TURNED_PAUSE_MS = 2_000L
 
 /**
  * How fast [other] starts to turn when [own] rams it at a rear corner, positive to the right: its rear goes away from the one who hits. 0: it is only
- * pushed. By [CrashImpact.damageShare], so with NONE nobody is turned.
+ * pushed. By [CrashImpact.damageShare], so with NONE nobody is turned. [gain]: see [RacerShortcuts.wayGainAt].
  * Keywords: turn, spin, rear, corner, ram, slide, radians, around
  */
-fun turningBy(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues, impact: CrashImpact): Double {
+fun turningBy(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarValues, impact: CrashImpact, gain: Double = 1.0): Double {
     // Where its rear is: it may drive against the race
     val ahead = if (cos(other.turn) < 0) -1 else 1
-    val behind = (other.place - own.place) * ahead / ((ownCar.length + otherCar.length) / 2)
+    val behind = (other.place - own.place) / gain * ahead / ((ownCar.length + otherCar.length) / 2)
     if (impact.damageShare == 0.0 || behind < REAR_CORNER_FROM || other.isSliding) return 0.0
     val direction = sideOf(other.x, own.x)
     val into = (own.sideways - other.sideways) * direction

@@ -10,7 +10,7 @@ That session starts nothing new and has no branch with open work, everything of 
 - **Stack Tower in 3D**, offline and online: bars from two directions, the server's part belongs to it (new frames), so the server first, then the app. An unfinished tower saved by an older version is lost once.
 - Tried on an emulator, not on a real phone and not on a desktop.
 
-Left of the display list of Brennerautobahn: `game-99`. Curved roads (`game-94`) are built, see "Curves, hills and shortcuts".
+The rest of the display list is built too (2026-12-28), the desktop layout was never seen on a desktop. Curved roads (`game-94`) are built, see "Curves, hills and shortcuts".
 
 ## Where it is
 

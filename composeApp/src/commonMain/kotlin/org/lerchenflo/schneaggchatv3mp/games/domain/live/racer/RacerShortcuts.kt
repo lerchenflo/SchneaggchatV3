@@ -495,12 +495,18 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
     fun roomAt(place: Double, x: Double): RoomAcross = at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
 
     /**
+     * So many meters of the road pass for every meter on the way at [x], 1 on the road itself. Between two cars or to a tree there are fewer meters than their places say.
+     * Keywords: gain, way, shortcut, meters, distance, place, scale
+     */
+    fun wayGainAt(place: Double, x: Double): Double = wayOf(place, x)?.gain ?: 1.0
+
+    /**
      * A car at [x] gets ahead so many times as fast as its speed says: on a way because it is shorter than the road, and on the inside of a bend.
      * Keywords: gain, place, inside, bend, faster, shortcut, way
      */
     fun gainAt(place: Double, x: Double): Double {
         val way = wayOf(place, x)
-        return (way?.gain ?: 1.0) * insideOf(bendAt(place, x), x - (way?.middle ?: 0.0))
+        return wayGainAt(place, x) * insideOf(bendAt(place, x), x - (way?.middle ?: 0.0))
     }
 
     /**

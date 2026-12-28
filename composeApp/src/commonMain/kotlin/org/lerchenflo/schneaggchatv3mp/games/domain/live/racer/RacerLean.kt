@@ -27,8 +27,8 @@ private const val SHOVED_MOST = 2.0
 /** In radians. */
 private const val TURNED_FROM = 0.45
 
-/** [isBlockedLeft] and [isBlockedRight]: a rail or a vehicle of the traffic is right there, nobody can push it farther. */
-class LeaningCar(val state: CarState, val values: CarValues, val isBlockedLeft: Boolean = false, val isBlockedRight: Boolean = false) {
+/** [isBlockedLeft] and [isBlockedRight]: a rail or a vehicle of the traffic is right there, nobody can push it farther. [gain]: see [RacerShortcuts.wayGainAt]. */
+class LeaningCar(val state: CarState, val values: CarValues, val isBlockedLeft: Boolean = false, val isBlockedRight: Boolean = false, val gain: Double = 1.0) {
     /** The sideways speed that the driver steers to: where the nose points. */
     val steersTo: Double get() = state.forward * sin(state.turn)
 
@@ -44,7 +44,12 @@ fun leaningCar(state: CarState, values: CarValues, vehicles: Collection<Vehicle>
     val room = rules.shortcuts.roomAt(state.place, state.x)
     val edge = CAR_WIDTH / 2 + AT_RAIL
     val beside = vehicles.filter { isLevel(state.place, values.length, it, millis) && gapTo(state.x, it, millis) < AT_VEHICLE }.map { it.xAt(millis) }
-    return LeaningCar(state, values, isBlockedLeft = state.x <= room.left + edge || beside.any { it < state.x }, isBlockedRight = state.x >= room.right - edge || beside.any { it > state.x })
+    return LeaningCar(
+        state, values,
+        isBlockedLeft = state.x <= room.left + edge || beside.any { it < state.x },
+        isBlockedRight = state.x >= room.right - edge || beside.any { it > state.x },
+        gain = rules.shortcuts.wayGainAt(state.place, state.x),
+    )
 }
 
 /** Cars that go sideways as one. */
@@ -60,7 +65,7 @@ private class Bunch(val cars: List<LeaningCar>, val isHeld: Boolean = false) {
 
 private class Touch(val left: LeaningCar, val right: LeaningCar) {
     val inside: Double = overlap(left.state.x - right.state.x, CAR_WIDTH, CAR_WIDTH)
-    val isBeside: Boolean = overlap(left.state.place - right.state.place, left.values.length, right.values.length).let { along -> along > 0 && inside > -STILL_BESIDE && inside <= along }
+    val isBeside: Boolean = overlap((left.state.place - right.state.place) / left.gain, left.values.length, right.values.length).let { along -> along > 0 && inside > -STILL_BESIDE && inside <= along }
 }
 
 /**

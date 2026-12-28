@@ -20,13 +20,9 @@ When the user says "pick next todo", never start on your own: interview the user
 **In work here, not for the session on the other PC** (user, 2026-12-28): leave all files of Snail Rush alone.
 
 - `game-109` · L · Snail Rush: better look and feel, solo game with high score, setting for the lanes, app and server (games.md)
-- `game-112` · M · Snail Rush: seven improvements after a review (pushing, pop-up icons instead of big texts, barriers, profile picture, FPS counter), app and server, not started, waits for the user (games.md)
 
 **For the session on the other PC, start with this** (user, 2026-12-28): the local sessions leave all files of the race alone.
 
-- `game-111` · L · Brennerautobahn: free driving, the road no longer decides the direction, app and server, plan is ready (games.md)
-- `game-102` · L · Brennerautobahn: shortcuts on the really curvy road, hard and cool ones such as bridges and a steep forest, after `game-111`, app and server (games.md)
-- `game-100` · L · Brennerautobahn: jumps, only on the shortcuts, after `game-102`, not needed for 3.1.3, app and server (games.md)
 
 **When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
 
@@ -90,9 +86,6 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-106` · M · Brennerautobahn: driving on the far left is a cheat, app and server (games.md)
-- `game-96` · S · Brennerautobahn: a boost the server refuses after a lost connection, ask the user (games.md)
-- `game-99` · M · Brennerautobahn: rest of the display list: sense of speed, finish screen, desktop layout, look of the damage (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
 
 After that:

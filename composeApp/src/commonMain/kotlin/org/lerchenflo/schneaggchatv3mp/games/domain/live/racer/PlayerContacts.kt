@@ -25,8 +25,6 @@ private val Drive.length: Double get() = state.lengthOf(values)
 
 private fun sidewaysOverlap(one: Drive, other: Drive): Double = overlap(one.state.x - other.state.x, one.width, other.width)
 
-private fun alongOverlap(one: Drive, other: Drive): Double = overlap(one.state.place - other.state.place, one.length, other.length)
-
 /** What the own car gets from touching others. */
 class Shove(val sideways: Double, val forward: Double)
 
@@ -56,6 +54,10 @@ class PlayerContacts(private val rules: RaceRules) {
     /** In meters, how far those are drawn aside whom the neighbour is pushed into. Their phone hears of it a moment later. */
     private val passedOn = HashMap<String, Double>()
     private var lastAt = 0L
+
+    private fun gainOf(drive: Drive): Double = rules.shortcuts.wayGainAt(drive.state.place, drive.state.x)
+
+    private fun alongOverlap(one: Drive, other: Drive): Double = overlap((one.state.place - other.state.place) / gainOf(one), one.length, other.length)
 
     /** Moves the [others] in the picture. The result is for the own car. */
     fun follow(own: OwnDrive, others: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long): Shove {
@@ -121,7 +123,7 @@ class PlayerContacts(private val rules: RaceRules) {
         aside = asideAfter(aside, depth, seconds)
         val forward = if (isAlong && inside > 0) pushAlong(own, other, inside, seconds) else 0.0
         given = given * exp(-seconds / GIVEN_FADES_SECONDS) + if (isAlong) forward else sideways.takeIf { side * it < 0 } ?: 0.0
-        if (isAlong) other.drawAside(sideways = 0.0, along = side * aside) else other.drawAside(sideways = side * aside, along = 0.0)
+        if (isAlong) other.drawAside(sideways = 0.0, along = side * aside * gainOf(own)) else other.drawAside(sideways = side * aside, along = 0.0)
         val isLeaning = !isAlong && inside > -STILL_BESIDE
         if (inside <= 0 && !isLeaning && aside < OVER_BELOW) contacts -= other.userId
         return forward
@@ -147,7 +149,7 @@ class PlayerContacts(private val rules: RaceRules) {
     /** How far they are inside of each other. Negative: the gap between them. */
     private fun Contact.insideOf(own: OwnDrive, other: OtherDrive): Double {
         val sideways = other.state.x - own.state.x
-        val along = other.state.place - own.state.place
+        val along = (other.state.place - own.state.place) / gainOf(own)
         val width = (own.width + other.width) / 2
         val length = (own.length + other.length) / 2
         val isBeside = if (isAlong) abs(sideways) < width else abs(along) < length

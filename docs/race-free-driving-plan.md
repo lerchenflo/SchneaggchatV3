@@ -1,8 +1,8 @@
 # Brennerautobahn: free driving - Plan
 
-Status: in progress (since 2026-12-28) · Date: 2026-12-28 · To-do: `game-111` · App and server together
+Status: built, app and server (2026-12-28) · Date: 2026-12-28 · Was `game-111` · App and server together
 
-Built by the two sessions on the other PC: "Night run games todo list" (app) and "schneaggchatv3server-93" (server), directly on `beta` (server) and `main` (app): the old steering is removed completely (user, 2026-12-28). The sessions on the first PC ("Test game session" and the server session there) leave the race alone until `game-111` is gone.
+Built by the two sessions on the other PC: "Night run games todo list" (app) and "schneaggchatv3server-93" (server), directly on `beta` (server) and `main` (app): the old steering is removed completely (user, 2026-12-28). The sessions on the first PC ("Test game session" and the server session there) left the race alone until it was done.
 
 ## Goal
 
