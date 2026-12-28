@@ -90,6 +90,20 @@ fun hitStrength(kind: HitKind, state: CarState, vehicle: Vehicle?, millis: Long)
     return strength.coerceIn(0.0, 1.0)
 }
 
+/**
+ * How fast a car goes into a rail, in meters per second. Pressed on along it through a bend it counts as [RAIL_PRESS_SECONDS] of that pressure.
+ * [state]: the car just before.
+ * Keywords: rail, wall, speed, into, press, bend, sideways
+ */
+fun speedIntoRail(state: CarState, values: CarValues, shortcuts: RacerShortcuts): Double =
+    maxOf(abs(state.sideways), shortcuts.railPressureOn(state, values) * RAIL_PRESS_SECONDS)
+
+/**
+ * As [hitStrength], for a hit into the rail.
+ * Keywords: rail, wall, hit, strength, press, bend
+ */
+fun railStrength(state: CarState, values: CarValues, shortcuts: RacerShortcuts): Double = (speedIntoRail(state, values, shortcuts) / SIDEWAYS_HARDEST).coerceIn(0.0, 1.0)
+
 /** The share of the own width that is in the way of [vehicle]. */
 private fun coveredAt(x: Double, vehicle: Vehicle, millis: Long): Double =
     (overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis)) / CAR_WIDTH).coerceIn(0.0, 1.0)

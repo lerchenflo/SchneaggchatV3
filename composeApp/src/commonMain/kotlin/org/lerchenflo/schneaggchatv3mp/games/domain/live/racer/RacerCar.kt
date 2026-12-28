@@ -149,12 +149,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * To where the server says the car is. Spin and protection go on, and the boost unless [boostUntil] is told.
-     * Keywords: correct, server, place, set, reset, teleport
+     * To where the server says the car is. Spin and protection go on, and the boost too unless there is another [boostUntil], in milliseconds since the start.
+     * Keywords: correct, server, place, set, reset, teleport, boost
      */
     fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil) {
-        this.boostUntil = boostUntil
         state = next
+        this.boostUntil = boostUntil
         time = at
         touching.clear()
         passing.clear()
@@ -222,11 +222,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val isOver = isRight || state.x < left
         if (isOver) {
             val into = (if (isRight) state.sideways else -state.sideways).coerceAtLeast(0.0)
-            if (!isAtRail && time >= railHitAgainAt) {
-                events.hits += Hit(time, HitKind.RAIL, vehicle = null, hitStrength(HitKind.RAIL, state, vehicle = null, time))
+            val pressure = rules.shortcuts.railPressureOn(state, values)
+            val isUnharmed = rules.impact.damageShare == 0.0
+            // Pressed on through a bend it is a new hit again and again: that speed is paid for with health
+            if ((!isAtRail || pressure > RAIL_PRESS_FROM) && time >= railHitAgainAt) {
+                events.hits += Hit(time, HitKind.RAIL, vehicle = null, railStrength(state, values, rules.shortcuts))
                 railHitAgainAt = time + RAIL_PAUSE_MS
+                if (isUnharmed && pressure > RAIL_PRESS_FROM) spinUntil = maxOf(spinUntil, time + RAIL_PRESS_NO_GAS_MS)
             }
-            val lost = (RAIL_FRICTION * into + RAIL_BRAKE * STEP_MS / 1000.0) * rules.impact.share
+            val pressBrake = if (isUnharmed) RAIL_PRESS_BRAKE_UNHARMED else RAIL_PRESS_BRAKE
+            val lost = (RAIL_FRICTION * into + RAIL_BRAKE * STEP_MS / 1000.0) * rules.impact.share + pressBrake * pressure * STEP_MS / 1000.0
             state = state.copy(x = if (isRight) right else left, speed = sign(state.speed) * (abs(state.speed) - lost).coerceAtLeast(0.0), sideways = if (into > 0) 0.0 else state.sideways)
             turnAlongRail(isRight)
         }

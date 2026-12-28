@@ -56,6 +56,21 @@ const val RAIL_BRAKE = 6.0
 /** Of the speed into the rail, so much is lost along it too. */
 const val RAIL_FRICTION = 0.4
 
+/** Of what a rail has to hold in a bend, see [railPressure]: so much of it slows the car down. With every [CrashImpact], or not braking would be free. */
+const val RAIL_PRESS_BRAKE = 2.0
+
+/** Without damage only the speed can pay for it. */
+const val RAIL_PRESS_BRAKE_UNHARMED = 12.0
+
+/** And so long it gets no gas afterwards. */
+const val RAIL_PRESS_NO_GAS_MS = 2_000L
+
+/** In meters per second in a second: less than this is only leaning, and costs no health. */
+const val RAIL_PRESS_FROM = 2.0
+
+/** Pressed on hurts like a hit with the speed that the pressure gives a car in so many seconds. */
+const val RAIL_PRESS_SECONDS = 1.0
+
 /** At a flat angle the rail turns the nose along itself, so fast in radians per second. Steeper the car stops and needs the reverse gear. */
 const val RAIL_TURNS = 2.5
 const val RAIL_TURNS_UP_TO = 0.7
@@ -169,6 +184,13 @@ fun paceFor(bend: Double, car: CarValues, steer: Double = 1.0): Double {
     }
     return slow
 }
+
+/**
+ * How hard a car is pressed against the outer rail of a [bend] (one by its radius), in meters per second in a second: what the bend needs and the tires don't
+ * hold, also with the wheel turned fully. 0 when they hold it.
+ * Keywords: rail, wall, press, bend, outside, force, tires
+ */
+fun railPressure(bend: Double, speed: Double, car: CarValues): Double = (abs(speed) * (abs(bend * speed) - turnRateFor(1.0, abs(speed), car))).coerceAtLeast(0.0)
 
 /** Slower than this a car stands. */
 const val STANDS = 0.05

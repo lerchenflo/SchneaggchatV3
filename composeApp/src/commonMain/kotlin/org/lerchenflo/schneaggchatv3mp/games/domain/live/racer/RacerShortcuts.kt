@@ -244,6 +244,17 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
 
     private fun wayOf(place: Double, x: Double): Shortcut? = at(place)?.takeIf { it.isOnWay(place, x) }
 
+    /**
+     * As [railPressure], for a car at a rail: only at the outer one of the bend it is in, else 0.
+     * Keywords: rail, wall, press, bend, outside, force, state
+     */
+    fun railPressureOn(state: CarState, values: CarValues): Double {
+        val bend = bendAt(state.place, state.x)
+        val room = roomAt(state.place, state.x)
+        val isAtRight = state.x > (room.left + room.right) / 2
+        return if (isAtRight == (bend < 0)) railPressure(bend, state.speed, values) else 0.0
+    }
+
     /** Between which edges a car at [x] is held. */
     fun roomAt(place: Double, x: Double): RoomAcross = at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
 
