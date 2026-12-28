@@ -20,7 +20,7 @@ Paths: `C/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/
 | **2a** | The client uses one `chatId` everywhere inside the app. Server and wire format stay as they are today; one small file translates | client | yes | 1b, 1c |
 | **2b** | Wire switch: `chatId` on the wire, `chats` collection, DIRECT chats become real chats, backfill | client + server, one release | no (both at once) | 2a |
 | **2c** | Chat features that need 2b: history visibility toggle, read-only chat after leaving | client | yes | 2b |
-| **3** | End-to-end encryption (Phase 0 server, Phase 1 login key and keys, Phase 2R receive, Phase 2S send, Phase 3 verification) | client + server | each phase | 2b |
+| **3** | End-to-end encryption (rewritten 2026-12-28, phases in section 4.7) | client + server | each phase | 2b |
 
 Why this order (user, 2026-11-12): after stage 1 the migration and the encryption each touch one place per direction instead of ten. Stage 2 must be done before stage 3 because the crypto layer needs one member list and one `membershipVersion` per chat (section 3.9).
 
@@ -585,170 +585,149 @@ There is no way back after step 3: new messages exist only in the new format. Th
 ### 3.9 What stage 2 gives stage 3
 
 One mechanism for every chat, no DM branch in the crypto layer:
-- Session scope `(chatId, senderId, sessionId)`; recipients of a key share = `members(chatId)` including myself.
-- One rotation trigger: `chat.membershipVersion` differs from the one stored on the session.
-- One server rule for key shares: sender and recipient are both members of `chatId`.
-- One history rule: `historyVisibility` (`FULL` = share sessions at index 0, `SINCE_JOIN` = share at the current index).
-- Keys of every co-member reach the client through `/users/sync`.
+- One member list and one `membershipVersion` per chat: a change of it is the trigger for a new chat key (section 4.6).
+- One server rule for chat keys: creator and recipient are both members of `chatId`.
 
 ---
 
 ## 4. Stage 3: end-to-end encryption
 
-Design modeled on Matrix (per-sender message sessions, encrypted key backup, signatures, verification), not on pure Signal: Signal's per-device Double Ratchet has no server history, and Schneaggchat re-syncs the full history on a new device.
+Rewritten 2026-12-28 with the user. It replaces the version of 2026-11-12/13 (git history), which was built on the curve P-256, had a ratchet per sender and wrote the message protocol by hand. Status: **draft, the user reads it first, nothing may be built yet.**
 
-**Goal**: the server cannot read message text, cannot swap keys without the users seeing it, removed members cannot read later messages, and history survives a new-device login through a password-protected key backup.
+**Goal**: the server cannot read message text, encryption survives quantum computers and is meant to hold for many years, and the user notices nothing of it: type the password, everything else happens by itself.
+
+**Rule for every step** (user, 2026-12-28): everything is post-quantum, and nothing is used that is likely to break. No protection may depend on RSA, Diffie-Hellman or an elliptic curve. Allowed: ML-KEM-1024, ML-DSA-87, AES-256, SHA-2 and SHA-3 with HMAC and HKDF, Argon2id. Anything else needs the user's decision first. And: **as simple as possible**, one method per job, no second lock, nothing that is only nice to have.
 
 ### 4.0 What is protected, and against whom
 
 | Adversary | Protected | Not protected |
 |---|---|---|
-| Somebody who reads the server database or its backups | Text of encrypted messages, the key backup (as strong as the password) | Everything in 4.9 |
-| The server itself, acting against its users | Text of encrypted messages, as long as users notice key-change warnings; no silent fall back to plaintext (send gate, 4.6) | It can add a member to a chat (visible as a system message), hold back messages, and guess weak passwords offline |
-| Somebody with an unlocked device | Nothing | Room holds plaintext, the device holds all keys |
+| Somebody who steals the server database or its backups | Message text, private keys | Everything in 4.9. Weak passwords can be guessed offline, Argon2id only makes it slow and expensive |
+| Somebody who records the traffic today and has a quantum computer later | Message text | Everything in 4.9 |
+| The server itself, acting against its users | Message text, as long as nobody ignores a "key changed" line in the chat; no silent fall back to plaintext | It can add a member (visible as a system message), hold back messages, guess weak passwords |
+| Somebody with an unlocked device | Nothing | Room holds plaintext, the device holds the keys |
 | A removed chat member | Messages after the removal | Messages before it |
 
-### 4.1 Current state (verified 2026-11-12)
+### 4.1 Decisions
 
-- Nothing is implemented: no `keys` package, no `encryptionVersion`, no key fields in either repo. `encryptionVersion = 1` stays unused; this plan uses `2`.
-- Crypto library is in the catalog but imported nowhere: `dev.whyoleg.cryptography` 0.6.0 (`gradle/libs.versions.toml:8, :89-90`, `composeApp/build.gradle.kts:183-184`). It has ECDH P-256, ECDSA P-256, HKDF-SHA256, HMAC-SHA256, AES-256-GCM, PBKDF2, SecureRandom. Version 0.6.0 (2026-04-02, the newest on 2026-11-13) also has Ed25519 and X25519, but on Android they come from the platform, and old Android versions (minimum SDK 26) may not have them. So everything runs on P-256, which every target has. Step P1.0 proves this before any protocol code is written.
-- Secure storage: `Preferencemanager.SecureKey` (`C/datasource/preferences/Preferencemanager.kt:38-46`) on KSafe 3.3.0; `clearSessionCredentials()` (`:94-99`) deletes every enum entry, so new entries are wiped on logout without extra code.
-- Push content is plaintext today (`S/notifications/NotificationService.kt:99`). The server already keeps FCM payloads under 4 KB (`S/notifications/firebase/FirebaseService.kt:65, :191`).
-- Login: `RemoteAuthRepository.login` (`C/login/data/RemoteAuthRepository.kt:154`, password in scope), `createAccount` (`:174`), `changePassword` (`:188`), saved login without password `loadSavedLoginConfig` (`:120`).
-- After stage 1 all message text passes through `MessageContentCodec` (`decode`, `decodePush`, `encode`). Stage 3 adds one implementation of it and changes one Koin binding.
-- The login sends the password itself to the server (`RemoteAuthRepository.login`, server `AuthService.login` `:121-142`, bcrypt compare). A key backup wrapped with a key made from that password could be opened by the server at every login. Section 4.3 "Login secret" changes this first.
+| Question | Decision | By |
+|---|---|---|
+| What is encrypted | Text first. The message format is made so that pictures, voice messages and files can follow without a new design | user, 2026-12-28 |
+| Post-quantum | **Everything**, highest levels: ML-KEM-1024 and ML-DSA-87. No elliptic curve anywhere, also not as a second lock (too heavy). Known price: if somebody finds a flaw in ML-KEM, nothing else protects the chat keys; the version numbers allow a change | user, 2026-12-28 |
+| Library | `crypto-kmp` by Vitor Pamplona. Missing methods go to him as pull requests in his structure (section 4.4). No Kotlin bindings, no native library in Xcode. Own copy only if he refuses | user, 2026-12-28 |
+| Key backup | Protected by the account password. No recovery code: a weak password is the user's own risk | user, 2026-12-28 |
+| New device | The keys install themselves after the login. No approval from another device, no extra step | user, 2026-12-28 |
+| Login | The phone makes a login key from the password and sends only that. The server hashes it again and compares | user, 2026-12-28 |
+| People who are logged in already | The app asks once for the password after the update | user, 2026-12-28 |
+| Where the keys are | The own user entry has the public key and the encrypted private key (null until the first start) | user, 2026-12-28 |
+| Notifications on iOS | Show the text, built before sending is on for everybody | user, 2026-12-28 |
+| Old messages for new members | Whoever adds somebody decides. Event chats stay fully readable | user, 2026-12-28 |
+| Start | After 3.1.3 is released. The library can start earlier, on the user's word | user, 2026-12-28 |
+| Keys per account, not per device | Unchanged (2026-11-12), and it is what makes the automatic setup possible | user |
+| Existing messages | Stay plaintext on the server. `encryptionVersion`: 0 = plaintext, 2 = this format | plan |
+| Local storage | Room holds plaintext as today; search and reply previews do not change | plan |
 
-### 4.2 Decisions
+### 4.2 The keys in plain words
 
-| Question | Decision |
-|---|---|
-| What is encrypted | Text messages. Media, captions, polls, reactions stay plaintext (future work). |
-| Protocol model | Per-sender message sessions (hash ratchet) per chat, ECIES against signed prekeys for session distribution, encrypted key backup for history. |
-| Chat model | One mechanism for every chat (section 3.9). |
-| Key granularity | Per account (D12). Every device restores the same key bundle from the backup. |
-| Trust model | Signed prekeys chained to an identity key; trust on first use + safety-number screen + key-change warnings. Same for friends and non-friend co-members. |
-| History for new members | Follows `chat.historyVisibility`. |
-| History on a new device | Key backup encrypted under a password-derived key. Email password reset = backup lost = new identity, old encrypted messages show placeholders. |
-| Existing messages | Stay plaintext. `encryptionVersion` per message: 0 = plaintext, 2 = this envelope. |
-| Local Room storage | Plaintext + flag. All crypto behind `MessageContentCodec`. UI, search, reply previews untouched. |
-| Login | The client sends a login key derived from the password, never the password (4.3 "Login secret"). Open alternative for the user: a separate recovery code (`todo/Todo.md`). (review 2026-11-13) |
-| Downgrade | A chat that was encrypted once stays encrypted; no silent plaintext (4.6 send gate). (review 2026-11-13) |
-| Rollout | Receive first (Phase 2R), then send behind a developer switch, then send for everybody (P2.9). (review 2026-11-13) |
-| iOS notification text | Generic "new message" for encrypted text in this version; open decision in `todo/Todo.md`. |
+1. **Password** → Argon2id on the phone (slow on purpose) → **master key** → HKDF makes two keys that cannot be calculated from each other:
+   - **login key**: sent to the server, which stores only a bcrypt hash of it;
+   - **backup key**: never leaves the phone.
+2. **Private key** = one random secret of 32 bytes per account. All private keys are derived from it (HKDF, one label each): the ML-KEM-1024 pair and the ML-DSA-87 pair. The server gets it only encrypted with the backup key.
+3. **Chat key**: 32 random bytes per chat, the same for all members. Messages are encrypted with it. Each member gets it encrypted with their public key.
+4. **New phone**: it loads its encrypted copies of the chat keys (about 1.6 KB each) and opens them with the private key. No second list on the server.
 
-### 4.3 Crypto design
+### 4.3 Flows
 
-All primitives from `dev.whyoleg.cryptography` 0.6.0. Every HKDF/HMAC use gets a distinct `info`/domain-separation string prefixed `schneaggchat-e2e-v2:`.
+**Login**
+1. The app asks the server for the salt and the Argon2id settings of the account. For an unknown name the server answers with a stable made-up salt, so the call does not tell which names exist. The app refuses settings below its own minimum, so the server cannot make the hash weak.
+2. Argon2id, then login key and backup key. The login key is sent.
+3. The server answers with the tokens; the own user entry (`SelfUserResponse`) has `publicKey` and `encryptedPrivateKey`.
+4. `encryptedPrivateKey` is null: the phone makes the secret, encrypts it and uploads it with the public key. The server stores it **only if it still has none** and answers `409` otherwise; the phone then loads the other one. Two devices can log in at the same moment.
+5. It is not null: the phone decrypts it, checks that `publicKey` really belongs to it, and loads its copies of the chat keys.
 
-#### Key hierarchy
+**Migration of an account** (user, 2026-12-28: the new login comes first, is out alone for a longer time, and only then the rest follows)
+- At the first password entry in the new app, on the login screen or on the "enter your password once" screen, the app sends the old password one last time together with the new salt and login key. The server checks the password, stores the new hash and deletes the old one. It stays the **same password**, nobody has to choose a new one.
+- The salt call says whether the account is still on the old login, so the app knows when to send the password.
+- The phone keeps the backup key in its secure storage from this moment on. Phase 3b makes the keys with it, so nobody is asked a second time. Deleted at a logout by the user and when another user logs in.
+- From then on app versions before this release cannot log in to the account. A phone that is logged in with an old version stays logged in.
+- **Breaking change, accepted** (user, 2026-12-28): old versions show "wrong password" for a switched account (`toLoginErrorEvent` maps every unknown error to it). Nothing is prepared for it in 3.1.3. The login screen of the new version gets an info button: old app versions and the old login do not work any more, and what to do. Expected in about 2 months, details when the coding starts.
+- The server counts the accounts on the old login. The user decides when it is turned off, no fixed date.
 
-1. **Identity key `IK`** — ECDSA P-256 signing pair, one per account. Root of trust; its public half is what safety numbers commit to. Private half lives in KSafe + key backup.
-2. **Signed prekey `SPK`** — ECDH P-256 pair, public half signed by `IK`. Not rotated in this version: its private half lies next to the backup key on the device and inside the backup, so a rotation would protect nothing and would add races between the devices of one account. `spkId` stays in every format so rotation can be added later.
-3. **Message session** (Megolm-analog) — per chat, per sender, per device instance:
-   - `sessionId` = random 128-bit id; state = 32-byte ratchet value `R_i` + index `i`.
-   - Ratchet: `R_{i+1} = HMAC-SHA256(R_i, "advance")`; per-message key: `HKDF-SHA256(R_i, info = "...:msgkey:" + sessionId + ":" + i)` → AES-256-GCM key. The OUTBOUND state discards old `R` values after advancing. This does not give forward secrecy on a device: every device also keeps an INBOUND copy from the first index it knows, to read history again after a reload. The job of the ratchet is `SINCE_JOIN`: a session shared at index `i` cannot open messages before `i`.
-   - The sender imports its own session as an INBOUND session at index 0 when it creates it, so own messages decrypt like everybody else's (from sync, socket and on its other devices), and later joiners of a `FULL` chat can get the session from index 0.
-   - **Never restore an outbound session**: OUTBOUND state exists only in Room on the device that created it and is never written to the backup. After a restore or a database reload the next send creates a new session. Continuing an old one would use an index, and so a key, twice.
-   - AES-GCM nonce: 12 random bytes per message, carried in the envelope, so even a repeated index cannot repeat a key and nonce pair. An edit takes a new index.
-   - Each session carries its own ECDSA P-256 **session signing pair**; its public half is bound into the session export, which is itself signed by the sender's `IK` ⇒ receivers can prove which member sent a message (no in-chat forgery).
-   - Each session records the `membershipVersion` it was created for and the set of recipients it was shared with.
-   - **Rotation**: whenever `chat.membershipVersion` differs from the session's (join, leave, remove, account deletion; for DIRECT also unfriend/block/re-accept), otherwise after 500 messages or 7 days. Rotation = new random session, distributed fresh.
-4. **Backup key `BK`** — random 32 bytes. Wrapped with AES-256-GCM under the backup wrap key, which the client derives from the password and never sends ("Login secret" below). Every session the client learns (its own at creation, others at import) is appended to the server-side backup as a session export (ratchet value, index, public signing key; never the private signing key), encrypted under `BK`, together with the `IK` and `SPK` privates. Password change client-side = re-wrap `BK` only (one small blob), atomic with the change request.
+**People who are logged in already**: after the update a screen asks once for the password and says why in one sentence. It can be closed and comes back at the next start. A wrong password does not log anybody out.
 
-#### Login secret (the server never gets the password)
+**People who are logged out** (user, 2026-12-28: an info on the login screen; the refresh token ends after 30 days, `JwtService.refreshTokenValidityMs`, so everybody who does not open the app that long lands there):
+- As long as the old login is on: a short info that the login got better, that the normal password still works, and where to reset a forgotten one. Logging in switches the account. No reset needed.
+- After the old login is turned off: an account that never switched can only get in by a password reset. The login screen says exactly that and leads to the reset. Before that, the server writes these accounts an email.
+- To check: this answer tells that the account exists, as "name already exists" at the sign-up does today. Same limits for the call as for the login.
 
-Built first, in Phase 0 (server) and Phase 1 (client), because the backup is worth nothing without it.
+**Password change**: the phone encrypts the same secret with the new backup key and sends it in the same request as the new login key. Both are stored together or not at all. All messages stay readable.
 
-- `masterKey = PBKDF2-SHA256(password, kdfSalt, 600 000 rounds, 32 bytes)`; `kdfSalt` = 16 random bytes per account, stored by the server, not secret.
-- `loginKey = HKDF-SHA256(masterKey, info = "schneaggchat-login-v1")`: sent instead of the password at login, signup and password change. The server stores bcrypt of it.
-- `backupWrapKey = HKDF-SHA256(masterKey, info = "schneaggchat-e2e-v2:backup-wrap")`: wraps `BK`, never leaves the device.
-- Before login the client asks for the account's `kdfSalt` (new call; for an unknown name the server answers with a stable fake salt, so the call does not reveal which names exist).
-- Old accounts switch at their next login with the password: the client sends the password once more together with a new `kdfSalt` and `loginKey`; the server checks the password, stores the new values and deletes the old hash. Keys and backup of an account are created only after this switch.
-- Password reset by email: the web form (`reset_password_form.html` on the server) computes the same keys in the browser (WebCrypto has PBKDF2 and HKDF). The backup is lost (decision in 4.2).
-- Open product decision for the user (noted in `todo/Todo.md`): a separate recovery code instead of the password would be stronger (no offline guessing) but users lose it.
+**Password reset by email**: the server never had the backup key, so the stored private key cannot be opened with the new password. Today a reset also logs out every device (`UserService.resetPassword` → `deviceSessions.endAll`), and a logout deletes all secure entries on the phone (`Preferencemanager.clearSessionCredentials`). So the new rule is:
+- Logged out **by the server**: the phone keeps the secret, bound to this user id. At the next login of the same user it encrypts it with the new password and uploads it. Nothing is lost.
+- Logged out **by the user**, or another user logs in: the secret is deleted.
+- No phone has the secret any more: the app says that old encrypted messages cannot be read, makes new keys, and the other people see "key changed".
 
-#### Wire formats (opaque strings to the server)
+### 4.4 The library first
 
-- **Message content** (`encryptionVersion = 2`): Base64 of JSON `{ "v": 2, "sid": sessionId, "idx": i, "n": b64(nonce), "ct": b64(AES-GCM box), "sig": b64(signature) }`. Fits a 56 000-char limit for 10 000-char plaintext. Header string `h = "2|" + chatId + "|" + senderId + "|" + sid + "|" + idx` (UTF-8; the ids never contain `|`). AES-GCM associated data = `h`, so a ciphertext cannot be moved to another chat, sender or position. `sig` = ECDSA with the session signing key over `h + "|" + n + "|" + ct` (the Base64 strings). The receiver stores which message id used which `(sid, idx)` (`MessageEntity.e2eSessionId`, `e2eIndex`); the same pair under another message id is shown as a placeholder, never as a second message.
-- **Session export** (what gets shared): `{ sessionId, chatId, senderId, membershipVersion, ratchet: R_i, idx: i, sessionSigPub }` + `IK` signature over the whole export. A receiver importing at index `i` can decrypt messages `≥ i` only.
-- **Key share** (ECIES): sender generates ephemeral ECDH pair `e`; `k = HKDF-SHA256(ECDH(e, SPK_recipient), info = "...:share:" + chatId + ":" + recipientUserId)`; blob = `{ ePub, spkId, ct: AES-GCM(k, sessionExport) }`. Authenticity comes from the `IK` signature *inside* the export, checked against the sender's published identity key.
-- **Safety number**: SHA-256 over sorted `(userId‖IK_pub)` of both parties → rendered as 12 groups of 5 digits, Signal-style. Comparison screen; `verified` flag stored locally; any change of a peer's `IK` flips every chat containing that peer into a "key changed" warning state.
+Details: the plan "add the missing methods to crypto-kmp by pull request" (`README.local.md` in the local clone of the fork `lerchenflo/crypto-kmp`, not committed there). Needed and missing today: ML-KEM-1024, ML-DSA-87, ML-KEM-1024 in his HPKE (draft-ietf-hpke-pq, KEM id `0x0042`), Argon2id. Already there: AES-256-GCM, HKDF, HMAC, SHA-2/3, HPKE, random numbers.
+His next release is built with Kotlin 2.5, the app is on 2.4.21: the app needs Kotlin 2.5 first. `dev.whyoleg.cryptography` leaves the catalog, no code uses it.
 
-#### Decrypt-miss healing (the Matrix lesson)
+### 4.5 Formats (opaque strings for the server)
 
-A message can arrive before its session share (offline devices, lost socket frames). Never block sync: store the raw envelope in `MessageEntity.pendingContent`, show a "waiting for key / could not decrypt" placeholder in `content`, and run a re-decrypt pass over all `pendingContent` rows after every share pickup and after backup restore. Designed in from day one — it is the single biggest UX failure mode in real Matrix clients.
+Every format starts with a version number, so one method can be replaced later without a new design.
+- **Public key** (`publicKey`): ML-KEM-1024 key and ML-DSA-87 key, together about 4.2 KB. The user entries of others carry only its hash; the app loads a key once with `GET /keys/{userId}` and again when the hash changes. Otherwise every user sync gets much bigger.
+- **Encrypted private key**: AES-256-GCM with the backup key, bound to the user id.
+- **Chat key record**: chat id, key id, `membershipVersion`, creator, a hash of the chat key, and the creator's signature over all of it (ML-DSA-87). Stored once per key. Next to it, one encrypted copy per member: HPKE with ML-KEM-1024, HKDF-SHA384 and AES-256-GCM, bound to chat, key id and recipient.
+- **Message** (`encryptionVersion = 2`): key id, a random nonce, ciphertext; the signature is a field of its own. Encrypted with the chat key itself (AES-256-GCM), nothing has to be counted. The encrypted part is bound to chat, sender and key id. Inside it are also a random message id and an edit number, so the server can neither show an old message again nor bring back the text before an edit.
+- **Signature of a message**: ML-DSA-87 on every message and every edit, 4.6 KB (user, 2026-12-28: everything post-quantum). The server stores it in its own field and sends it with the message, but never in a push, which has room for 4 KB only. A push text is safe without it: only members of the chat have the chat key, so nobody else can make a text that opens. The app checks the signature when the message arrives by sync or socket and stores only the result, not the signature. Wrong signature: placeholder, never the text. Cost: about 0.5 GB on the server per 100,000 messages, still far less than pictures.
 
-### 4.4 Phase 0: server (deployable alone, inert)
+### 4.6 Rules for chat keys
 
-In the server plan file. Added by the review: the login key (`kdfSalt` call, `loginKey` at login, signup, password change, reset form), "publish only if nothing is stored" for the first key upload (two devices that log in at the same time must not both create an identity), a chat flag that makes the server refuse plaintext text in an encrypted chat (catches client bugs), and size limits for all `/keys/*` bodies. Summary of what the client gets: `encryptionVersion: Int` on message requests and `MessageResponse`; `membershipVersion: Long?` on send requests, a stale value is answered with `409`; endpoints `POST /keys/publish`, `POST /keys/shares`, `GET /keys/shares`, `POST /keys/shares/ack`, `POST /keys/backup`, `GET /keys/backup`, `POST /keys/backup/entries`, `GET /keys/backup/entries`; `identityPub`, `spkPub`, `spkSig`, `spkId` on every user response shape; socket hint `keysharewaiting`; push carries the envelope when it fits into 4 KB, else empty `content` + `needsFetch`, plus `encryptionVersion`.
+- A chat becomes encrypted when every member has a public key. It stays encrypted for ever (`chats.encrypted`), text is never sent as plaintext into it again.
+- A new chat key is made by whoever writes first after `membershipVersion` changed (join, leave, removal, block). No change by time. The server keeps one key per chat and `membershipVersion` period; a second one at the same time gets `409` and the phone uses the first.
+- A message with an old `membershipVersion` is answered with `409`: sync the chat, get or make the new key, send again once.
+- New member with old messages allowed: the phone of the person who adds them encrypts all earlier chat keys of this chat for them. Not allowed: they get only the new key. This replaces the chat-wide `historyVisibility` for encrypted chats (see `SchneaggchatV3server/docs/group-history-sharing-plan.md`).
+- A key is missing when a message arrives: the sync never waits. The message is stored as it is with a placeholder and decrypted as soon as the key is there.
+- The key of a contact changes: a line in the chat ("The key of … has changed"), nothing to confirm.
 
-### 4.5 Phase 1: client crypto core and key lifecycle (silent release)
+### 4.7 Steps
 
-New package `C/utilities/crypto/`. Run `code-reuse-scout` first.
+Every phase is its own release and has its own review. Max 5 files per step.
 
-- [ ] **P1.0 Spike, before any protocol code**: (1) a throwaway test that runs ECDH P-256, ECDSA P-256, HKDF-SHA256, HMAC-SHA256, AES-256-GCM and PBKDF2-SHA256 (600 000 rounds, measure the time) on an Android API 26 device or emulator, on iOS and on desktop, and compares the bytes between the platforms (signature and key encodings differ per provider; fix one encoding). (2) Look again for an audited library that covers the message session part on all three targets (candidates: vodozemac bindings of the Trixnity project, `mls-rs` UniFFI bindings). Use one only if it supports Android, iOS and JVM, has a licence the app can use, and is maintained; report the result to the user. If none: continue with P1.1 as written.
-- [ ] **P1.1** Protocol core, pure Kotlin on cryptography-kotlin only, testable on JVM: `MessageSession` (outbound/inbound ratchet state, encrypt, decrypt, export/import at an index), `KeyShareCodec` (ECIES wrap/unwrap against a signed prekey, signature check against the identity key), `IdentityStore` (identity key and signed prekey generation), `LoginKeys` (master key, login key and backup wrap key from password and salt), `KeyBackup` (backup key wrap/unwrap, entry encrypt/decrypt), `SafetyNumber`.
-- [ ] **P1.2** `E2eEncryptionManager` interface + one Koin singleton implementation (`C/di/Modules.kt`): `ensureKeysOnLogin(backupWrapKey)`, `encryptFor(chatId): Envelope`, `decrypt(envelope, chatId, senderId): String?`, `onChatChanged(chat)`, `pickUpShares()`, `healOutboundShares(chatId)`, `redecryptPending()`. Used by a new `E2eMessageContentCodec` (the stage 3 implementation of `MessageContentCodec`; the return types of `decode` and `encode` grow by `encryptionVersion`, `membershipVersion` and the pending envelope) and by `RemoteAuthRepository`. `InboundMessageProcessor` and `OfflineFirstMessageRepository` do not change. Tests get a `FakeE2eEncryptionManager` in `commonTest/.../fakes/`.
-- [ ] **P1.3** Persistence, one database version bump: new `E2eSessionEntity`, primary key `(sessionId, direction)`: sessionId, direction `OUTBOUND|INBOUND`, chatId, senderId, membershipVersion, ratchet, idx, sessionSigPub, sessionSigPriv (OUTBOUND only), sharedWith (OUTBOUND only), createdAt, msgCount. An INBOUND row keeps the ratchet value of the first index it knows and is never advanced in place (the key for a later index is computed from a copy), so history can be decrypted again after a reload. An own session has two rows: OUTBOUND (current state) and INBOUND (index 0). `UserEntity` + `identityPub`, `spkPub`, `spkSig`, `spkId`, `verified`, `keyChangedAt`; `ChatEntity` + `encrypted: Boolean` (set from the chat response or by the first encrypted message, never set back to false); `MessageEntity` + `encrypted: Boolean`, `pendingContent: String?`, `e2eSessionId: String?`, `e2eIndex: Int?`. Private keys in KSafe: new `SecureKey` entries `E2E_IDENTITY_KEY`, `E2E_SPK_KEY`, `E2E_BACKUP_KEY`. `SessionTerminator.resetLocalData()` (`C/app/data/LocalSessionTerminator.kt`) and every destructive database bump wipe Room but not KSafe: the keys survive, the sessions come back from the backup as INBOUND rows, and the next send creates a new OUTBOUND session.
-- [ ] **P1.4** Remote: new `KeyRemoteDataSource` + Ktor implementation for the `/keys/*` endpoints; `encryptionVersion` + `membershipVersion` on the message DTOs (sent as 0 / null for now); key fields on the user DTOs (`C/datasource/network/dto/UserNetworkDtos.kt`) mapped into `UserEntity` (both the sync path and the socket `UserChange` branch, `SocketConnectionMessage.kt:352-480`).
-- [ ] **P1.5 Login key, its own release before any key is created** (4.3 "Login secret"): `RemoteAuthRepository.login` (`:154`) first asks the server for the `kdfSalt` of the user name, derives `masterKey`, `loginKey` and `backupWrapKey` (PBKDF2 runs off the main thread and the login button shows progress; the spike P1.0 measured the time), and logs in with `loginKey`. For an account that is still on the old scheme it sends the password as today plus a new `kdfSalt` and `loginKey`, and the server switches the account. `createAccount` (`:174`) and `changePassword` (`:188`) send login keys only; a password change uses a new `kdfSalt`. After an account has switched, app versions older than this release cannot log in to it (old versions are unsupported, D5). Manual check by the user on Android, iOS and desktop: login, wrong password, signup, password change, email reset, the store test account.
-- [ ] **P1.6 Keys at login and signup**: after the tokens are saved and before the first `dataSync`, call `ensureKeysOnLogin(backupWrapKey)`: try the backup restore (fetch, unwrap, import the entries as INBOUND sessions), else generate keys, publish (the server answers `409` when another device of the account was faster: restore instead), upload the backup. Saved login: the keys are in KSafe, nothing to do. After a database reload the sessions are restored with the backup key from KSafe, no password needed. Password change: re-wrap the backup key with the new `backupWrapKey` and send it in the same request.
-- [ ] **P1.7** Tests are part of this phase (ask the user for the go-ahead when the phase starts; without them the phase is not done): fixed test vectors for ratchet, key share, backup and login keys that give the same bytes on Android, iOS and desktop; negative tests (wrong key, changed ciphertext, changed associated data, wrong signature must all fail).
-- [ ] **P1.8** Before Phase 2S: an independent review of section 4.3 and of the protocol core (a second reviewer, not the agent that wrote it). Crypto that only its author has read is not released.
+- [ ] **Phase 0, Argon2id** in the library (section 4.4), then Kotlin 2.5 in the app. Measure it on a real older Android phone, a real iPhone and desktop. Goal: at most about one second on the slowest phone, never below 19 MB of memory and 2 rounds (the lowest OWASP recommendation, to be checked again then). The result sets the settings for new accounts.
+- [ ] **Phase 1, new login** (first release; server and app, section 4.3 "Migration of an account"). Server first: salt call, login key next to the old password, count of the accounts on the old login; changes nothing for apps in use. App: login, sign-up, password change, "enter your password once" screen, info on the login screen, backup key in the secure storage. The password reset has to be decided before this (4.10). Then it stays out for a longer time; the user decides by the count when it goes on.
+- [ ] **Phase 2, rest of the library**: ML-KEM-1024, its HPKE addition, ML-DSA-87. Can run while Phase 1 is out. Then a throwaway trial of all methods on real devices, the same bytes everywhere.
+- [ ] **Phase 3, server for the keys** (server plan, section 6, has to be reworked too): `publicKey` / `encryptedPrivateKey`, chat key records with one copy per member, signature field on messages, limits for all of them. Changes nothing for apps in use.
+- [ ] **Phase 3b, keys in the app**: make, store and load the keys without asking for the password (backup key from Phase 1); lock the secret again at a password change; keep it after a logout by the server. No message is encrypted yet. Out for a while so that most people have keys.
+- [ ] **Phase 4, reading**: an encrypting implementation of `MessageContentCodec` (`C/chat/data/MessageContentCodec.kt`, used only by `MessageHandler`), placeholder and later decryption, push text on Android, push text in the iOS notification extension (Swift with Apple's CryptoKit; the chat keys lie in a shared keychain, the app group exists already), lock symbol, "key changed" line. Fixes `e2e-4` and `e2e-5`.
+- [ ] **Phase 5, writing**: first with a switch in the developer settings, then for everybody. Before "for everybody": the independent check (4.8), and every app version that cannot read encrypted text is shut out (minimum version, `plat-3`), otherwise it shows unreadable characters.
+- [ ] **Phase 6, extras**: compare security numbers in the chat details; pictures, voice messages and files.
 
-### 4.6 Phase 2: encrypted text in every chat (Phase 2R receive, Phase 2S send)
+New database fields need a real migration (`Database.kt`, `CreateDatabase.kt`, `DatabaseMigrationTest`), no reset of the local data.
 
-Two releases, so that a user's own devices that have not updated yet can already read. Phase 2R can decrypt: P2.1, P2.2, P2.6, P2.7, P2.8 and the pickup part of P2.5. Phase 2S sends: P2.3, P2.4, the share part of P2.5, P2.9. (Named 2R and 2S so they are not mixed up with stages 2a and 2b.)
+### 4.8 Tests and checks
 
-**Send gate**: a chat becomes encrypted when the server lets me send in it and every member has published keys. From then on it stays encrypted (`ChatEntity.encrypted`, set by the first encrypted message sent or received): text is never sent in plaintext into such a chat. If a member has no keys later, the message is still sent encrypted and that member sees a placeholder. Without this rule the server could remove a member's keys from `/users/sync` and receive plaintext.
+- Fixed test data for every format in 4.5, the same bytes on Android, iOS and desktop, and for the Swift part too.
+- Everything that must fail: wrong key, changed text, changed sender, message moved to another chat, repeated message, wrong signature, missing signature, swapped public key.
+- By hand: login, wrong password, sign-up, password change with two devices, reset by email with and without a logged-in phone, two devices at the same moment, joining and leaving a group, offline sending.
+- **Independent check** of 4.2 to 4.6 and of the code by a person who did not write it, before Phase 5 is on for everybody. The library had no such check either (nothing found on 2026-12-28).
 
-- [ ] **P2.1 Inbound** (`E2eMessageContentCodec.decode`): `encryptionVersion == 2` -> find the inbound session `(chatId, senderId, sid)`, check the signature, decrypt, return plaintext, set `encrypted = true`. Miss -> placeholder text in `content`, raw envelope in `pendingContent`; never block the sync. If decryption fails and the stored row has readable text with the same `lastChanged`, keep the stored text.
-- [ ] **P2.2 Push** (`E2eMessageContentCodec.decodePush`): decrypt the envelope from the payload; on a miss or `needsFetch` return the generic "new message" text and let the sync bring the message. `applyPush` stores no provisional row for a message it could not decrypt. iOS Notification Service Extension shows the generic text (no key access from the extension).
-- [ ] **P2.3 Outbound** (`E2eMessageContentCodec.encode`, used by send, edit and stuck-edit retry): get or create the outbound session of the chat (on create: wrap the export for every member including myself, upload the shares, append to the backup), encrypt, send `encryptionVersion = 2` + `membershipVersion`. `409` -> `syncChats`, rotate, retry once. The Room row keeps plaintext. The offline queue is unchanged (it re-enters the send, so it encrypts at real send time). An encrypted message is edited encrypted.
-- [ ] **P2.4 Membership changes** through `onChatChanged` (called from the `ChatChange` socket branch and from `syncChats`): member added -> rotate, share the new session with all members, and share older sessions to the newcomer only when `historyVisibility == FULL` (from the own INBOUND copy at index 0); member removed / left / account deleted -> every remaining member rotates on the next send; DIRECT unfriend / block / re-accept -> `membershipVersion` changed, rotate on the next send.
-- [ ] **P2.5 Healing**: on chat open and on `dataSync`, compare the own outbound session's `sharedWith` with the current members and upload shares for anyone missing. Pick up shares on app resume, on the socket hint, on chat open and before declaring a decrypt miss; run `redecryptPending()` after every pickup and after a backup restore.
-- [ ] **P2.6** Signature check failure -> placeholder, never silent acceptance.
-- [ ] **P2.7 Key-change warning** (must exist before sending is on; without it the server can swap a key unseen): a peer's `identityPub` changed -> banner in every chat that contains the peer.
-- [ ] **P2.8 Lock indicator**: an encrypted chat shows it in the top bar and in the chat details; the details name the member without keys when a chat is not encrypted yet.
-- [ ] **P2.9 Rollout of Phase 2S in two releases**: first, sending encrypted is behind a switch in the developer settings (`C/settings/presentation/devsettings/`), default off, so the user and testers run it in real chats; second, the switch is removed and sending is on for everybody. Decrypting is always on since Phase 2R.
+### 4.9 What the server still sees
 
-### 4.7 Phase 3: verification and reset
+Who writes with whom and when, chat members, read receipts, reactions, polls, pictures and captions (until Phase 6), the length of a text, push tokens. All chat keys of an account can be opened with its password, for ever: that is the price for "a new phone reads everything by itself".
 
-- [ ] **P3.1** Safety-number screen per peer, reachable from DIRECT chat details and from every member row in GROUP chat details. `verified` flag on `UserEntity`. New route: follow the "New route" wiring checklist in `CLAUDE.md`.
-- [ ] **P3.2** The key-change banner of P2.7 also resets `verified`.
-- [ ] **P3.3** Backup not recoverable at login (wrong-password decrypt failure, or the server marks the backup invalid after an email password reset): dialog "Encrypted history can't be recovered. Generate new keys?" -> new keys, publish, peers get key-change warnings, healing re-shares current sessions. Old encrypted messages show placeholders.
+### 4.10 Open points
 
-### 4.8 Example: Alice → Bob "Hallo" (DIRECT chat `c1`; a group works identically with N recipients)
-
-1. First encrypted message in `c1` (`membershipVersion = 3`, members Alice + Bob): Alice creates session `S` (random ratchet `R_0`, session signing pair, `membershipVersion = 3`), signs the export with her `IK`, wraps it via ECIES for every member of `c1` — Bob's `SPK` and her own — `POST /keys/shares` with `chatId = c1`, imports `S` as her own inbound session and appends the export to her backup.
-2. She encrypts: key = `HKDF(R_0)`, random nonce, AES-GCM("Hallo", associated data = the header of `c1`, Alice, `S`, index 0), signs, sends the envelope as `content` with `encryptionVersion = 2` and `membershipVersion = 3`, and advances her outbound state to `R_1`. Her inbound copy of `S` stays at index 0. Local Room keeps "Hallo".
-3. Server checks `membershipVersion` matches, stores/relays the envelope; push carries it (≤ 4 KB) unchanged; the recap never sees plaintext.
-4. Bob (possibly hinted by `KeyShareWaiting`) pulls his shares, unwraps with his SPK private, verifies Alice's `IK` signature (TOFU on first contact), imports `S` at index 0, acks the share (server deletes it), appends `S` to *his* backup, decrypts, stores plaintext, notification shows "Hallo".
-5. Bob's new laptop, three weeks later: login with password → backup restore returns `S` and every other session → full history re-sync decrypts completely.
-6. Alice unfriends Bob: `c1.membershipVersion` → 4, Bob can no longer send (`canSend`), Alice's next session after a re-friend is fresh.
-7. If the server had swapped Bob's keys to MITM the chat, Alice's client would show the key-change banner, and a safety-number comparison would fail.
-
-### 4.9 What stays visible to the server
-
-All metadata: who talks to whom, timestamps, message types, chat membership, read receipts, reaction content, polls, media bytes and image captions, ciphertext length, push tokens. **Forward secrecy is deliberately bounded**: every session lies in the password-protected backup from the first index the account knows, so an adversary with the server's ciphertext archive *and* the user's password reads everything. This is the same trade-off as Matrix key backup; it is the price of "history survives a new device". The server never receives the password ("Login secret"), but it stores a hash of the login key and can try passwords against it offline, so a weak password is a weak backup. A server that recorded a password before the account switched to the login key can use it until the user changes the password. Within that bound: a server-only compromise reads nothing; an identity-key-only compromise reads nothing by itself (shares are ECIES to the signed prekey and deleted after pickup); a removed member reads nothing after the rotation. No deniability (messages are ECDSA-signed). Account-level keys: any logged-in device equals the account, key-change warnings fire per account, not per device. The server controls chat membership: it could add a member and so receive future sessions; users see this as a SYSTEM "member added" message and a changed member list (same limitation as Matrix without cross-signed membership).
-
-### 4.10 Future work (not in this plan)
-
-- Per-device keys with device list and cross-signing (the server has a device registry since the unified notifications work; decided against for now, D12).
-- One-time prekeys / full X3DH and a Double Ratchet channel.
-- Media, caption, poll and reaction encryption (needs image processing moved from the server to the client).
-- Sealed sender / metadata reduction.
-- Decryption inside the iOS notification extension (App Group key mirror).
-- QR-code safety-number scanning.
-- Signed membership changes, so the server cannot add a member unseen.
-
-### 4.11 Effort
-
-Stage 1: small (about 15 files). Stage 2a: about 85 client files, mechanical, in steps that each compile. Stage 2b: about 30 client files and 25 server files; riskiest parts are the server data migration, the sync/backfill redesign and the push payload on three platforms. Stage 3: about three times stage 2 on the client; the protocol core is security-critical hand-written code (no vetted Kotlin Multiplatform library was found; step P1.0 checks again), so it is isolated, pure Kotlin and tested with vectors before any UI work.
+1. **Password reset** (user, 2026-12-28: decided later, not important now; has to be settled before Phase 1, the new login): suggestion: the email has a code, and the new password is typed in the app. The app has the calculation already, the website form goes. Alternatives: the website stays (the server sees the new password once), or Argon2id in the browser.
+2. **Yearly recap**: everything taken from message text has to be counted on the phone or goes (already in the server's `Todo.md`, due January 2027).
+3. **Connection to the server**: TLS protects what end-to-end encryption does not (login key, names, times). To be checked in Phase 1: post-quantum key exchange (X25519MLKEM768) on the server, and which Android, iOS and Java versions use it. Message texts do not depend on it.
+4. **Admin page and default account** (`chefdev`, `defaultaccount.password`): suggestion: they stay on the old scheme.
 
 ---
 
 ## 5. Review 2026-11-13: what changed and why
+
+Rows 6 to 10 are about the old stage 3, which section 4 replaced on 2026-12-28.
 
 The first version of this plan (2026-11-12) was reviewed against the code with the question "would a professional do it this way". Decisions the user made (section 2.4, the order of the stages, one release for the wire switch, no support for old versions) were kept.
 
