@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
@@ -98,6 +99,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         private set
     var controls = Controls()
 
+    /** A person drives, so the car also reacts at once, see [turnAtOnceFor]. Computer drivers don't need it. */
+    var isSteeredByHand = false
+
+    /** How far the wheel has turned the car at once, in radians. It is part of the [state]. */
+    private var turnedAtOnce = 0.0
+
     /** Of the top speed, less after hard hits. */
     var power = 1.0
         private set
@@ -165,6 +172,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         this.boostUntil = boostUntil
         this.protectedUntil = protectedUntil
         time = at
+        turnedAtOnce = 0.0
         touching.clear()
         passing.clear()
         isAtRail = false
@@ -198,6 +206,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun move(seconds: Double) {
         if (rules.shortcuts.isInAir(state.place, state.x)) return goOn(seconds)
         turnNose(seconds)
+        turnAtOnce(seconds)
         val slope = rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
         val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, power, slope)
         state = state.moving(forward, asideAfter(state.aside, seconds))
@@ -210,12 +219,30 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: steer, wheel, turn, nose, slide, radians
      */
     private fun turnNose(seconds: Double) {
-        val steer = controls.steer.coerceIn(-1.0, 1.0) * rules.shortcuts.gripAt(state.place, state.x) * if (isSpinning(time)) SPIN_CONTROL else 1.0
+        val steer = wheel()
         val canTurnAround = rules.impact == CrashImpact.HARD
         val turnSpeed = turnSpeedAfter(state.turnSpeed, turnRateFor(steer, state.forward, values), steer, state.offCourse, state.isSliding, canTurnAround, seconds)
         // The car moves on in the same direction, only the nose turns
         state = state.copy(turn = wrapped(state.turn + turnSpeed * seconds), turnSpeed = turnSpeed)
     }
+
+    /**
+     * Turns the whole car with a wheel in somebody's hands, also where it moves to. The tires have to hold for that.
+     * Keywords: steer, wheel, at once, turn, direct, reaction, hand
+     */
+    private fun turnAtOnce(seconds: Double) {
+        if (state.isSliding) return
+        val wanted = if (isSteeredByHand) turnAtOnceFor(wheel(), state.forward, values) else 0.0
+        val turning = (wanted - turnedAtOnce) * (1 - exp(-seconds / AT_ONCE_SECONDS))
+        turnedAtOnce += turning
+        state = state.turnedBy(turning)
+    }
+
+    /**
+     * How far the wheel is turned, from -1 to 1, and how much of it the ground and a spin leave.
+     * Keywords: steer, wheel, grip, spin, control
+     */
+    private fun wheel(): Double = controls.steer.coerceIn(-1.0, 1.0) * rules.shortcuts.gripAt(state.place, state.x) * if (isSpinning(time)) SPIN_CONTROL else 1.0
 
     /**
      * Moves the car straight on for [seconds], but not past the barrier behind the start.

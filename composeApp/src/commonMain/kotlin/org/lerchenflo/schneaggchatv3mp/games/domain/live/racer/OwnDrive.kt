@@ -39,7 +39,7 @@ class OwnDrive(
     private val tell: (RacerHappening) -> Unit,
 ) : Drive(status, startsAt) {
 
-    private var car = RacerCar(report.state, values, report.millis(), rules)
+    private var car = carAt(report.state, report.millis())
     override val state: CarState get() = car.state
     override val controls: Controls get() = car.controls
 
@@ -134,6 +134,7 @@ class OwnDrive(
      * Keywords: finish, roll, coast, autopilot, road, after
      */
     fun coast(now: Long) {
+        car.isSteeredByHand = false
         car.controls = Controls(steer = wheelFor(state, sideways = 0.0, bend = rules.shortcuts.bendAt(state.place, state.x), car = values))
         car.advance(now, emptyList())
     }
@@ -211,8 +212,14 @@ class OwnDrive(
         super.follow(status)
         if (values === before || car.time > 0) return
         val controls = car.controls
-        car = RacerCar(car.state, values, car.time, rules).also { it.controls = controls }
+        car = carAt(car.state, car.time).also { it.controls = controls }
     }
+
+    /**
+     * A new car for the driver of this phone, [at] milliseconds since the start.
+     * Keywords: car, create, own, driver, hand, start
+     */
+    private fun carAt(state: CarState, at: Long) = RacerCar(state, values, at, rules).also { it.isSteeredByHand = true }
 
     /** [turning]: the car starts to slide with it, see [turningBy]. */
     fun getPushed(sideways: Double, forward: Double, turning: Double = 0.0) = car.pushed(sideways, forward, turning)

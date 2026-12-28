@@ -21,6 +21,7 @@ Not part of it: driving across the land beyond the rail (rails and the edges of 
 ## Decisions of the user
 
 - 2026-12-28: everything under "Goal".
+- 2026-12-28: **the car reacts to the wheel at once** (user: changing the side took much too long). Part of the wheel turns the car right away and comes back with it (`turnAtOnceFor`, 75 % within 0.12 s; all of it within 0.08 s was too nervous). Holding the wheel turns as before, so bends are not easier. Only for people, not for computer drivers.
 - 2026-12-28: **the lowest speed is 0**, everybody can stop completely, in both kinds of race.
 - 2026-12-28: **hit from behind so that it slides sideways, a car can be turned around completely and then really stays in the other direction. Only with the crash setting HARD** (`CrashImpact.HARD`). Its driver has to turn back alone.
 - 2026-12-27: normal players must be able to drive it, that decides every number, not how good the computer drivers are.

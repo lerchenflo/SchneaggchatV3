@@ -200,6 +200,20 @@ fun turnRateFor(steer: Double, forward: Double, car: CarValues): Double {
     return (sidewaysFor(steer, pace, car) / BEND_SECONDS / pace).coerceIn(-mostInCircle, mostInCircle) * sign(forward)
 }
 
+/** Of the way to the side that [sidewaysFor] gives, so much comes at once, see [turnAtOnceFor]. With all of it the car is nervous. */
+const val AT_ONCE_SHARE = 0.75
+
+/** After this many seconds about two thirds of it are there. */
+const val AT_ONCE_SECONDS = 0.12
+
+/**
+ * In radians, positive to the right: how far the wheel turned by [steer] turns a car that drives [forward] right away, on top of [turnRateFor]. It is turned back
+ * with the wheel. Without it a driver who changes sides would first have to undo the whole last turn. A bend is no easier with it: held still it adds nothing.
+ * Keywords: steer, wheel, at once, direct, angle, reaction, counter steer
+ */
+fun turnAtOnceFor(steer: Double, forward: Double, car: CarValues): Double =
+    if (forward <= 0) 0.0 else AT_ONCE_SHARE * asin((sidewaysFor(steer, forward, car) / maxOf(forward, START_SPEED)).coerceIn(-0.5, 0.5))
+
 /**
  * The fastest that holds in a [bend] (one by its radius) with the wheel turned by [steer] at most.
  * Keywords: fastest, speed, bend, limit, hold, tires, radius
