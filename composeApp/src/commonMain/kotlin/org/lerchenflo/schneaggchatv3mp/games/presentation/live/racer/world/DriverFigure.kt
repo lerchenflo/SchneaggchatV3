@@ -82,9 +82,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.detail = when (quality) {
             PictureQuality.BEST, PictureQuality.HIGH -> if (isNear) Detail.FULL else Detail.MEDIUM
             PictureQuality.MEDIUM -> if (isFollowed) Detail.FULL else Detail.MEDIUM
-            PictureQuality.LOW -> Detail.MEDIUM
-            PictureQuality.VERY_LOW -> if (isFollowed) Detail.MEDIUM else Detail.SIMPLE
-            PictureQuality.SIMPLE -> Detail.SIMPLE
+            PictureQuality.LOW -> if (isFollowed) Detail.MEDIUM else Detail.SIMPLE
+            PictureQuality.VERY_LOW, PictureQuality.SIMPLE -> Detail.SIMPLE
         }
     }
 

@@ -33,21 +33,21 @@ private const val SECONDS_UNTIL_BETTER = 6f
 /** After each try that was too much, for a change is seen a bit. */
 private const val LONGER_AFTER_FAILURE = 4f
 
-/** What the picture of each [PictureQuality] is made of. [isPlain]: only what is needed to play, see [RunnerStage.isPlain]. */
-private enum class PictureLevel(val hasManySamples: Boolean = false, val scale: Float = 1f, val hasShadows: Boolean = true, val isPlain: Boolean = false) {
+/** What the picture of each [PictureQuality] is made of. [scale]: of its width and height. [isRough]: nothing smooths its edges or makes bright things glow. */
+private enum class PictureLevel(val hasManySamples: Boolean = false, val scale: Float = 1f, val hasShadows: Boolean = true, val isRough: Boolean = false) {
     BEST(hasManySamples = true),
     FEWER_SAMPLES,
-    SMALLER(scale = 0.8f),
-    SMALLEST(scale = 0.65f),
-    WITHOUT_SHADOWS(scale = 0.65f, hasShadows = false),
-    PLAIN(scale = 0.5f, hasShadows = false, isPlain = true),
+    SMALLER(scale = 0.75f),
+    WITHOUT_SHADOWS(scale = 0.6f, hasShadows = false),
+    ROUGH(scale = 0.45f, hasShadows = false, isRough = true),
+    ROUGHEST(scale = 0.33f, hasShadows = false, isRough = true),
 }
 
 private val PictureQuality.level: PictureLevel
     get() = when (this) {
-        PictureQuality.SIMPLE -> PictureLevel.PLAIN
-        PictureQuality.VERY_LOW -> PictureLevel.WITHOUT_SHADOWS
-        PictureQuality.LOW -> PictureLevel.SMALLEST
+        PictureQuality.SIMPLE -> PictureLevel.ROUGHEST
+        PictureQuality.VERY_LOW -> PictureLevel.ROUGH
+        PictureQuality.LOW -> PictureLevel.WITHOUT_SHADOWS
         PictureQuality.MEDIUM -> PictureLevel.SMALLER
         PictureQuality.HIGH -> PictureLevel.FEWER_SAMPLES
         PictureQuality.BEST -> PictureLevel.BEST
@@ -87,11 +87,11 @@ internal class PictureEffort(private val view: View, private val control: Pictur
     private var triedFrom: PictureQuality? = null
     private var hiccups = 0
     private var shown = PictureLevel.BEST
+    private var hasGlow = false
     private var measured = recommended
 
     /** The quality of the next picture. */
     val wanted: PictureQuality get() = control?.chosen ?: recommended
-
 
     /**
      * Takes how long the last picture took and changes the next one if needed.
@@ -181,16 +181,18 @@ internal class PictureEffort(private val view: View, private val control: Pictur
      */
     private fun show(level: PictureLevel) {
         if (level == shown) return
+        if (!shown.isRough) hasGlow = view.bloomOptions.enabled
         shown = level
         view.multiSampleAntiAliasingOptions = view.multiSampleAntiAliasingOptions.apply { enabled = level.hasManySamples }
-        view.antiAliasing = if (level.hasManySamples || level.isPlain) AntiAliasing.NONE else AntiAliasing.FXAA
+        view.antiAliasing = if (level.hasManySamples || level.isRough) AntiAliasing.NONE else AntiAliasing.FXAA
+        view.bloomOptions = view.bloomOptions.apply { enabled = hasGlow && !level.isRough }
         view.isShadowingEnabled = level.hasShadows && canStageCastShadows
         view.dynamicResolutionOptions = view.dynamicResolutionOptions.apply {
             enabled = level.scale < 1f
             minScale = floatArrayOf(level.scale, level.scale)
             maxScale = floatArrayOf(level.scale, level.scale)
             // The better one follows the edges, that is more than just bigger pixels
-            quality = if (level.isPlain) QualityLevel.LOW else QualityLevel.MEDIUM
+            quality = if (level.isRough) QualityLevel.LOW else QualityLevel.MEDIUM
         }
     }
 }
