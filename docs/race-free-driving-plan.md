@@ -2,7 +2,7 @@
 
 Status: in progress (since 2026-12-28) · Date: 2026-12-28 · To-do: `game-111` · App and server together
 
-Built by the two sessions on the other PC: "Night run games todo list" (app) and "schneaggchatv3server-93" (server), on the branch `run/free-driving` in both repos. The sessions on the first PC ("Test game session" and the server session there) leave the race alone until `game-111` is gone.
+Built by the two sessions on the other PC: "Night run games todo list" (app) and "schneaggchatv3server-93" (server), directly on `beta` (server) and `main` (app): the old steering is removed completely (user, 2026-12-28). The sessions on the first PC ("Test game session" and the server session there) leave the race alone until `game-111` is gone.
 
 ## Goal
 
@@ -101,7 +101,7 @@ Same files in app and server (only the `package` line differs): `RacerPhysics.kt
 
 ## Steps
 
-Own branch in both repos until it can be driven, both sides together. Compile before every push.
+Server directly on `beta` (user, 2026-12-28), app on `main`; push both sides together, so that they fit. Compile before every push.
 
 1. **Driving rules**: shared files, with tests for: straight in the world, stop completely, U-turn, reverse, turned around with HARD only, side road in both directions, rail at every angle. Risk: high, everything depends on it.
 2. **Server**: checks, computer drivers, silent phones, traffic, tests. The simulated normal player of `RacerBalanceTest` must still get through normal and strong roads.
