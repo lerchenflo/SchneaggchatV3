@@ -40,8 +40,11 @@ private enum class PictureLevel(val hasManySamples: Boolean = false, val scale: 
     PLAIN(scale = 0.5f, hasShadows = false, isPlain = true),
 }
 
-/** Makes the picture simpler step by step on a device that is too slow for it, and better again when there is time. The player can also ask for the simplest one. */
-internal class PictureEffort(private val view: View) {
+/**
+ * Makes the picture simpler step by step on a device that is too slow for it, and better again when there is time. The player can also ask for the simplest one.
+ * [onMeasured] is told about once a second how many pictures there were in each second, and how many seconds that was measured.
+ */
+internal class PictureEffort(private val view: View, private val onMeasured: (picturesPerSecond: Float, seconds: Float) -> Unit) {
     private var level = PictureLevel.BEST
     private var seconds = 0f
     private var pictures = 0
@@ -59,12 +62,17 @@ internal class PictureEffort(private val view: View) {
         show(if (wantsPlain) PictureLevel.PLAIN else level)
     }
 
+    /**
+     * Counts the pictures until there are enough to judge, single long ones are left out.
+     * Keywords: measure, frame rate, fps, average, slow, pictures
+     */
     private fun watch(passedSeconds: Float) {
         hiccups = if (passedSeconds > HICCUP_SECONDS) hiccups + 1 else 0
         if (hiccups in 1..HICCUPS_IN_A_ROW) return
         seconds += passedSeconds.coerceAtMost(LONGEST_PICTURE_SECONDS)
         if (++pictures < WATCHED_PICTURES && seconds < WATCHED_SECONDS) return
         val average = seconds / pictures
+        onMeasured(1 / average, seconds)
         if (average > SLOW_PICTURE_SECONDS) onSlow(average) else onFast()
         seconds = 0f
         pictures = 0

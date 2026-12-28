@@ -4116,6 +4116,8 @@
     <string name="live_racer_more_controls">Altri comandi</string>
     <string name="live_racer_picture_plain">Grafica semplice, più veloce</string>
     <string name="live_racer_picture_full">Grafica completa</string>
+    <string name="live_racer_picture_proposal">Il gioco è lento. Usare la grafica semplice?</string>
+    <string name="live_racer_picture_switched">Il gioco era lento: grafica semplice attivata</string>
     <string name="live_racer_look_back">Guarda indietro</string>
     <string name="live_racer_boost">Turbo</string>
     <string name="live_racer_boost_ready">Turbo pronto!</string>

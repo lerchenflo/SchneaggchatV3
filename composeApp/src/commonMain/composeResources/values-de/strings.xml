@@ -4122,6 +4122,8 @@
     <string name="live_racer_more_controls">Weitere Tasten</string>
     <string name="live_racer_picture_plain">Einfaches Bild, läuft schneller</string>
     <string name="live_racer_picture_full">Volles Bild</string>
+    <string name="live_racer_picture_proposal">Das Spiel läuft langsam. Einfaches Bild verwenden?</string>
+    <string name="live_racer_picture_switched">Das Spiel lief langsam: Einfaches Bild ist an</string>
     <string name="live_racer_look_back">Zurückschauen</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost bereit!</string>

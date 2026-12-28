@@ -34,6 +34,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.rememberMat
  * The race in 3D from behind the car of [followedId].
  *
  * @param onFailed this device will never show it.
+ * @param onMeasured how many pictures a second there are.
+ * Keywords: race, 3d, scene, car, camera, picture
  */
 @Composable
 internal fun RacerScene(
@@ -46,6 +48,7 @@ internal fun RacerScene(
     serverNow: () -> Long,
     onShown: () -> Unit,
     onFailed: () -> Unit,
+    onMeasured: (picturesPerSecond: Float, seconds: Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (LocalInspectionMode.current) {
@@ -63,7 +66,7 @@ internal fun RacerScene(
         RacerMeshes.prepare(race.rules.lanes)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, wantsPlain = { wantsPlain }) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, wantsPlain = { wantsPlain }, onMeasured = onMeasured) { stage ->
         val clock = FrameClock(serverNow)
         RacerShow(
             stage = stage,

@@ -52,8 +52,13 @@ class RacerLiveViewModel(
 
     val isDesktop: Boolean = appVersion.isDesktop()
 
+    private val slowPictures = SlowPictureWatch()
+
+    /** Asked once in every race. */
+    private var proposedIn: RacerRace? = null
+
     private val _state = MutableStateFlow(RacerLiveState(ownUserId = SessionCache.requireLoggedIn()?.userId.orEmpty(), ownCar = anyCar()))
-    val state = _state.asStateFlow()
+    internal val state = _state.asStateFlow()
 
     /** They have to reach the server in their order. */
     private val moves = Channel<RacerMove>(Channel.UNLIMITED)
@@ -75,13 +80,19 @@ class RacerLiveViewModel(
 
     fun serverNow(): Long = repository.serverNow()
 
-    fun onAction(action: RacerLiveAction) {
+    /**
+     * Everything the player does, and what the screen measures.
+     * Keywords: action, input, button, race, click
+     */
+    internal fun onAction(action: RacerLiveAction) {
         when (action) {
             is RacerLiveAction.OnCarChoose -> chooseForNextRace(action.car)
             is RacerLiveAction.OnLightHornHold -> _state.value.race?.holdLightHorn(action.isHeld)
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
             is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
             RacerLiveAction.OnPictureSwitch -> switchPicture()
+            is RacerLiveAction.OnPicturesMeasured -> helpIfSlow(action.picturesPerSecond, action.seconds)
+            is RacerLiveAction.OnSlowPictureDismiss -> dismissSlowPicture(action.isDeclined)
             RacerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }
             RacerLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             RacerLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -134,12 +145,58 @@ class RacerLiveViewModel(
 
     private suspend fun fetchPicture() {
         val picture = gameSaves.load(RacerPictureSlot, RacerPicture.serializer(), RACER_PICTURE_VERSION)?.data ?: return
-        _state.update { it.copy(hasPlainPicture = picture.isPlain) }
+        _state.update { it.copy(picture = picture) }
     }
 
+    /**
+     * By hand, to the simple picture or back to the full one. Whoever goes back keeps the full one.
+     * Keywords: switch, simple, plain, full, picture, quality
+     */
     private fun switchPicture() {
-        _state.update { it.copy(hasPlainPicture = !it.hasPlainPicture) }
-        gameSaves.saveAsync(RacerPictureSlot, RacerPicture.serializer(), RACER_PICTURE_VERSION, GameDifficulty.MEDIUM, RacerPicture(_state.value.hasPlainPicture))
+        val isPlain = !_state.value.hasPlainPicture
+        choosePicture(_state.value.picture.copy(isPlain = isPlain, isFullWanted = !isPlain), help = null)
+    }
+
+    /**
+     * Switches the simple picture on when the race is hardly playable, and proposes it when it is only slow.
+     * Keywords: fps, frame rate, slow, automatic, propose, simple picture
+     */
+    private fun helpIfSlow(picturesPerSecond: Float, seconds: Float) {
+        val picture = _state.value.picture
+        if (picture.isPlain || picture.isFullWanted) return
+        when (slowPictures.follow(picturesPerSecond, seconds)) {
+            SlowPictureHelp.SWITCH -> choosePicture(picture.copy(isPlain = true), SlowPictureHelp.SWITCH)
+            SlowPictureHelp.PROPOSE -> if (!picture.isProposalDeclined) proposePlainPicture()
+            null -> Unit
+        }
+    }
+
+    /**
+     * Asks the player whether to use the simple picture, at most once in a race.
+     * Keywords: propose, ask, simple picture, slow, once
+     */
+    private fun proposePlainPicture() {
+        val race = _state.value.race
+        if (proposedIn === race) return
+        proposedIn = race
+        _state.update { it.copy(slowPictureHelp = SlowPictureHelp.PROPOSE) }
+    }
+
+    /**
+     * Takes the message away, unanswered it may come again in the next race.
+     * Keywords: dismiss, decline, message, proposal, slow
+     */
+    private fun dismissSlowPicture(isDeclined: Boolean) {
+        if (isDeclined) choosePicture(_state.value.picture.copy(isProposalDeclined = true), help = null) else _state.update { it.copy(slowPictureHelp = null) }
+    }
+
+    /**
+     * Shows the [picture] and keeps it for the next races. [help]: what the player is told about it.
+     * Keywords: save, store, picture, setting, quality
+     */
+    private fun choosePicture(picture: RacerPicture, help: SlowPictureHelp?) {
+        _state.update { it.copy(picture = picture, slowPictureHelp = help) }
+        gameSaves.saveAsync(RacerPictureSlot, RacerPicture.serializer(), RACER_PICTURE_VERSION, GameDifficulty.MEDIUM, picture)
     }
 
     private suspend fun keepRacing() {

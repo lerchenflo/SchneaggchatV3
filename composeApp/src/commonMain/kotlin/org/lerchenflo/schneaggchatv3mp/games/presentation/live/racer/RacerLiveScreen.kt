@@ -187,6 +187,7 @@ private fun RunningRace(
             serverNow = serverNow,
             onShown = { isShown = true },
             onFailed = onFailed,
+            onMeasured = { rate, seconds -> onAction(RacerLiveAction.OnPicturesMeasured(rate, seconds)) },
             modifier = Modifier.overWholeWindow(),
         )
         HornGlowPicture(glow = rearView.glow, users = state.users, modifier = Modifier.overWholeWindow())
@@ -273,6 +274,7 @@ private fun RaceControls(
         ) {
             // Nobody behind: the picture stays free
             AnimatedVisibility(visible = rearView.hasMirror && rearView.mirrored.isNotEmpty(), enter = fadeIn(), exit = fadeOut()) { RearMirror(rearView, isSmall = isLow) }
+            state.slowPictureHelp?.let { SlowPictureMessage(it, onAction) }
             AnimatedVisibility(visible = numbers.isJamAhead) { JamWarning() }
             numbers.sharpBend?.let { SharpBendWarning(it) }
             if (rankChange != null) RankChangeText(change = rankChange, drivers = numbers.drivers)
