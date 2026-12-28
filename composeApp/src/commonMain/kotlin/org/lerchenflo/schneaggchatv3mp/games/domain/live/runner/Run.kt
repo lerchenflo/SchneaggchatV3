@@ -50,8 +50,8 @@ sealed class Run(status: RunnerStatus, protected val startsAt: Long) {
 }
 
 /** The body of somebody who is already on their way at [now]. */
-internal fun RunnerStatus.toBody(pace: RunnerPace, startsAt: Long, now: Long, grounds: List<RunnerObject>): RunnerBody {
-    val body = RunnerBody(lane, pace)
+internal fun RunnerStatus.toBody(pace: RunnerPace, lanes: Int, startsAt: Long, now: Long, grounds: List<RunnerObject>): RunnerBody {
+    val body = RunnerBody(lane, pace, lanes)
     stumbles.forEach { body.stumble(it - startsAt) }
     body.advance(now, emptyList(), isJudged = false)
     val distance = body.distanceAt(now)

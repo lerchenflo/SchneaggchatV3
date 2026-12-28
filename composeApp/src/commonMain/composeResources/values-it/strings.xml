@@ -4090,6 +4090,7 @@
     <string name="live_setting_kilometers">Distanza</string>
     <string name="live_setting_traffic">Traffico</string>
     <string name="live_setting_lanes">Corsie per direzione</string>
+    <string name="live_setting_track_lanes">Corsie</string>
     <string name="live_setting_lanes_description">Con una sola sorpassi sulla corsia opposta</string>
     <string name="live_setting_curves">Curve</string>
     <string name="live_setting_curves_description">Troppo veloce in una curva stretta e scivoli verso fuori. Con «Nessuno» la strada è dritta e piana</string>

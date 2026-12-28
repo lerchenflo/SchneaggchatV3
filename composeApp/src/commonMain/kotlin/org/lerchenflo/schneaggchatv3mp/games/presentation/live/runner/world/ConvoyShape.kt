@@ -17,6 +17,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.TruckAxl
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.axle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.car
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.coach
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.rampTruck
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.rampTruckAxles
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.track
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.trailer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.truck
@@ -30,6 +32,9 @@ internal const val VEHICLE_SPACING = 9f
 private const val SIZE = 0.8f
 private val ROOF = PLATFORM_HEIGHT.toFloat()
 private val BUILT_HEIGHT = ROOF / SIZE
+
+/** As long as the server makes every RAMP. */
+private const val RAMP_LENGTH = 8f
 private const val COACH_BUILT_LENGTH = 11f
 private val ShortCoachAxles = listOf(-3.2f, 2.8f)
 private const val WHEELS_APART = 2.1f
@@ -76,7 +81,20 @@ private fun MeshBuilder.vehicle(kind: ConvoyKind, leads: Boolean) {
         leads -> TruckAxles.also { truck(BUILT_HEIGHT, Detail.SIMPLE, isFlat = true) }
         else -> TrailerAxles.also { trailer(BUILT_HEIGHT, Detail.SIMPLE) }
     }
+    heavyWheels(axles)
+}
+
+private fun MeshBuilder.heavyWheels(axles: List<Float>) {
     for (along in axles) standing(Point3(0f, HeavyWheel.radius, along)) { axle(HeavyWheel, WHEELS_APART, Detail.SIMPLE) }
+}
+
+/** The way up to the roofs: parked right behind them, with the ramp down. */
+internal fun rampTruckShape(): MeshShape = meshShape {
+    val length = RAMP_LENGTH / SIZE
+    standing(Point3(0f, 0f, -RAMP_LENGTH / 2), size = SIZE) {
+        rampTruck(length, BUILT_HEIGHT, Detail.SIMPLE)
+        heavyWheels(rampTruckAxles(length))
+    }
 }
 
 private fun MeshBuilder.joint(kind: ConvoyKind, z: Float) = when (kind) {

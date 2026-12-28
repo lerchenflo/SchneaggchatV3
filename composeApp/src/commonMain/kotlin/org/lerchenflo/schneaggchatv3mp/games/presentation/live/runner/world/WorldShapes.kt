@@ -1,12 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import androidx.compose.ui.graphics.Color
+import kotlin.math.abs
+import kotlin.math.sign
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.HIGH_BAR_TOP
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LOW_HEIGHT
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -18,7 +19,22 @@ import kotlin.math.sin
 // Everything stands on y = 0 and begins at z = 0, away from the viewer it goes on to -z
 
 internal const val LANE = LANE_WIDTH.toFloat()
+
+/** Of a track with [LANES] lanes. The world is built for that one, see [forLanes]. */
 internal const val TRACK_HALF = LANE * LANES / 2
+
+/** The same with a wider or narrower track: whatever stands beside it moves, and what lies on it or leads over it is stretched. */
+internal fun MeshShape.forLanes(lanes: Int): MeshShape {
+    if (lanes == LANES) return this
+    val stretch = lanes.toFloat() / LANES
+    val aside = TRACK_HALF * (stretch - 1)
+    val moved = positions.copyOf()
+    for (corner in 0 until cornerCount) {
+        val x = positions[corner * 3]
+        moved[corner * 3] = if (abs(x) < TRACK_HALF) x * stretch else x + sign(x) * aside
+    }
+    return MeshShape(moved, normals, colors, indices)
+}
 
 private const val BAR_DEPTH = 0.3f
 private const val RING_SIDES = 32
@@ -67,30 +83,6 @@ internal fun crateShape(): MeshShape = meshShape {
 private fun MeshBuilder.crate(bottom: Float, height: Float, x: Float, width: Float) {
     box(Point3(x, bottom, -0.5f), width, height, 1f, WorldColors.crate, topColor = WorldColors.crateTop)
     for (band in listOf(0.12f, 0.74f)) box(Point3(x, bottom + height * band, -0.5f), width + 0.06f, 0.2f, 1.04f, WorldColors.crateBand)
-}
-
-internal fun rampShape(length: Float): MeshShape = meshShape {
-    val top = PLATFORM_HEIGHT.toFloat()
-    val half = THING_WIDTH / 2
-    val nearLeft = Point3(-half, 0f, 0f)
-    val nearRight = Point3(half, 0f, 0f)
-    val topLeft = Point3(-half, top, -length)
-    val topRight = Point3(half, top, -length)
-    quad(nearLeft, nearRight, topRight, topLeft, WorldColors.ramp)
-    for (side in listOf(-1f, 1f)) {
-        // A beam along the slope, higher towards the top, and the posts that carry it
-        val out = side * (half + 0.02f)
-        val beam = listOf(Point3(out, 0f, 0f), Point3(out, top - 0.4f, -length), Point3(out, top + 0.04f, -length), Point3(out, 0.06f, 0f))
-        (if (side > 0) beam else beam.reversed()).let { (a, b, c, d) -> quad(a, b, c, d, WorldColors.steel) }
-        for (share in listOf(0.4f, 0.7f, 0.98f)) box(Point3(side * (half - 0.06f), 0f, -length * share), 0.14f, top * share - 0.05f, 0.14f, WorldColors.steel)
-    }
-    for (share in listOf(0.7f, 0.98f)) box(Point3(0f, top * share * 0.45f, -length * share), 2 * half, 0.1f, 0.1f, WorldColors.steel)
-    repeat(3) { arrow ->
-        val share = 0.2f + arrow * 0.25f
-        fun onRamp(x: Float, at: Float) = Point3(x, top * at + 0.02f, -length * at)
-        quad(onRamp(-0.6f, share), onRamp(0f, share + 0.09f), onRamp(0f, share + 0.15f), onRamp(-0.6f, share + 0.06f), WorldColors.rampArrow)
-        quad(onRamp(0f, share + 0.09f), onRamp(0.6f, share), onRamp(0.6f, share + 0.06f), onRamp(0f, share + 0.15f), WorldColors.rampArrow)
-    }
 }
 
 internal fun coinShape(): MeshShape = meshShape {

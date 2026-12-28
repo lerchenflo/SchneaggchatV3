@@ -13,6 +13,8 @@ internal data class Vibration(val strength: Float, val length: Duration) {
         Vibration(strength = strength + (stronger.strength - strength) * share, length = length + (stronger.length - length) * share.toDouble())
 
     companion object {
+        /** Hardly felt: one of many in a row, like coins. */
+        val TOUCH = Vibration(strength = 0.2f, length = 12.milliseconds)
         /** Something passed closely, a step was taken. */
         val TICK = Vibration(strength = 0.4f, length = 20.milliseconds)
         /** Something good: picked up, ready, it is the own turn. */

@@ -28,7 +28,7 @@ private const val GRAVITY = 18f
 private const val TUMBLE_SPIN = 11f
 
 private const val BOARD_TURN_PER_ROLL = 0.8f
-private const val PITCH_PER_SPEED = 0.03f
+private const val PITCH_PER_SPEED = 0.022f
 
 private const val HARDEST_LANDING = 14f
 
@@ -86,7 +86,7 @@ internal class SnailMeshes(stage: RunnerStage) {
 }
 
 /** One runner. It only shows, everything that counts is in the [Run]. */
-internal class SnailFigure(private val stage: RunnerStage, private val meshes: SnailMeshes, shellMesh: StageMesh) {
+internal class SnailFigure(private val stage: RunnerStage, private val track: RunnerTrack, private val meshes: SnailMeshes, shellMesh: StageMesh) {
     private val paint = stage.createPaint(ROUGHNESS)
 
     /** Where the board touches the ground; everything else hangs on it. */
@@ -219,7 +219,7 @@ internal class SnailFigure(private val stage: RunnerStage, private val meshes: S
         val size = presence.follow(if (isInTheWay) 0f else 1f, seconds).takeIf { it > SMALLEST_SIZE } ?: 0f
         val side = if (lanePlace % 2 == 1) 1 else -1
         val row = (lanePlace + 1) / 2
-        x = toWorldX(exactlyAt(exactNow, run::xAt)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
+        x = track.toWorldX(exactlyAt(exactNow, run::xAt)) + aside.follow(side * row * SHARED_LANE_ASIDE, seconds)
         y = heightOf(run, exactNow, ramp)
         z = toWorldZ(exactlyAt(exactNow, run::distanceAt)) - ahead.follow(row * SHARED_LANE_AHEAD, seconds)
         podium?.let(::climbOn)

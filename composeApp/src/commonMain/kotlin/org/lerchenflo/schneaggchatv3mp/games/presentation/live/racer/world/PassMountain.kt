@@ -37,8 +37,11 @@ private const val ROAD_AFTER_FINISH = 420
 private const val MORE_SLOPES = 2
 private const val MORE_ASIDE = 150f
 
-/** Only the road that is nearer decides about the height of a place. */
+/** Only the road that is not further up or down the mountain than this decides about the height of a place, the less the further it is. */
 private const val FELT_WITHIN = 100f
+
+/** Above and below the whole road its two ends still count, so that the mountain goes on there. */
+private const val END_COUNTS = 0.001f
 
 /** From the edge of the road: level so far that no triangle of the ground cuts into the road, then it slowly becomes the mountain. */
 private const val LEVEL_ASIDE = 7f
@@ -79,6 +82,7 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
     private val upZ = -cos(directions)
     private val points: List<RoadPoint>
     private val slopeOfPoint: Map<Int, List<RoadPoint>>
+    private val ends: List<RoadPoint>
 
     /** The numbers of all slopes, the lowest one first. */
     val slopes: IntRange
@@ -92,6 +96,7 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
             RoadPoint(place, upOf(at), acrossOf(at), at.y, (way.x * upX + way.z * upZ) / length, (way.z * upX - way.x * upZ) / length, way.y / length)
         }
         slopeOfPoint = points.groupBy { numberOf(it.up) }
+        ends = listOf(points.minBy { it.up }, points.maxBy { it.up })
         slopes = slopeOfPoint.keys.min() - MORE_SLOPES..slopeOfPoint.keys.max() + MORE_SLOPES
     }
 
@@ -108,9 +113,10 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
 
     fun slope(number: Int): Slope {
         val reach = ceil(FELT_WITHIN / SLOPE_DEPTH).toInt()
-        val near = (number - reach..number + reach).flatMap { slopeOfPoint[it].orEmpty() }.ifEmpty { points.minBy { abs(it.up - number * SLOPE_DEPTH) }.let(::listOf) }
-        val first = floor((near.minOf { it.across } - MORE_ASIDE) / CELL).toInt()
-        val columns = ceil((near.maxOf { it.across } + MORE_ASIDE) / CELL).toInt() - first + 1
+        val near = (number - reach..number + reach).flatMap { slopeOfPoint[it].orEmpty() }
+        val beside = near.ifEmpty { ends }
+        val first = floor((beside.minOf { it.across } - MORE_ASIDE) / CELL).toInt()
+        val columns = ceil((beside.maxOf { it.across } + MORE_ASIDE) / CELL).toInt() - first + 1
         val random = Random(number)
         return Slope(ground = meshShape { ground(near, number, first, columns) }, trees = meshShape { trees(near, number, first * CELL, columns * CELL, random) })
     }
@@ -123,7 +129,7 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
             List(columns) { column ->
                 val height = heights[row + 1][column + 1]
                 val steepness = hypot(heights[row + 2][column + 1] - heights[row][column + 1], heights[row + 1][column + 2] - heights[row + 1][column]) / (2 * CELL)
-                inWorld(number * SLOPE_DEPTH + row * CELL, (first + column) * CELL, height).also { colors[it] = colorOf(height, steepness, column + row) }
+                inWorld(number * SLOPE_DEPTH + row * CELL, (first + column) * CELL, height).also { colors[it] = colorOf(height, steepness, first + column + number * ROWS + row) }
             }
         }
         skin(columns, ROWS + 1, glow = Finish.GRASS.mark, color = colors::getValue) { column, row -> corners[row][column] }
@@ -150,13 +156,13 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
         }
     }
 
-    /** Next to a road it is as high as that one, in between it goes from one leg to the other. */
+    /** Next to a road it is as high as that one, in between it goes from one leg to the other. The same for a place at the edge of two slopes, or there would be a gap. */
     private fun groundAt(near: List<RoadPoint>, up: Float, across: Float): Ground {
         var nearest = Float.MAX_VALUE
         var roadHeight = 0f
         var weights = 0f
         var sum = 0f
-        for (point in near) {
+        fun count(point: RoadPoint, share: Float) {
             val aheadUp = up - point.up
             val aheadAcross = across - point.across
             val distance = hypot(aheadUp, aheadAcross)
@@ -165,10 +171,12 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
                 nearest = distance
                 roadHeight = height
             }
-            val weight = 1f / (distance * distance * distance)
-            weights += weight.coerceAtMost(1f)
-            sum += height * weight.coerceAtMost(1f)
+            val weight = (1f / (distance * distance * distance)).coerceAtMost(1f) * share
+            weights += weight
+            sum += height * weight
         }
+        near.forEach { point -> count(point, share = 1f - smooth(shareBetween(abs(up - point.up), 0f, FELT_WITHIN))) }
+        ends.forEach { point -> count(point, share = END_COUNTS) }
         val fromRoad = nearest - halfRoad
         val wild = smooth(shareBetween(fromRoad, LEVEL_ASIDE, LEVEL_ASIDE + BLENDS_WITHIN))
         val crags = shareBetween(fromRoad, 14f, 60f) * (4f * sin(up * 0.07f + across * 0.045f) + 2.5f * sin(across * 0.13f - up * 0.05f))

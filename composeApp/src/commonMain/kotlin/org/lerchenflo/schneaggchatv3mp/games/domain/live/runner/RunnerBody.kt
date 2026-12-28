@@ -9,15 +9,19 @@ enum class ContactKind { CRASH, BUMP, SLIP, PICKUP }
 class Contact(val at: Long, val what: RunnerObject, val kind: ContactKind)
 
 /** Where one runner is: lane, height and distance from the inputs, and what they run into. */
-class RunnerBody(startLane: Int, private val pace: RunnerPace) {
+class RunnerBody(startLane: Int, private val pace: RunnerPace, private val lanes: Int = LANES) {
 
     private sealed interface Flight {
         fun heightAt(millis: Long): Double
     }
 
-    /** A jump or a fall. */
-    private class Leap(val startedAt: Long, val from: Double, val climb: Double, val gravity: Double) : Flight {
-        override fun heightAt(millis: Long): Double = ((millis - startedAt) / 1000.0).let { from + climb * it - gravity * it * it / 2 }
+    private class Jump(val startedAt: Long, val from: Double, val height: Double, val lasts: Long) : Flight {
+        override fun heightAt(millis: Long): Double = from + height * jumpShare((millis - startedAt).toDouble() / lasts)
+    }
+
+    /** Off an edge, or down fast out of the air. */
+    private class Fall(val startedAt: Long, val from: Double, val speed: Double = 0.0) : Flight {
+        override fun heightAt(millis: Long): Double = ((millis - startedAt) / 1000.0).let { from - speed * it - FALL_GRAVITY * it * it / 2 }
     }
 
     /** With the propeller. */
@@ -91,16 +95,14 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
     /** From the side of a platform in [platformLane] back to the lane the runner came from, wherever they wanted to go. */
     fun bumpBack(at: Long, platformLane: Int) {
         val side = if (changeFrom < laneX(platformLane)) -1 else 1
-        changeLane(at, (platformLane + side).coerceIn(0, LANES - 1))
+        changeLane(at, (platformLane + side).coerceIn(0, lanes - 1))
     }
 
     /** Does nothing in the air. */
     fun jump(at: Long, isHigh: Boolean = false) {
         if (flight != null) return
-        val height = if (isHigh) HIGH_JUMP_HEIGHT else JUMP_HEIGHT
-        val seconds = (if (isHigh) HIGH_JUMP_MS else JUMP_MS) / 1000.0
         duckUntil = at
-        flight = Leap(at, ground, climb = 4 * height / seconds, gravity = 8 * height / (seconds * seconds))
+        flight = if (isHigh) Jump(at, ground, HIGH_JUMP_HEIGHT, HIGH_JUMP_MS) else Jump(at, ground, JUMP_HEIGHT, JUMP_MS)
     }
 
     /** In the air: down fast, then duck. Does nothing with the propeller. */
@@ -108,8 +110,8 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
         when (flight) {
             null -> duckUntil = at + DUCK_MS
             is Soaring -> return
-            is Leap -> {
-                flight = Leap(at, heightAt(at), climb = -DIVE_SPEED, gravity = FALL_GRAVITY)
+            is Jump, is Fall -> {
+                flight = Fall(at, heightAt(at), DIVE_SPEED)
                 ducksOnLanding = true
             }
         }
@@ -170,7 +172,7 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
                 }
             }
         }
-        settle(now, supportAt(now, to, objects))
+        settle(now, supportAt(before, now, to, objects))
     }
 
     private fun isTouching(thing: RunnerObject, before: Long, now: Long, from: Double, to: Double, hasMagnet: Boolean): Boolean {
@@ -194,7 +196,7 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
             ObjectKind.HIGH -> ContactKind.CRASH.takeIf { feet < HIGH_BAR_TOP && !isDucking(now) }
             ObjectKind.RAMP -> null
             ObjectKind.PLATFORM -> when {
-                feet >= PLATFORM_HEIGHT - EDGE_HELP -> null
+                isHighEnoughForPlatform(before, now) -> null
                 laneAt(before) != thing.lane -> ContactKind.BUMP
                 else -> ContactKind.CRASH
             }
@@ -207,17 +209,21 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
         }
     }
 
+    /** At any moment of the step: whoever comes down fast falls more than [EDGE_HELP] in one, and would fall through the roof. */
+    private fun isHighEnoughForPlatform(before: Long, now: Long): Boolean =
+        maxOf(heightAt(before), heightAt(now)) >= PLATFORM_HEIGHT - EDGE_HELP
+
     /** The height somebody at [distance] stands on. */
-    private fun supportAt(now: Long, distance: Double, objects: Collection<RunnerObject>): Double {
+    private fun supportAt(before: Long, now: Long, distance: Double, objects: Collection<RunnerObject>): Double {
         val lane = laneAt(now)
-        val feet = heightAt(now)
+        val isHighEnough = isHighEnoughForPlatform(before, now)
         return objects.maxOfOrNull { thing ->
             val behindStart = distance - thing.placeAt(now, pace)
             val length = thing.length ?: 0.0
             when {
                 thing.lane != lane || behindStart < 0 || behindStart > length -> 0.0
                 thing.kind == ObjectKind.RAMP -> PLATFORM_HEIGHT * behindStart / length
-                thing.kind == ObjectKind.PLATFORM && feet >= PLATFORM_HEIGHT - EDGE_HELP -> PLATFORM_HEIGHT
+                thing.kind == ObjectKind.PLATFORM && isHighEnough -> PLATFORM_HEIGHT
                 else -> 0.0
             }
         } ?: 0.0
@@ -226,9 +232,9 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
     private fun settle(now: Long, support: Double) {
         val flying = flight
         when {
-            flying is Soaring -> if (now >= flying.until) flight = Leap(flying.until, FLY_HEIGHT, climb = 0.0, gravity = FALL_GRAVITY)
+            flying is Soaring -> if (now >= flying.until) flight = Fall(flying.until, FLY_HEIGHT)
             flying != null -> if (flying.heightAt(now) <= support) land(now, support)
-            support < ground - EDGE_HELP -> flight = Leap(now, ground, climb = 0.0, gravity = FALL_GRAVITY)
+            support < ground - EDGE_HELP -> flight = Fall(now, ground)
             else -> ground = support
         }
     }
@@ -244,7 +250,7 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace) {
         /** At top speed less than a meter, so nothing is jumped over. */
         const val STEP_MS = 25L
 
-        /** The one of a normal jump. */
+        /** Somebody falls [JUMP_HEIGHT] in half the time of a jump. */
         const val FALL_GRAVITY = 8 * JUMP_HEIGHT * 1_000_000 / (JUMP_MS * JUMP_MS)
     }
 }

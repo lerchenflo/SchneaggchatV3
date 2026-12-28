@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.JUMP_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
@@ -13,12 +14,12 @@ import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.math.tan
 
-private const val BEHIND = 4.7f
-private const val ABOVE = 3f
+private const val BEHIND = 5.2f
+private const val ABOVE = 3.6f
 
 /** Upright there is much room below the snail, nearer and higher it comes further down and more of the track is seen. */
-private const val BEHIND_UPRIGHT = 3.8f
-private const val ABOVE_UPRIGHT = 3.2f
+private const val BEHIND_UPRIGHT = 4.2f
+private const val ABOVE_UPRIGHT = 4f
 
 /** At top speed it hangs back a bit, higher and with a wider view: one sees more of what comes. */
 private const val BEHIND_AT_TOP_SPEED = 0.9f
@@ -36,8 +37,8 @@ private const val LOOKS_AHEAD = 10f
 /** The camera stays nearer to the middle than the runner, so the whole track stays in sight. */
 private const val SIDE_SHARE = 0.9f
 
-/** Of a jump, so one sees how high it goes. A platform, a flight and a fall are followed completely. */
-private const val JUMP_SHARE = 0.34f
+/** Above the ground: up to here a snail jumps in a picture that stays level. Only a high jump goes further, and would leave the picture. */
+private const val LEVEL_UP_TO = JUMP_HEIGHT.toFloat()
 
 /** Degrees. Upright this many are needed to see the lanes to both sides, sideways the height decides. */
 private const val WIDTH_OPENING = 43f
@@ -63,7 +64,8 @@ private const val DIP_PER_LANDING_SPEED = 0.32f
 /** Runs behind the followed snail. */
 internal class ChaseCamera {
     private val x = Follower(seconds = 0.06f)
-    private val groundHeight = Follower(seconds = 0.12f)
+    private val groundHeight = Follower(seconds = 0.15f)
+    private val highJump = Follower(seconds = 0.12f)
     private val dip = Spring(swings = 3f, damping = 0.55f)
     private val speed = Follower(seconds = 0.8f)
     private val rush = Follower(seconds = 0.1f)
@@ -100,7 +102,8 @@ internal class ChaseCamera {
         kick.follow(0f, passedSeconds)
         punch.follow(0f, passedSeconds)
         rush.follow(if (snail.isInAir || snail.isTucked) 1f else 0f, passedSeconds)
-        val rise = groundHeight.value + (snail.y - groundHeight.value) * JUMP_SHARE + dip.value
+        highJump.follow(if (snail.isInAir) (snail.y - groundHeight.value - LEVEL_UP_TO).coerceAtLeast(0f) else 0f, passedSeconds)
+        val rise = groundHeight.value + highJump.value + dip.value
 
         shakeStrength *= exp(-passedSeconds / SHAKE_SECONDS)
         val shake = Point3(sin(seconds * 71f), sin(seconds * 83f + 1f), 0f) * (shakeStrength * SHAKE_METERS)

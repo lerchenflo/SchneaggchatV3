@@ -4101,6 +4101,7 @@
     <string name="live_setting_kilometers">Distance</string>
     <string name="live_setting_traffic">Traffic</string>
     <string name="live_setting_lanes">Lanes per direction</string>
+    <string name="live_setting_track_lanes">Lanes</string>
     <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
     <string name="live_setting_curves">Curves</string>
     <string name="live_setting_curves_description">Too fast in a tight one and you drift outwards. With "None" the road is straight and flat</string>

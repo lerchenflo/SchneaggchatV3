@@ -2,7 +2,6 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
@@ -21,7 +20,7 @@ private const val TURNS_PER_SECOND = 3.2f
 private const val TURN_PER_METER = 0.25f
 
 /** All coins in sight, drawn as a few crowds. */
-internal class CoinsView(stage: RunnerStage) {
+internal class CoinsView(stage: RunnerStage, private val track: RunnerTrack) {
     private val mesh = stage.mesh(coinShape())
     private val crowds = List(CROWDS) { stage.addCrowd(mesh, CROWD_SIZE).also { it.thing.isShown = true } }
     private val flight = CoinFlight(stage, mesh)
@@ -35,7 +34,7 @@ internal class CoinsView(stage: RunnerStage) {
     fun take(coin: RunnerObject) {
         taken += coin.id
         shown.remove(coin)
-        flight.start(coin.shownAt())
+        flight.start(Point3(track.middleOf(coin.lane), coin.shownHeight(), toWorldZ(coin.at)))
     }
 
     fun show(all: List<RunnerObject>, distance: Double, now: Long, seconds: Float, camera: StageCamera) {
@@ -55,7 +54,7 @@ internal class CoinsView(stage: RunnerStage) {
                 } else {
                     val at = coin.at.toFloat()
                     crowd.place(
-                        index, toWorldX(laneX(coin.lane)), coin.shownHeight(), -at,
+                        index, track.middleOf(coin.lane), coin.shownHeight(), -at,
                         turn = turn + at * TURN_PER_METER,
                         scale = 1f - shareBetween((distance - coin.at).toFloat(), SHRINK_BEHIND, SHOWN_BEHIND),
                     )
@@ -68,4 +67,3 @@ internal class CoinsView(stage: RunnerStage) {
 
 private fun RunnerObject.shownHeight() = (height ?: 0.0).toFloat() + 0.1f
 
-private fun RunnerObject.shownAt() = Point3(toWorldX(laneX(lane)), shownHeight(), toWorldZ(at))

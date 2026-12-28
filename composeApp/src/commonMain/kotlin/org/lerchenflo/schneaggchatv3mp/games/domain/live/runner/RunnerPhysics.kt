@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
 
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 // This file, RunnerObjects.kt and RunnerBody.kt are the same in the app and on the server (only the package
@@ -15,14 +16,14 @@ const val LANE_CHANGE_MS = 170L
 const val SLOW_LANE_CHANGE_MS = 340L
 const val SLOW_MS = 2_000L
 
-const val JUMP_MS = 750L
+const val JUMP_MS = 680L
 const val JUMP_HEIGHT = 2.8
-const val HIGH_JUMP_MS = 1_050L
+const val HIGH_JUMP_MS = 950L
 const val HIGH_JUMP_HEIGHT = 5.0
 const val DUCK_MS = 650L
 
 /** Whoever ducks in the air goes down this fast, in meters per second. */
-const val DIVE_SPEED = 20.0
+const val DIVE_SPEED = 26.0
 
 /** With the propeller: up within [FLY_RISE_MS], over everything on the track, and down again at the end. */
 const val FLY_MS = 6_000L
@@ -54,6 +55,12 @@ fun laneX(lane: Int): Double = lane * LANE_WIDTH
 
 /** From 0 to 1 with a soft start and end. */
 fun smooth(share: Double): Double = share.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+
+/**
+ * How much of its height a jump has reached after this [share] of its time: up fast, a moment at the top, down fast.
+ * Goes on below 0 for whoever lands deeper than they jumped off.
+ */
+fun jumpShare(share: Double): Double = abs(2 * share - 1).let { 1 - it * it * sqrt(it) }
 
 /** Meters per second: at the start, more in every second, and at most. */
 enum class RunnerSpeed(val start: Double, val gain: Double, val top: Double) {
