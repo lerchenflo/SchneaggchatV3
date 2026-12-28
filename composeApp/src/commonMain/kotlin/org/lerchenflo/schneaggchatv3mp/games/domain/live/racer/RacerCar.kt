@@ -77,6 +77,10 @@ data class Controls(val steer: Double = 0.0, val hasGas: Boolean = false, val ha
 class DriveEvents {
     val hits = mutableListOf<Hit>()
     val closePasses = mutableListOf<ClosePass>()
+
+    /** When the car has fallen off a shortcut, see [RacerShortcuts.isFallen]. It stays there until [RacerCar.putTo]. */
+    var fellAt: Long? = null
+        internal set
 }
 
 /** The same for everybody in a race: the [road] with its [shortcuts], the [lanes] for each direction and how much a crash costs. A [RacerCar] drives by them. */
@@ -122,6 +126,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private var isAtRail = false
     private var railHitAgainAt = 0L
 
+    /** Off a shortcut, nothing moves the car any more. */
+    var hasFallen = false
+        private set
+
     fun isBoosting(millis: Long): Boolean = millis < boostUntil
     fun isSpinning(millis: Long): Boolean = millis < spinUntil
     fun isProtected(millis: Long): Boolean = millis < protectedUntil
@@ -149,26 +157,33 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * To where the server says the car is. Spin and protection go on, and the boost too unless there is another [boostUntil], in milliseconds since the start.
-     * Keywords: correct, server, place, set, reset, teleport, boost
+     * To where the server says the car is. The spin goes on, and boost and protection too unless there is another [boostUntil] or [protectedUntil], in milliseconds since the start.
+     * Keywords: correct, server, place, set, reset, teleport, boost, protect
      */
-    fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil) {
+    fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil, protectedUntil: Long = this.protectedUntil) {
         state = next
         this.boostUntil = boostUntil
+        this.protectedUntil = protectedUntil
         time = at
         touching.clear()
         passing.clear()
         isAtRail = false
+        hasFallen = false
     }
 
-    /** Drives on to [until] through the [vehicles]. A deadly HEAD_ON ends it at once. */
+    /** Drives on to [until] through the [vehicles]. A deadly HEAD_ON or a fall ends it at once. */
     fun advance(until: Long, vehicles: Collection<Vehicle>): DriveEvents {
         val events = DriveEvents()
-        while (time < until && events.hits.none { isDeadly(it.kind, it.strength, rules.impact) }) {
+        while (time < until && !hasFallen && events.hits.none { isDeadly(it.kind, it.strength, rules.impact) }) {
             val millis = minOf(STEP_MS, until - time)
             val before = state
             move(millis / 1000.0)
             time += millis
+            if (rules.shortcuts.isFallen(state)) {
+                hasFallen = true
+                events.fellAt = time
+                break
+            }
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
             for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
@@ -177,12 +192,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * One step of the car: the nose turns, the pedals and the tires change the speed, and it goes on.
+     * One step of the car: the nose turns, the pedals and the tires change the speed, and it goes on. In the air it only goes on.
      * Keywords: step, drive, physics, gas, brake, tires, seconds
      */
     private fun move(seconds: Double) {
+        if (rules.shortcuts.isInAir(state.place, state.x)) return goOn(seconds)
         turnNose(seconds)
-        val slope = rules.road.slopeAt(state.place) * cos(state.turn)
+        val slope = rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
         val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, power, slope)
         state = state.moving(forward, asideAfter(state.aside, seconds))
         if (state.isOnWrongSide(rules.lanes) && state.speed >= CLOSE_PASS_SPEED) fill(WRONG_SIDE_FILL * seconds)
@@ -194,7 +210,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: steer, wheel, turn, nose, slide, radians
      */
     private fun turnNose(seconds: Double) {
-        val steer = controls.steer.coerceIn(-1.0, 1.0) * if (isSpinning(time)) SPIN_CONTROL else 1.0
+        val steer = controls.steer.coerceIn(-1.0, 1.0) * rules.shortcuts.gripAt(state.place, state.x) * if (isSpinning(time)) SPIN_CONTROL else 1.0
         val canTurnAround = rules.impact == CrashImpact.HARD
         val turnSpeed = turnSpeedAfter(state.turnSpeed, turnRateFor(steer, state.forward, values), steer, state.offCourse, state.isSliding, canTurnAround, seconds)
         // The car moves on in the same direction, only the nose turns
@@ -215,6 +231,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: rail, wall, hit, friction, slow, edge, side
      */
     private fun meetRail(events: DriveEvents) {
+        if (rules.shortcuts.isWithoutRails(state.place, state.x)) {
+            isAtRail = false
+            return
+        }
         val room = rules.shortcuts.roomAt(state.place, state.x)
         val left = room.left + state.widthOf(values) / 2
         val right = room.right - state.widthOf(values) / 2

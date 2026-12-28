@@ -68,12 +68,25 @@ private const val SMALLEST_HAIRPIN = 17
 
 /** 165 degrees, in thousandths of a radian. Seen by the driver it is all the way around, and the legs move apart so that the one above is not right over the one below. */
 private const val HAIRPIN_TURN = 2_880
+
+/** The same in radians, from a leg until the middle of the hairpin. */
+internal const val HALF_HAIRPIN = HAIRPIN_TURN / 2_000.0
 private const val HAIRPIN_STARTS = 16
 private const val FIRST_HAIRPIN = 320
 private const val SHORTEST_LEG = 150
 private const val LEG_STEP = 10
 private const val LEG_STEPS = 11
 private const val AFTER_LAST_HAIRPIN = 120
+
+/** In percent of every second hairpin: there a way leads from the leg below it to the one above. */
+private const val PASS_WAY_CHANCE = 80
+
+/** Both legs of such a hairpin are longer by this, so that the way and its sign have room. */
+private const val LONGER_FOR_WAY = 40
+
+/** Beside a way the road climbs less, or the way between both legs would be too steep for any car. In between it changes within so many meters. */
+private const val PASS_SLOPE_AT_WAY = 0.045
+private const val SLOPE_CHANGES_WITHIN = 40.0
 
 /** The pass climbs this much in a meter, everywhere after the start. */
 private const val PASS_SLOPE = 0.13
@@ -107,6 +120,12 @@ enum class DetourSize(val hills: Int, private vararg val bends: Int) {
 /** [side]: of its first bend, the shortcut is on the other one. */
 class Detour(val from: Int, val side: Int, val size: DetourSize) {
     val to: Int get() = from + size.length
+}
+
+/** Where a way of the [kind] leaves the leg before a [hairpin] and comes back to the one after it, on the inner side of both. [RacerShortcuts] makes a [Shortcut] of it. */
+class PassWay(val hairpin: TightBend, val kind: ShortcutKind) {
+    val from: Double get() = hairpin.from - kind.beforeHairpin
+    val to: Double get() = hairpin.to + kind.beforeHairpin
 }
 
 private const val DETOUR_RADIUS = 180
@@ -146,6 +165,9 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
      */
     val hairpins: List<TightBend>
 
+    /** The shortcuts between two legs of an EXTREME road, never at two hairpins in a row. */
+    val passWays: List<PassWay>
+
     /** Those that are in each piece, the ones of a detour lie across the pieces. */
     private val bends: List<List<Bend>>
 
@@ -154,9 +176,11 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
         val found = if (curves == RoadCurves.EXTREME) passBends(lanes) else bendsAndDetours(detours)
         this.detours = detours
         hairpins = if (curves == RoadCurves.EXTREME) found.map(::tightBend) else emptyList()
+        passWays = hairpins.dropLast(1).withIndex().filter { (number, _) -> hasWay(number) }.map { (number, hairpin) -> PassWay(hairpin, PASS_KINDS[draw(number, Choice.SHORTCUT_KIND, PASS_KINDS.size)]) }
         bends = List(LONGEST_ROAD / PIECE) { piece -> found.filter { it.to > piece * PIECE && it.from < (piece + 1) * PIECE } }
     }
 
+    private val gentleParts: List<GentlePart> = passWays.map(::GentlePart)
     private val plateaus: List<Plateau> = findPlateaus()
     private val heights: List<Int> = List(LONGEST_ROAD / HILL, ::chooseHeight)
 
@@ -176,7 +200,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
 
     /** How much [heightAt] rises in a meter, below 0 downhill. */
     fun slopeAt(place: Double): Double {
-        if (curves == RoadCurves.EXTREME) return PASS_SLOPE * smooth((place - PASS_STARTS_AT) / PASS_GETS_STEEP)
+        if (curves == RoadCurves.EXTREME) return PASS_SLOPE * smooth((place - PASS_STARTS_AT) / PASS_GETS_STEEP) - gentleParts.sumOf { it.slopeAt(place) }
         val hill = floor(place / HILL).toInt()
         val share = place / HILL - hill
         return (heightOf(hill + 1) - heightOf(hill)) * 6 * share * (1 - share) / HILL
@@ -194,7 +218,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
         val radius = maxOf(SMALLEST_HAIRPIN, ceil(railX(lanes)).toInt() + BESIDE_LEGS)
         val length = HAIRPIN_STARTS + HAIRPIN_TURN * radius / 1_000
         val firstSide = if (draw(0, Choice.SIDE, 2) == 0) -1 else 1
-        fun leg(number: Int) = SHORTEST_LEG + draw(number, Choice.LENGTH, LEG_STEPS) * LEG_STEP
+        fun leg(number: Int) = SHORTEST_LEG + draw(number, Choice.LENGTH, LEG_STEPS) * LEG_STEP + if (hasWay(number) || hasWay(number - 1)) LONGER_FOR_WAY else 0
         fun hairpin(number: Int, from: Int) = Bend(from, from + length, radius, if (number % 2 == 0) firstSide else -firstSide, isTight = true, isSharp = true, HAIRPIN_STARTS)
         val last = (finish ?: LONGEST_ROAD.toDouble()) - AFTER_LAST_HAIRPIN
         return generateSequence(0 to hairpin(0, FIRST_HAIRPIN)) { (number, before) -> number + 1 to hairpin(number + 1, before.to + leg(number + 1)) }
@@ -205,8 +229,23 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
     private fun passHeightAt(place: Double): Double {
         val share = ((place - PASS_STARTS_AT) / PASS_GETS_STEEP).coerceIn(0.0, 1.0)
         val whileItGetsSteep = PASS_GETS_STEEP * share * share * share * (1 - share / 2)
-        return PASS_SLOPE * (whileItGetsSteep + (place - PASS_STARTS_AT - PASS_GETS_STEEP).coerceAtLeast(0.0))
+        return PASS_SLOPE * (whileItGetsSteep + (place - PASS_STARTS_AT - PASS_GETS_STEEP).coerceAtLeast(0.0)) - gentleParts.sumOf { it.heightAt(place) }
     }
+
+    /** Beside a way: how much less the pass climbs there than elsewhere. */
+    private class GentlePart(way: PassWay) {
+        private val from = way.from - SLOPE_CHANGES_WITHIN
+        private val stretch = SoftStretch(way.to + SLOPE_CHANGES_WITHIN - from, SLOPE_CHANGES_WITHIN)
+
+        fun slopeAt(place: Double): Double = (PASS_SLOPE - PASS_SLOPE_AT_WAY) * stretch.at(place - from)
+        fun heightAt(place: Double): Double = (PASS_SLOPE - PASS_SLOPE_AT_WAY) * stretch.sumTo(place - from)
+    }
+
+    /**
+     * Whether a way leads past the hairpin with this [number], unless it is the last one.
+     * Keywords: pass, hairpin, shortcut, way, chance
+     */
+    private fun hasWay(number: Int): Boolean = number % 2 == 1 && draw(number, Choice.HAS_SHORTCUT, 100) < PASS_WAY_CHANCE
 
     private fun bendsAndDetours(detours: MutableList<Detour>): List<Bend> {
         var turned = 0
@@ -223,10 +262,10 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
         val group = (piece - DETOUR_AT) / DETOUR_EVERY
         val first = group * DETOUR_EVERY + DETOUR_AT
         if (curves == RoadCurves.NONE || piece < DETOUR_AT || last != null && last.from >= first * PIECE) return null
-        if (draw(first, Choice.IS_DETOUR, 100) >= DETOUR_CHANCE) return null
+        if (draw(first, Choice.HAS_SHORTCUT, 100) >= DETOUR_CHANCE) return null
         val from = (piece * PIECE + BEFORE_BEND + DETOUR_GRID - 1) / DETOUR_GRID * DETOUR_GRID
         val side = if (draw(piece, Choice.SIDE, 2) == 0) -1 else 1
-        val isBig = draw(first, Choice.DETOUR_SIZE, 100) < TWO_HILLS_CHANCE
+        val isBig = draw(first, Choice.SHORTCUT_KIND, 100) < TWO_HILLS_CHANCE
         return listOfNotNull(DetourSize.TWO_HILLS.takeIf { isBig }, DetourSize.ONE_HILL).map { Detour(from, side, it) }.firstOrNull { detour ->
             val isTooFar = abs(turned) + detour.size.turns.first().run { turnOf(this.last - this.first, DETOUR_RADIUS) } > FARTHEST_TURNED
             !isTooFar && detour.to <= (finish ?: (LONGEST_ROAD - PIECE).toDouble()) - FREE_AFTER_DETOUR
@@ -296,7 +335,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
     /** Whether it may be steep [from] this hill to the next one: no steep way down leads into a tight bend. */
     private fun mayLeadDown(from: Int): Boolean = bends.none { near -> near.any { it.isTight && it.from - from * HILL in STEEP_FROM..STEEP_TO } }
 
-    private enum class Choice { BEND, LENGTH, FROM, RADIUS, SIDE, HEIGHT, IS_STEEP, STEEP, IS_DETOUR, DETOUR_SIZE }
+    private enum class Choice { BEND, LENGTH, FROM, RADIUS, SIDE, HEIGHT, IS_STEEP, STEEP, HAS_SHORTCUT, SHORTCUT_KIND }
 
     private fun draw(piece: Int, choice: Choice, below: Int): Int = chosenFrom(seed, piece.toLong() * Choice.entries.size + choice.ordinal + 1, below)
 }

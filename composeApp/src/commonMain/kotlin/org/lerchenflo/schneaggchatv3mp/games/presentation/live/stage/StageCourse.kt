@@ -36,8 +36,24 @@ private const val LAND_ABOVE = 75f
  * @param length its own one in meters, it is shorter than the track.
  * @param angle in radians, between the directions of both where it leaves, and [angleAtEnd] where it comes back.
  * @param bendAt one by the radius at so many meters along it, positive to the right.
+ * @param heightAt so many meters along it, above where it leaves the track, and [slopeAt] how much it rises in a meter.
  */
-internal class SideWay(val from: Double, val to: Double, val side: Int, val beyond: Float, val middle: Float, val length: Double, val angle: Double, val angleAtEnd: Double, val bendAt: (Double) -> Double) {
+internal class SideWay(
+    val from: Double,
+    val to: Double,
+    val side: Int,
+    val beyond: Float,
+    val middle: Float,
+    val length: Double,
+    val angle: Double,
+    val angleAtEnd: Double,
+    val heightAt: (Double) -> Double = { 0.0 },
+    val slopeAt: (Double) -> Double = { 0.0 },
+    val bendAt: (Double) -> Double,
+) {
+    /** Over so many meters whoever is on it is moved on or back at both ends. */
+    val evensOutWithin: Float = minOf(SIDE_WAY_EVENS_OUT, length.toFloat() / 2)
+
     fun alongAt(place: Double): Double = (place - from) * length / (to - from)
 }
 
@@ -75,11 +91,12 @@ internal class StageCourse(
 
     private val sideNodes = HashMap<SideWay, List<Node>>()
 
-    /** Level, and straight on after its end. */
+    /** Straight on after its end. */
     private fun nodesOf(way: SideWay): List<Node> = sideNodes.getOrPut(way) {
-        val start = endOfWay(way, way.from, turned = way.side * way.angle)
+        val start = endOfWay(way, way.from, turned = way.side * way.angle).run { Node(x, y, z, aheadX, aheadZ, way.slopeAt(0.0), 0.0, heading) }
         val nodes = (0..(way.length / NODE_EVERY).toInt() + 1).runningFold(start) { last, number ->
-            endOf(last, number, way.bendAt).let { Node(it.x, start.y, it.z, sin(it.heading), -cos(it.heading), 0.0, 0.0, it.heading) }
+            val along = ((number + 1.0) * NODE_EVERY).coerceAtMost(way.length)
+            endOf(last, number, way.bendAt).let { Node(it.x, start.y + way.heightAt(along), it.z, sin(it.heading), -cos(it.heading), way.slopeAt(along), 0.0, it.heading) }
         }
         meeting(nodes, way)
     }
@@ -99,7 +116,7 @@ internal class StageCourse(
         val missingZ = end.z - z
         return nodes.mapIndexed { number, node ->
             val share = number * NODE_EVERY / way.length
-            Node(node.x + missingX * share, node.y, node.z + missingZ * share, node.aheadX, node.aheadZ, 0.0, 0.0, node.heading)
+            Node(node.x + missingX * share, node.y, node.z + missingZ * share, node.aheadX, node.aheadZ, node.slope, 0.0, node.heading)
         }
     }
 
@@ -142,10 +159,14 @@ internal class StageCourse(
         val nodes = nodesOf(way)
         val onWay = way.alongAt(along)
         goAlong(onWay) { nodes[it.coerceIn(nodes.indices)] }
-        val evening = smooth(1f - (minOf(onWay, way.length - onWay).toFloat() / SIDE_WAY_EVENS_OUT).coerceIn(0f, 1f)) * if (onWay < way.length / 2) 1 else -1
-        val further = (aside - middle) * way.side * sin(if (onWay < way.length / 2) way.angle else way.angleAtEnd).toFloat() * evening
-        x += aheadX * further
-        z += aheadZ * further
+        val isFirstHalf = onWay < way.length / 2
+        val angle = if (isFirstHalf) way.angle else way.angleAtEnd
+        val evening = smooth(1f - (minOf(onWay, way.length - onWay).toFloat() / way.evensOutWithin).coerceIn(0f, 1f))
+        val further = (aside - middle) * way.side * sin(angle).toFloat() * evening * if (isFirstHalf) 1 else -1
+        // Across the way it is less than across the track, that goes on in another direction
+        val nearer = (aside - middle) * (cos(angle).toFloat() - 1f) * evening
+        x += aheadX * further - aheadZ * nearer
+        z += aheadZ * further + aheadX * nearer
     }
 
     /** The same as in runner_lacquer.mat, or things would not stand on the road. */

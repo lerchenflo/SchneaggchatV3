@@ -65,12 +65,16 @@ private val Snow = Color(0xFFE9EEF2)
 
 /**
  * The mountain that a road with hairpins climbs. It is made around the road, not bent along it: each leg lies beside the ones before and after it, and the
- * ground between them connects their heights. [course]: an own one, because this is worked out beside the pictures.
+ * ground between them connects their heights. The [ways] between two legs lie on it too, see [PassWayLand]. [course]: an own one, because this is worked
+ * out beside the pictures.
  */
-internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course: StageCourse) {
+internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course: StageCourse, ways: List<PassWayLand> = emptyList()) {
 
     /** A place in the middle of the road. [up] and [across] are those of the mountain, [aheadUp] and [aheadAcross] the direction of the road. */
-    private class RoadPoint(val place: Int, val up: Float, val across: Float, val height: Float, val aheadUp: Float, val aheadAcross: Float, val rise: Float)
+    private class RoadPoint(val up: Float, val across: Float, val height: Float, val aheadUp: Float, val aheadAcross: Float, val rise: Float, val half: Float)
+
+    /** A place where the ground is not as high as the ways around it, see [GroundShift]. */
+    private class ShiftedPoint(val up: Float, val across: Float, val shift: GroundShift)
 
     /** A part of the mountain, all of it as wide as needed. [trees] can be left out. */
     class Slope(val ground: MeshShape, val trees: MeshShape)
@@ -83,6 +87,7 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
     private val points: List<RoadPoint>
     private val slopeOfPoint: Map<Int, List<RoadPoint>>
     private val ends: List<RoadPoint>
+    private val shifts: List<ShiftedPoint> = ways.flatMap { it.groundShifts() }.map { ShiftedPoint(upOf(it.at), acrossOf(it.at), it) }
 
     /** The numbers of all slopes, the lowest one first. */
     val slopes: IntRange
@@ -90,14 +95,22 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
     init {
         val end = (road.finish ?: road.hairpins.last().to).toInt() + ROAD_AFTER_FINISH
         val places = (-ROAD_BEFORE_START..end step ROAD_EVERY).map { it to course.carry(Point3(0f, 0f, -it.toFloat())) }
-        points = places.zipWithNext { (place, at), (_, next) ->
+        points = places.zipWithNext { (_, at), (_, next) ->
             val way = next - at
             val length = hypot(way.x, way.z)
-            RoadPoint(place, upOf(at), acrossOf(at), at.y, (way.x * upX + way.z * upZ) / length, (way.z * upX - way.x * upZ) / length, way.y / length)
+            RoadPoint(upOf(at), acrossOf(at), at.y, (way.x * upX + way.z * upZ) / length, (way.z * upX - way.x * upZ) / length, way.y / length, halfRoad)
         }
-        slopeOfPoint = points.groupBy { numberOf(it.up) }
+        slopeOfPoint = (points + ways.flatMap(::pointsOf)).groupBy { numberOf(it.up) }
         ends = listOf(points.minBy { it.up }, points.maxBy { it.up })
         slopes = slopeOfPoint.keys.min() - MORE_SLOPES..slopeOfPoint.keys.max() + MORE_SLOPES
+    }
+
+    /**
+     * The ground of a [way] in the numbers of the mountain.
+     * Keywords: way, shortcut, points, ground, mountain
+     */
+    private fun pointsOf(way: PassWayLand): List<RoadPoint> = way.groundPoints().map { point ->
+        RoadPoint(upOf(point.at), acrossOf(point.at), point.at.y, point.ahead.x * upX + point.ahead.z * upZ, point.ahead.z * upX - point.ahead.x * upZ, point.rise, point.half)
     }
 
     /** Halfway between the directions of its legs. */
@@ -117,13 +130,14 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
         val beside = near.ifEmpty { ends }
         val first = floor((beside.minOf { it.across } - MORE_ASIDE) / CELL).toInt()
         val columns = ceil((beside.maxOf { it.across } + MORE_ASIDE) / CELL).toInt() - first + 1
+        val shiftsHere = shifts.filter { it.up in (number - 1) * SLOPE_DEPTH..(number + 2) * SLOPE_DEPTH }
         val random = Random(number)
-        return Slope(ground = meshShape { ground(near, number, first, columns) }, trees = meshShape { trees(near, number, first * CELL, columns * CELL, random) })
+        return Slope(ground = meshShape { ground(near, shiftsHere, number, first, columns) }, trees = meshShape { trees(near, shiftsHere, number, first * CELL, columns * CELL, random) })
     }
 
-    private fun MeshBuilder.ground(near: List<RoadPoint>, number: Int, first: Int, columns: Int) {
+    private fun MeshBuilder.ground(near: List<RoadPoint>, shifts: List<ShiftedPoint>, number: Int, first: Int, columns: Int) {
         // One more on every side, for how steep it is at the edges
-        val heights = List(ROWS + 3) { row -> FloatArray(columns + 2) { column -> groundAt(near, number * SLOPE_DEPTH + (row - 1) * CELL, (first + column - 1) * CELL).height } }
+        val heights = List(ROWS + 3) { row -> FloatArray(columns + 2) { column -> groundAt(near, shifts, number * SLOPE_DEPTH + (row - 1) * CELL, (first + column - 1) * CELL).height } }
         val colors = HashMap<Point3, Color>()
         val corners = List(ROWS + 1) { row ->
             List(columns) { column ->
@@ -143,11 +157,11 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
         return lerp(ground, Snow, snow)
     }
 
-    private fun MeshBuilder.trees(near: List<RoadPoint>, number: Int, from: Float, width: Float, random: Random) = repeat(TREES) {
+    private fun MeshBuilder.trees(near: List<RoadPoint>, shifts: List<ShiftedPoint>, number: Int, from: Float, width: Float, random: Random) = repeat(TREES) {
         val up = (number + random.nextFloat()) * SLOPE_DEPTH
         val across = from + random.nextFloat() * width
-        val ground = groundAt(near, up, across)
-        val steepness = hypot(groundAt(near, up + 2f, across).height - ground.height, groundAt(near, up, across + 2f).height - ground.height) / 2f
+        val ground = groundAt(near, shifts, up, across)
+        val steepness = hypot(groundAt(near, shifts, up + 2f, across).height - ground.height, groundAt(near, shifts, up, across + 2f).height - ground.height) / 2f
         val isTooHigh = random.nextFloat() < shareBetween(ground.height, TREES_GET_RARE, TREE_LINE)
         if (ground.fromRoad < TREE_ASIDE || steepness > STEEPEST_WITH_TREES || isTooHigh) return@repeat
         standing(inWorld(up, across, ground.height - 0.3f), turn = random.nextFloat() * 6f) {
@@ -157,8 +171,8 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
     }
 
     /** Next to a road it is as high as that one, in between it goes from one leg to the other. The same for a place at the edge of two slopes, or there would be a gap. */
-    private fun groundAt(near: List<RoadPoint>, up: Float, across: Float): Ground {
-        var nearest = Float.MAX_VALUE
+    private fun groundAt(near: List<RoadPoint>, shifts: List<ShiftedPoint>, up: Float, across: Float): Ground {
+        var fromRoad = Float.MAX_VALUE
         var roadHeight = 0f
         var weights = 0f
         var sum = 0f
@@ -167,8 +181,8 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
             val aheadAcross = across - point.across
             val distance = hypot(aheadUp, aheadAcross)
             val height = point.height + point.rise * (aheadUp * point.aheadUp + aheadAcross * point.aheadAcross).coerceIn(-ROAD_EVERY.toFloat(), ROAD_EVERY.toFloat())
-            if (distance < nearest) {
-                nearest = distance
+            if (distance - point.half < fromRoad) {
+                fromRoad = distance - point.half
                 roadHeight = height
             }
             val weight = (1f / (distance * distance * distance)).coerceAtMost(1f) * share
@@ -177,10 +191,26 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
         }
         near.forEach { point -> count(point, share = 1f - smooth(shareBetween(abs(up - point.up), 0f, FELT_WITHIN))) }
         ends.forEach { point -> count(point, share = END_COUNTS) }
-        val fromRoad = nearest - halfRoad
         val wild = smooth(shareBetween(fromRoad, LEVEL_ASIDE, LEVEL_ASIDE + BLENDS_WITHIN))
         val crags = shareBetween(fromRoad, 14f, 60f) * (4f * sin(up * 0.07f + across * 0.045f) + 2.5f * sin(across * 0.13f - up * 0.05f))
-        return Ground(mix(roadHeight - BELOW_ROAD, sum / weights + crags, wild), fromRoad)
+        return Ground(shifted(mix(roadHeight - BELOW_ROAD, sum / weights + crags, wild), shifts, up, across), fromRoad)
+    }
+
+    /**
+     * The [height] of the ground with a gorge below a bridge or a gap, or with a hill over a tunnel.
+     * Keywords: gorge, hill, pit, bridge, tunnel, ground, height
+     */
+    private fun shifted(height: Float, shifts: List<ShiftedPoint>, up: Float, across: Float): Float {
+        var lowest = height
+        var highest = height
+        for (point in shifts) {
+            val share = smooth(1f - shareBetween(hypot(up - point.up, across - point.across), point.shift.fullWithin, point.shift.endsAt))
+            if (share <= 0f) continue
+            val shifted = mix(height, point.shift.at.y, share)
+            lowest = minOf(lowest, shifted)
+            highest = maxOf(highest, shifted)
+        }
+        return if (height - lowest > highest - height) lowest else highest
     }
 
     private companion object {

@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /** From edge to edge where a way leaves the road and joins it again, and all through a tunnel. */
@@ -28,7 +30,37 @@ private const val WAY_BEND_STARTS = 50.0
  */
 private enum class WayEnd(val radius: Double, val bend: Double, val starts: Double) {
     IN(radius = 190.0, bend = 90.0, starts = 30.0),
-    OUT(radius = 540.0, bend = 145.0, starts = 40.0),
+    OUT(radius = 540.0, bend = 145.0, starts = 40.0);
+
+    /** One by the radius [along] it, positive away from the road. */
+    fun bendAt(along: Double): Double {
+        fun one(from: Double) = smooth(minOf(along - from, from + bend - along) / starts) / radius
+        return one(0.0) - one(bend)
+    }
+}
+
+/** A way on a pass leaves the road in a wide bend and gets tighter then, both in meters, until it is halfway between the directions of both legs. */
+private const val PASS_WAY_LEAVES = 28.0
+private const val PASS_WAY_TIGHTEST = 14.0
+private const val PASS_WAY_TIGHT_FROM = 21.0
+private const val PASS_WAY_STARTS = 8.0
+private const val PASS_WAY_CHANGES = 6.0
+private const val PASS_WAY_NARROWS = 8.0
+
+/** Of a way that is a bridge, both ends are on the ground for so long. */
+private const val BRIDGE_BEGINS = 7.0
+
+/** So long the bends at one end are, to turn that far. */
+private const val PASS_WAY_BENDS = PASS_WAY_TIGHT_FROM + PASS_WAY_CHANGES + PASS_WAY_TIGHTEST * (HALF_HAIRPIN - (PASS_WAY_TIGHT_FROM - PASS_WAY_STARTS / 2 + PASS_WAY_CHANGES / 2) / PASS_WAY_LEAVES)
+
+/**
+ * One by the radius where a way leaves a leg of the pass, [along] it.
+ * Keywords: bend, radius, pass, way, leave
+ */
+private fun passWayBend(along: Double): Double {
+    val tighter = smooth((along - PASS_WAY_TIGHT_FROM) / PASS_WAY_CHANGES)
+    val radiusShare = (1 - tighter) / PASS_WAY_LEAVES + tighter / PASS_WAY_TIGHTEST
+    return radiusShare * smooth(along / PASS_WAY_STARTS) * smooth((PASS_WAY_BENDS - along) / PASS_WAY_CHANGES)
 }
 
 
@@ -53,7 +85,89 @@ private const val BLOCKED = 45
 /** In percent of those past one hill. Past two it would be too long. */
 private const val TUNNEL_CHANCE = 60
 
-enum class ShortcutKind { WOOD, TUNNEL }
+/**
+ * What a shortcut is. WOOD and TUNNEL lead past the hills of a [Detour], the others from one leg of a mountain pass to the next one, see [PassWay].
+ * There [narrowest] is their width in meters between both ends, [grip] what the wheel still does, [beforeHairpin] how far from the hairpin they
+ * leave the road, and [hasJumps] whether some of them have a [WayJump].
+ */
+enum class ShortcutKind(internal val narrowest: Double = ENTRY_WIDTH, internal val grip: Double = 1.0, internal val beforeHairpin: Int = 0, internal val hasJumps: Boolean = false) {
+    WOOD,
+    TUNNEL,
+    GRAVEL(narrowest = 6.0, grip = 0.85, beforeHairpin = 80),
+    FOREST(narrowest = 13.0, grip = 0.95, beforeHairpin = 130, hasJumps = true),
+    BRIDGE(narrowest = 4.4, beforeHairpin = 130, hasJumps = true),
+    DARK_TUNNEL(narrowest = 5.0, beforeHairpin = 130);
+
+    /** Past both edges there is nothing. */
+    val canFall: Boolean get() = this == BRIDGE
+    val isOnPass: Boolean get() = this in PASS_KINDS
+}
+
+internal val PASS_KINDS = listOf(ShortcutKind.GRAVEL, ShortcutKind.FOREST, ShortcutKind.BRIDGE, ShortcutKind.DARK_TUNNEL)
+
+/** The ramp before a gap: how long and how high it is, and how much more than the way it rises at its end. */
+private const val RAMP_LENGTH = 4.5
+const val RAMP_HEIGHT = 0.8
+private const val RAMP_RISES = 0.3
+
+/** Of the gap itself, in meters. */
+private const val GAP = 7.0
+
+/** So far below the way a car that was too slow has fallen. */
+private const val FALLEN_BELOW = 1.5
+private const val HITS_FAR_EDGE = 0.4
+
+/** So long everybody sees a car fall, then it stands on the road again where the shortcut began. */
+const val FALL_MS = 1_200L
+
+/** The slowest that gets over a gap, in meters per second: about 33 km/h. */
+val JUMP_SPEED: Double = GAP * sqrt(GRAVITY / (2 * (RAMP_HEIGHT + RAMP_RISES * GAP)))
+
+/**
+ * A gap in a [Shortcut] with a ramp before it, [from] and [to] in meters along the way. Nobody steers, brakes or gets faster over it, so only the speed
+ * decides: whoever has [JUMP_SPEED] lands right behind it, whoever is slower falls short.
+ */
+class WayJump(middle: Double) {
+    val from: Double = middle - GAP / 2
+    val to: Double = middle + GAP / 2
+    val rampFrom: Double get() = from - RAMP_LENGTH
+
+    fun isOver(along: Double): Boolean = along > from && along < to
+
+    /**
+     * How high above the way a car is [along] it: on the ramp, or flying with this [speed]. Below 0 it falls.
+     * Keywords: jump, height, fly, ramp, gap, air
+     */
+    fun heightAt(along: Double, speed: Double): Double {
+        if (along <= rampFrom || along >= to) return 0.0
+        if (along <= from) return ((along - rampFrom) / RAMP_LENGTH).let { RAMP_HEIGHT * it * it }
+        val flown = along - from
+        val pace = speed.coerceIn(STANDS, JUMP_SPEED)
+        return RAMP_HEIGHT + RAMP_RISES * flown - GRAVITY * flown * flown / (2 * pace * pace)
+    }
+
+    /**
+     * Whether a car with this [speed] is over the gap and won't get out of it any more. Also one that rolls back into it.
+     * Keywords: jump, fall, gap, short, slow
+     */
+    fun isFallen(along: Double, speed: Double): Boolean =
+        isOver(along) && speed < JUMP_SPEED && (to - along < HITS_FAR_EDGE || heightAt(along, speed) < -FALLEN_BELOW)
+}
+
+/**
+ * How a way on a pass climbs: [rise] meters on its [length], at both ends as steep as the road there, [slopeAtEnds].
+ */
+internal class WayClimb(private val length: Double, private val rise: Double, private val slopeAtEnds: Double) {
+    private val stretch = SoftStretch(length, STEEP_WITHIN)
+    private val steeper = (rise - slopeAtEnds * length) / stretch.sum
+
+    fun slopeAt(along: Double): Double = slopeAtEnds + steeper * stretch.at(along)
+    fun heightAt(along: Double): Double = slopeAtEnds * along + steeper * stretch.sumTo(along)
+
+    private companion object {
+        const val STEEP_WITHIN = 8.0
+    }
+}
 
 /** What is in the way. Around the middle, in meters: [halfWidth] across the way and [halfLength] along it. */
 enum class ObstacleKind(val halfWidth: Double, val halfLength: Double) {
@@ -71,15 +185,12 @@ class Obstacle(val id: Int, val kind: ObstacleKind, val place: Double, val x: Do
 class RoomAcross(val left: Double, val right: Double)
 
 /**
- * Past the hill that the road goes around, [side]: 1 to the right, -1 to the left through the oncoming traffic. Nobody gets there without steering.
+ * Past the hill that the road goes around, or past the hairpin of a pass, [side]: 1 to the right, -1 to the left through the oncoming traffic. Nobody gets there without steering.
  *
  * Until [leaves] the way has not left the road yet: a car is still measured on the road, whose rail is open there. From there to [joins] somebody beyond the
  * rail is measured on the way instead, x goes on from the rail and place is shared out evenly. Then the road has the car again.
  */
-class Shortcut internal constructor(private val detour: Detour, val kind: ShortcutKind, val rail: Double, private val shape: WayShape) {
-    val side: Int = -detour.side
-    val from: Double get() = detour.from.toDouble()
-    val to: Double get() = detour.to.toDouble()
+class Shortcut internal constructor(val from: Double, val to: Double, val side: Int, val kind: ShortcutKind, val rail: Double, private val shape: WayShape, private val climb: WayClimb? = null) {
     val leaves: Double get() = from + shape.leaves
     val joins: Double get() = to - shape.joins
 
@@ -100,6 +211,19 @@ class Shortcut internal constructor(private val detour: Detour, val kind: Shortc
     var obstacles: List<Obstacle> = emptyList()
         internal set
 
+    /** Only on a pass. */
+    var jump: WayJump? = null
+        internal set
+
+    /** How steep the way is, null: as steep as the road beside it. */
+    fun slopeAt(along: Double): Double? = climb?.slopeAt(along)
+
+    /** In meters above where the way leaves the road. */
+    fun heightAt(along: Double): Double = climb?.heightAt(along) ?: 0.0
+
+    /** Where the way is a bridge, in meters along it. There is ground at both ends. */
+    val bridge: ClosedFloatingPointRange<Double>? = if (kind.canFall) BRIDGE_BEGINS..length - BRIDGE_BEGINS else null
+
     fun isOnWay(place: Double, x: Double): Boolean = place >= leaves && place < joins && x * side > rail
 
     /** One by the radius [along] the way from [leaves], positive to the right. */
@@ -111,14 +235,21 @@ class Shortcut internal constructor(private val detour: Detour, val kind: Shortc
     fun widthAt(along: Double): Double = when (kind) {
         ShortcutKind.TUNNEL -> ENTRY_WIDTH
         ShortcutKind.WOOD -> ENTRY_WIDTH + (WOOD_WIDTH - ENTRY_WIDTH) * minOf(smooth((along - WIDENS_AFTER) / WIDENS), smooth((length - along) / NARROWS))
+        else -> ENTRY_WIDTH + (kind.narrowest - ENTRY_WIDTH) * smooth(minOf(along, length - along) / PASS_WAY_NARROWS)
     }
+
+    /**
+     * The edge of the way next to the road, in meters from where it is at both ends. A way that gets narrow does so from both sides.
+     * Keywords: edge, inner, narrow, way, width
+     */
+    fun innerEdgeAt(along: Double): Double = if (kind.isOnPass) ((ENTRY_WIDTH - widthAt(along)) / 2).coerceAtLeast(0.0) else 0.0
 
     /** The outer edge of the way as long as it has not left the road, from the middle of the road. */
     fun outerEdgeAt(place: Double): Double = shape.middleAt(place - from) + ENTRY_WIDTH / 2
 
     fun roomAt(place: Double, x: Double): RoomAcross? = when {
         place <= from || place >= to -> null
-        isOnWay(place, x) -> (rail + BEHIND_RAIL).let { across(it, it + widthAt(alongAt(place))) }
+        isOnWay(place, x) -> alongAt(place).let { along -> (rail + BEHIND_RAIL + innerEdgeAt(along)).let { across(it, it + widthAt(along)) } }
         place < leaves || place > joins -> across(-rail, maxOf(rail, outerEdgeAt(place)))
         else -> null
     }
@@ -127,8 +258,9 @@ class Shortcut internal constructor(private val detour: Detour, val kind: Shortc
     private fun across(inner: Double, outer: Double) = if (side > 0) RoomAcross(inner, outer) else RoomAcross(-outer, -inner)
 }
 
-/** One end of a way as if it was on the right, seen from the end of the detour. */
-private class Parting(private val end: WayEnd) {
+/** One end of a way as if it was on the right, seen from where it leaves the road: [length] meters with these bends, one by the radius [along] it. */
+private class Parting(length: Double, private val bend: (along: Double) -> Double) {
+    constructor(end: WayEnd) : this(2 * end.bend, end::bendAt)
 
     /** Of the way, [along] it: how far it is ahead and to the right of where it began, and how far it has turned to the right. */
     private class WayPoint(val along: Double, val ahead: Double, val aside: Double, val turned: Double)
@@ -149,7 +281,7 @@ private class Parting(private val end: WayEnd) {
     val angle: Double = points.last().turned
 
     /** What is left of the two bends after that, and how far it gets ahead. */
-    val rest: Double = 2 * end.bend - points.last().along
+    val rest: Double = length - points.last().along
     val restAhead: Double = aheadOn(rest, turnedAtStart = angle, ::restBendAt)
 
     fun asideAt(ahead: Double): Double = between(ahead) { it.aside }
@@ -161,15 +293,11 @@ private class Parting(private val end: WayEnd) {
         val before = value(points[index])
         return before + (value(points[index + 1]) - before) * (step - index)
     }
-
-    private fun bend(along: Double): Double {
-        fun one(from: Double) = smooth(minOf(along - from, from + end.bend - along) / end.starts) / end.radius
-        return one(0.0) - one(end.bend)
-    }
 }
 
 private val WayIn = Parting(WayEnd.IN)
 private val WayOut = Parting(WayEnd.OUT)
+private val PassWayEnd = Parting(PASS_WAY_BENDS, ::passWayBend)
 
 /** How far one gets ahead on [length] meters with such bends. */
 private fun aheadOn(length: Double, turnedAtStart: Double = 0.0, bendAt: (Double) -> Double): Double {
@@ -185,27 +313,62 @@ private fun aheadOn(length: Double, turnedAtStart: Double = 0.0, bendAt: (Double
     return ahead
 }
 
-/** A way as if it was on the right, in the numbers of its detour. */
-internal class WayShape(rail: Double, kind: ShortcutKind, private val size: DetourSize) {
-    private val middleAtStart = rail - ENTRY_WIDTH / 2
+/** How a way leads, as if it was on the right. A [Shortcut] measures with it. */
+internal interface WayShape {
+    /** In meters along the road, from its start and from its end. */
+    val leaves: Double
+    val joins: Double
+    val angle: Double
+    val angleAtEnd: Double
+    val length: Double
 
-    /** In meters along the road, from the start of the detour and from its end. */
-    val leaves: Double get() = WayIn.leaves
-    val joins: Double get() = WayOut.leaves
-    val angle: Double get() = WayIn.angle
-    val angleAtEnd: Double get() = WayOut.angle
+    /** Where the middle of the way is, [along] the road from the start and from the middle of the road. */
+    fun middleAt(along: Double): Double
+
+    /** One by the radius [along] the way, from where it has left the road. */
+    fun bendAt(along: Double): Double
+}
+
+/**
+ * From one leg of a pass to the next one, past its [way]'s hairpin on the inner side: the same at both ends, with a straight piece in between. [road] is only
+ * asked for its bends.
+ */
+internal class PassWayShape(rail: Double, way: PassWay, road: RacerRoad) : WayShape {
+    private val middleAtStart = rail - ENTRY_WIDTH / 2
+    private val lengthOfRoad = way.to - way.from
+    override val leaves: Double get() = PassWayEnd.leaves
+    override val joins: Double get() = PassWayEnd.leaves
+    override val angle: Double get() = PassWayEnd.angle
+    override val angleAtEnd: Double get() = PassWayEnd.angle
+
+    /** Seen from halfway between the directions of both legs: the road gets this far until the middle of its hairpin, and the way without its straight piece. */
+    private val roadGets = aheadOn(lengthOfRoad / 2, -HALF_HAIRPIN) { road.bendAt(way.from + it) * way.hairpin.side }
+    private val bendsGet = aheadOn(PASS_WAY_BENDS, -HALF_HAIRPIN, ::passWayBend) + middleAtStart * sin(HALF_HAIRPIN)
+    override val length: Double = 2 * (PassWayEnd.rest + (roadGets - bendsGet).coerceAtLeast(0.0))
+
+    override fun middleAt(along: Double): Double = middleAtStart + PassWayEnd.asideAt(minOf(along, lengthOfRoad - along))
+
+    override fun bendAt(along: Double): Double = minOf(along, length - along).let { if (it < PassWayEnd.rest) PassWayEnd.restBendAt(it) else 0.0 }
+}
+
+/** Past the hills of a detour. */
+internal class DetourWayShape(rail: Double, kind: ShortcutKind, private val size: DetourSize) : WayShape {
+    private val middleAtStart = rail - ENTRY_WIDTH / 2
+    override val leaves: Double get() = WayIn.leaves
+    override val joins: Double get() = WayOut.leaves
+    override val angle: Double get() = WayIn.angle
+    override val angleAtEnd: Double get() = WayOut.angle
 
     /** Between its ends, for every hill that the road goes around. */
     private val distance: Double = (aheadOn(size.length.toDouble()) { size.bendAt(it) } - WayIn.leaves - WayIn.restAhead - WayOut.leaves - WayOut.restAhead) / size.hills
     private val isBent = kind == ShortcutKind.WOOD
     private val hill: Double = if (isBent) bentLength(distance) else distance
-    val length: Double = WayIn.rest + size.hills * hill + WayOut.rest
+    override val length: Double = WayIn.rest + size.hills * hill + WayOut.rest
 
-    /** Where the middle of the way is, [along] the road from the start of the detour and from the middle of the road. */
-    fun middleAt(along: Double): Double = middleAtStart + if (along < size.length / 2) WayIn.asideAt(along) else WayOut.asideAt(size.length - along)
+    override fun middleAt(along: Double): Double = middleAtStart + if (along < size.length / 2) WayIn.asideAt(along) else WayOut.asideAt(size.length - along)
 
-    /** [along] the way from [leaves] on: the rest of the bends with that it leaves, first away from the road and then back to it for every hill, and the other end. */
-    fun bendAt(along: Double): Double = when {
+    /** The rest of the bends with that it leaves, first away from the road and then back to it for every hill, and the other end. */
+    override fun bendAt(along: Double): Double = when {
         along < WayIn.rest -> WayIn.restBendAt(along)
         along > length - WayOut.rest -> WayOut.restBendAt(length - along)
         isBent -> wayBend((along - WayIn.rest) % hill, hill)
@@ -231,9 +394,40 @@ internal class WayShape(rail: Double, kind: ShortcutKind, private val size: Deto
 class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
     private val rail = railX(lanes)
 
-    val all: List<Shortcut> = road.detours.mapIndexed { number, detour ->
-        val kind = if (detour.size == DetourSize.ONE_HILL && draw(number, Choice.KIND, 100) < TUNNEL_CHANCE) ShortcutKind.TUNNEL else ShortcutKind.WOOD
-        Shortcut(detour, kind, rail, WayShape(rail, kind, detour.size)).also { if (kind == ShortcutKind.WOOD) it.obstacles = obstaclesOf(number, it) }
+    val all: List<Shortcut> = road.detours.mapIndexed(::pastDetour) + road.passWays.mapIndexed(::onPass)
+
+    private fun pastDetour(number: Int, detour: Detour): Shortcut {
+        val kind = if (detour.size == DetourSize.ONE_HILL && draw(number, Choice.VARIANT, 100) < TUNNEL_CHANCE) ShortcutKind.TUNNEL else ShortcutKind.WOOD
+        val shape = DetourWayShape(rail, kind, detour.size)
+        return Shortcut(detour.from.toDouble(), detour.to.toDouble(), side = -detour.side, kind, rail, shape).also { if (kind == ShortcutKind.WOOD) it.obstacles = obstaclesOf(number, it) }
+    }
+
+    private fun onPass(number: Int, way: PassWay): Shortcut {
+        val shape = PassWayShape(rail, way, road)
+        val leaves = way.from + shape.leaves
+        val climb = WayClimb(shape.length, rise = road.heightAt(way.to - shape.joins) - road.heightAt(leaves), slopeAtEnds = road.slopeAt(leaves) * cos(shape.angle))
+        return Shortcut(way.from, way.to, way.hairpin.side, way.kind, rail, shape, climb).also {
+            if (way.kind.hasJumps && draw(number, Choice.VARIANT, 100) < JUMP_CHANCE) it.jump = WayJump(it.length / 2)
+            it.obstacles = obstaclesOnPass(number, it)
+        }
+    }
+
+    /**
+     * What is in the way on a pass: trees in a forest that has no jump, and something that has fallen onto the old gravel road.
+     * Keywords: obstacles, trees, log, pass, forest, gravel
+     */
+    private fun obstaclesOnPass(number: Int, shortcut: Shortcut): List<Obstacle> {
+        val isMirrored = draw(number, Choice.BLOCKED_WAY, 2) == 0
+        fun obstacle(index: Int, kind: ObstacleKind, further: Double, share: Double): Obstacle {
+            val along = shortcut.length / 2 + further
+            val across = shortcut.innerEdgeAt(along) + shortcut.widthAt(along) * if (isMirrored) 1 - share else share
+            return Obstacle(number * MOST_ROWS * MOST_IN_ROW + index, kind, shortcut.leaves + along * shortcut.gain, shortcut.side * (rail + BEHIND_RAIL + across))
+        }
+        return when {
+            shortcut.kind == ShortcutKind.GRAVEL -> listOf(obstacle(0, ObstacleKind.LOG, further = 0.0, share = 0.24))
+            shortcut.kind != ShortcutKind.FOREST || shortcut.jump != null -> emptyList()
+            else -> FOREST_TREES.mapIndexed { index, (further, share) -> obstacle(index, ObstacleKind.TREE, further, share) }
+        }
     }
 
     /** The one beside this [place] of the road. */
@@ -253,6 +447,48 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
         val room = roomAt(state.place, state.x)
         val isAtRight = state.x > (room.left + room.right) / 2
         return if (isAtRight == (bend < 0)) railPressure(bend, state.speed, values) else 0.0
+    }
+
+    /**
+     * As [RacerRoad.slopeAt], for a car at [x]: a way on a pass is steeper than the road.
+     * Keywords: slope, steep, climb, way, hill
+     */
+    fun slopeAt(place: Double, x: Double): Double = wayOf(place, x)?.let { it.slopeAt(it.alongAt(place)) } ?: road.slopeAt(place)
+
+    /**
+     * What is left of the steering under a car at [x], 1 on the road.
+     * Keywords: grip, gravel, steer, tires, way
+     */
+    fun gripAt(place: Double, x: Double): Double = wayOf(place, x)?.kind?.grip ?: 1.0
+
+    /**
+     * Whether the car is over the gap of a [WayJump], where nothing that its driver does counts.
+     * Keywords: jump, air, fly, gap, over
+     */
+    fun isInAir(place: Double, x: Double): Boolean = wayOf(place, x)?.let { it.jump?.isOver(it.alongAt(place)) } == true
+
+    /**
+     * How high above the way a car is, in meters: on the ramp before a gap or over it. 0 everywhere else.
+     * Keywords: jump, height, ramp, air, lift
+     */
+    fun liftOf(state: CarState): Double = wayOf(state.place, state.x)?.let { it.jump?.heightAt(it.alongAt(state.place), state.speed) } ?: 0.0
+
+    /**
+     * Whether nothing holds a car beside the way: a bridge has no rails.
+     * Keywords: bridge, rail, open, edge, free
+     */
+    fun isWithoutRails(place: Double, x: Double): Boolean = wayOf(place, x)?.let { it.bridge?.contains(it.alongAt(place)) } == true
+
+    /**
+     * Whether a car has fallen off a way: its middle is past the edge of a bridge, or it was too slow for a jump.
+     * Keywords: fall, bridge, edge, jump, off
+     */
+    fun isFallen(state: CarState): Boolean {
+        val way = at(state.place)?.takeIf { it.kind.isOnPass && it.isOnWay(state.place, state.x) } ?: return false
+        val along = way.alongAt(state.place)
+        if (way.jump?.isFallen(along, state.speed) == true) return true
+        val room = way.roomAt(state.place, state.x) ?: return false
+        return way.bridge?.contains(along) == true && (state.x < room.left || state.x > room.right)
     }
 
     /** Between which edges a car at [x] is held. */
@@ -317,7 +553,8 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
         }
     }
 
-    private enum class Choice { KIND, ASIDE, FURTHER, IS_BLOCKED, BLOCKED_WAY, OBSTACLE }
+    /** VARIANT: past a hill a tunnel or a wood, on a pass with a jump or without one. */
+    private enum class Choice { VARIANT, ASIDE, FURTHER, IS_BLOCKED, BLOCKED_WAY, OBSTACLE }
 
     /** Not the numbers that the bends come from. */
     private fun draw(number: Int, choice: Choice, below: Int): Int = chosenFrom(road.seed.inv(), number.toLong() * Choice.entries.size + choice.ordinal + 1, below)
@@ -325,5 +562,11 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
     private companion object {
         const val MOST_ROWS = 32
         const val MOST_IN_ROW = 4
+
+        /** In percent of the ways that can have one. */
+        const val JUMP_CHANCE = 60
+
+        /** From the middle of the way, in meters, and as a share of its width. */
+        val FOREST_TREES = listOf(-8.0 to 0.3, 0.0 to 0.72, 8.0 to 0.3)
     }
 }

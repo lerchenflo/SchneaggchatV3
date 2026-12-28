@@ -160,6 +160,21 @@ sealed interface RacerFrame {
     @SerialName("caught")
     data class Caught(val userId: String, val at: Long) : RacerFrame
 
+    /** Off a shortcut. The driver goes on standing at [x] and [place], with the new [epoch], unless they are out. */
+    @Serializable
+    @SerialName("fell")
+    data class Fell(
+        val userId: String,
+        val at: Long,
+        val epoch: Int,
+        val x: Double,
+        val place: Double,
+        val protectedUntil: Long? = null,
+        /** After it. */
+        val health: Int? = null,
+        val isOut: Boolean = false,
+    ) : RacerFrame
+
     @Serializable
     @SerialName("car")
     data class Car(val userId: String, val model: Int, val paint: Int) : RacerFrame
@@ -284,6 +299,10 @@ sealed interface RacerInput {
     data class Hit(val epoch: Int, val at: Long, val kind: HitKind, val id: Int?) : RacerInput
 
     @Serializable
+    @SerialName("fell")
+    data class Fell(val epoch: Int, val at: Long) : RacerInput
+
+    @Serializable
     @SerialName("horn")
     data class Horn(val at: Long, val isOn: Boolean) : RacerInput
 
@@ -303,6 +322,7 @@ sealed interface RacerInput {
 fun RacerMove.toInput(): RacerInput = when (this) {
     is RacerMove.Drive -> report.toInput(number, epoch)
     is RacerMove.Hit -> RacerInput.Hit(epoch, at, kind, id)
+    is RacerMove.Fall -> RacerInput.Fell(epoch, at)
     is RacerMove.LightHorn -> RacerInput.Horn(at, isOn)
     is RacerMove.Boost -> RacerInput.Boost(at)
     is RacerMove.Blink -> RacerInput.Blinker(side)
@@ -351,6 +371,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
             .endingAt(frame.endsAt)
             .afterEvent(RacerEvent.Finished(frame.userId, frame.at, frame.place))
         is RacerFrame.Caught -> before.withStatus(frame.userId) { it.copy(outAt = frame.at, isCaught = true) }.afterEvent(RacerEvent.Caught(frame.userId, frame.at))
+        is RacerFrame.Fell -> before.afterFall(frame)
         is RacerFrame.Car -> before.withStatus(frame.userId) { it.copy(look = CarLook(frame.model, frame.paint), health = carOf(frame.model).health) }
         is RacerFrame.MatchEnd -> before.copy(overview = before.overview.copy(end = RacerEnd(frame.winnerIds, frame.standings.map { it.toStanding() })))
     }
@@ -391,6 +412,17 @@ private fun matchOf(overview: RacerOverview, drivers: List<RacerDriverDto>, vehi
 private fun RacerMatch.endingAt(endsAt: Long?) = copy(overview = overview.copy(endsAt = endsAt ?: overview.endsAt))
 
 private fun RacerMatch.afterEvent(event: RacerEvent) = copy(events = events + event)
+
+/**
+ * Somebody is off a shortcut. Who is out stays where they were.
+ * Keywords: fall, shortcut, bridge, back, report, status
+ */
+private fun RacerMatch.afterFall(fall: RacerFrame.Fell): RacerMatch {
+    val report = CarReport(fall.at, CarState(fall.x, fall.place, speed = 0.0, sideways = 0.0))
+    return withStatus(fall.userId) { it.copy(protectedUntil = fall.protectedUntil ?: 0).damaged(fall.health, fall.at.takeIf { fall.isOut }) }
+        .copy(reports = if (fall.isOut) reports else reports + (fall.userId to report))
+        .afterEvent(RacerEvent.Fell(fall.userId, fall.epoch, report, fall.isOut))
+}
 
 private fun RacerMatch.withVehicles(vehicles: List<RacerVehicleDto>) = copy(vehicles = this.vehicles + vehicles.associate { it.id to it.toVehicle() })
 

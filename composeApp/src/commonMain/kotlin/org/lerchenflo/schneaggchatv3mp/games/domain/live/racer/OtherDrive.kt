@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.FadingOffset
+import kotlin.math.abs
 
 /** What the news change is made up for within a few pictures instead of jumping. Along the road slower, nobody rolls backwards. */
 private const val CATCH_UP_SIDEWAYS_MILLIS = 90.0
@@ -14,6 +15,9 @@ private const val LONGEST_GUESS_MILLIS = 2_000L
 
 /** While the button is held the news of it come every half a second. */
 private const val HORN_GOES_OUT_AFTER_MILLIS = 900L
+
+/** In meters. Whoever is put somewhere else is not drawn on the way there. */
+private const val JUMPS_FROM = 40.0
 
 /** Follows what the server tells about somebody else. Between the reports a [RacerCar] goes on as its driver steered last, by the same rules as on their phone. */
 class OtherDrive(
@@ -48,19 +52,37 @@ class OtherDrive(
      * Keywords: report, news, follow, server, smooth, offset
      */
     fun follow(next: CarReport, now: Long) {
-        if (next === report) return
+        if (next === report || isFalling(now)) return
+        fellAt = null
         val shown = shownAt(now)
         report = next
         car.putTo(next.state, next.millis(), boostUntil = status.boostUntil - startsAt)
         car.controls = next.controls
         val told = guessAt(now)
+        if (abs(shown.place - told.place) > JUMPS_FROM) return stopSliding()
         sidewaysOffset = FadingOffset(shown.x - told.x, since = now, CATCH_UP_SIDEWAYS_MILLIS)
         alongOffset = FadingOffset(shown.place - told.place, since = now, CATCH_UP_ALONG_MILLIS)
         turnOffset = FadingOffset(wrapped(shown.turn - told.turn), since = now, CATCH_UP_SIDEWAYS_MILLIS)
     }
 
+    private fun stopSliding() {
+        sidewaysOffset = FadingOffset(0.0, since = 0, CATCH_UP_SIDEWAYS_MILLIS)
+        alongOffset = FadingOffset(0.0, since = 0, CATCH_UP_ALONG_MILLIS)
+        turnOffset = FadingOffset(0.0, since = 0, CATCH_UP_SIDEWAYS_MILLIS)
+    }
+
+    /**
+     * The car falls off a shortcut from now on. For [FALL_MS] nothing new moves it.
+     * Keywords: fall, bridge, shortcut, other, driver
+     */
+    fun fall(now: Long) {
+        fellAt = now
+    }
+
+    private fun isFalling(now: Long): Boolean = fellAt.let { it != null && now < it + FALL_MS }
+
     fun advance(now: Long) {
-        if (outAt == null) state = shownAt(now)
+        if (outAt == null && !isFalling(now)) state = shownAt(now)
     }
 
     /** In meters, only in the picture and only until the next [advance]. */

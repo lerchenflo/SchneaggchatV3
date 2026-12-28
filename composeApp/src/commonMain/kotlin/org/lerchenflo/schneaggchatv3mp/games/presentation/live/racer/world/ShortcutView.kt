@@ -33,6 +33,9 @@ private const val SHOWN_BEFORE = 620.0
 private const val SHOWN_BEFORE_PLAIN = 180.0
 private const val SHOWN_AFTER = 130.0
 private const val SIGN_BEFORE = 75.0
+
+/** Between two hairpins there is less room. */
+private const val SIGN_BEFORE_ON_PASS = 25.0
 private const val SIGN_ASIDE = 2.2
 private const val LAMPS = 5f
 private const val FALLS_SECONDS = 0.8f
@@ -42,7 +45,7 @@ private const val HAZE_IN_TUNNEL = 0.3f
 
 internal fun RacerRoad.toCourse(shortcuts: RacerShortcuts) = StageCourse(::bendAt, ::heightAt, ::slopeAt, shortcuts.all.map { it.toSideWay() })
 
-private fun Shortcut.toSideWay() = SideWay(leaves, joins, side, rail.toFloat(), middle.toFloat(), length, angle, angleAtEnd, ::wayBendAt)
+internal fun Shortcut.toSideWay() = SideWay(leaves, joins, side, rail.toFloat(), middle.toFloat(), length, angle, angleAtEnd, ::heightAt, { slopeAt(it) ?: 0.0 }, ::wayBendAt)
 
 /** The land around all shortcuts of a race, what stands in the way there, and the signs before them. */
 internal class ShortcutView(private val stage: RunnerStage, private val race: RacerRace, private val workshop: CoroutineScope, daytime: Daytime) {
@@ -60,8 +63,13 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
 
     /** Of the usual one. */
     fun hazeAt(place: Double, x: Double): Float {
-        val shortcut = shortcuts.at(place)?.takeIf { it.kind == ShortcutKind.TUNNEL && it.isOnWay(place, x) } ?: return 1f
-        return if (shortcut.alongAt(place) in shortcut.inTunnel) HAZE_IN_TUNNEL else 1f
+        val shortcut = shortcuts.at(place)?.takeIf { it.isOnWay(place, x) } ?: return 1f
+        val tunnel = when (shortcut.kind) {
+            ShortcutKind.TUNNEL -> shortcut.inTunnel
+            ShortcutKind.DARK_TUNNEL -> shortcut.inDarkTunnel
+            else -> return 1f
+        }
+        return if (shortcut.alongAt(place) in tunnel) HAZE_IN_TUNNEL else 1f
     }
 
     private inner class Scene(private val shortcut: Shortcut) {
@@ -83,7 +91,7 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
             val seen = reach.around(place, far = if (stage.isPlain) SHOWN_BEFORE_PLAIN else SHOWN_BEFORE, near = SHOWN_AFTER)
             val isNear = shortcut.from < seen.endInclusive && shortcut.to > seen.start
             land?.let { uploadNext(it, isNear) }
-            lands.forEach { it.isShown = isNear }
+            lands.forEachIndexed { index, thing -> thing.isShown = isNear && (!stage.isPlain || index < (land?.shownWhenPlain ?: 0)) }
             if (isNear && obstacles == null) prepareThings()
             obstacles?.forEach { it.show(isNear, seconds) }
             sign?.isShown = isNear
@@ -93,14 +101,19 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
             isOrdered = true
             workshop.launch(Dispatchers.Default) {
                 val way = shortcut.toSideWay()
-                val made = ShortcutLand(shortcut, way, StageCourse(race.road::bendAt, race.road::heightAt, race.road::slopeAt, listOf(way)))
-                land = Land(made.origin, made.shapes(Random(shortcut.from.toInt())))
+                val course = StageCourse(race.road::bendAt, race.road::heightAt, race.road::slopeAt, listOf(way))
+                land = landOf(way, course, Random(shortcut.from.toInt()))
             }
+        }
+
+        private fun landOf(way: SideWay, course: StageCourse, random: Random): Land {
+            if (shortcut.kind.isOnPass) return PassWayLand(shortcut, way, course).let { Land(it.origin, listOf(it.way(), it.surroundings(random)), shownWhenPlain = 1) }
+            return ShortcutLand(shortcut, way, course).let { made -> made.shapes(random).let { Land(made.origin, it, shownWhenPlain = it.size) } }
         }
 
         /** Only one in every picture, or it would stutter. */
         private fun uploadNext(land: Land, isNear: Boolean) {
-            val shape = land.shapes.getOrNull(lands.size) ?: return
+            val shape = land.shapes.getOrNull(lands.size)?.takeIf { it.cornerCount > 0 } ?: return
             lands += stage.add(stage.mesh(shape), paint, litAs = LitThings.ROAD).also {
                 it.stand(land.origin)
                 it.isShown = isNear
@@ -109,8 +122,8 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
 
         private fun prepareThings() {
             obstacles = shortcut.obstacles.groupBy { it.kind }.map { (kind, those) -> ObstacleCrowd(stage.addCrowd(obstacleMeshes.getValue(kind), those.size, paint), those) }
-            sign = stage.add(stage.mesh(shortcutSign(shortcut.kind, shortcut.side)), paint, litAs = LitThings.ROAD).also {
-                it.moveTo((shortcut.side * (shortcut.rail + SIGN_ASIDE)).toFloat(), 0f, toWorldZ(shortcut.from - SIGN_BEFORE))
+            sign = stage.add(stage.mesh(shortcutSign(shortcut.kind, shortcut.side, hasJump = shortcut.jump != null)), paint, litAs = LitThings.ROAD).also {
+                it.moveTo((shortcut.side * (shortcut.rail + SIGN_ASIDE)).toFloat(), 0f, toWorldZ(shortcut.from - if (shortcut.kind.isOnPass) SIGN_BEFORE_ON_PASS else SIGN_BEFORE))
             }
         }
 
@@ -119,7 +132,8 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
         }
     }
 
-    private class Land(val origin: Point3, val shapes: List<MeshShape>)
+    /** [shownWhenPlain]: so many of the [shapes] a slow device shows too. */
+    private class Land(val origin: Point3, val shapes: List<MeshShape>, val shownWhenPlain: Int)
 }
 
 /** All [obstacles] of one kind on one shortcut. */

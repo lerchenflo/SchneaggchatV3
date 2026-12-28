@@ -37,7 +37,7 @@ private const val FULL_EFFECT_SPEED = 240 * KMH
 /** With the speed the view gets wider, so everything beside the road rushes past. A bit closer the car stays big. */
 private const val CLOSER_AT_TOP_SPEED = 1.3f
 private const val LOWER_AT_TOP_SPEED = 0.45f
-private const val OPENING_AT_TOP_SPEED = 24f
+private const val OPENING_AT_TOP_SPEED = 29f
 private const val OPENING_IN_BOOST = 12f
 
 private const val LOOKS_AHEAD = 11f

@@ -8,6 +8,9 @@ sealed interface RacerHappening {
     /** [isCaught]: by the line that chases the last ones, see [RacerChaser]. */
     data class Out(val userId: String, val isCaught: Boolean = false) : RacerHappening
 
+    /** Off a bridge, or too slow for a jump. */
+    data class Fell(val userId: String) : RacerHappening
+
     /** [isReal]: it counts in the result, else they only touch. [startsSlide]: the rammed car loses its grip. */
     data class Ram(val fromId: String, val toId: String, val sideways: Double, val forward: Double, val isReal: Boolean, val startsSlide: Boolean) : RacerHappening
 

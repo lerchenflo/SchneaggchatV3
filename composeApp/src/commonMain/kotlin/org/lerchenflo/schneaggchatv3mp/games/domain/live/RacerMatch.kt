@@ -116,6 +116,9 @@ sealed interface RacerEvent {
     /** By the line that chases the last ones, that is the end for them. */
     data class Caught(val userId: String, val at: Long) : RacerEvent
 
+    /** Off a shortcut. With the new [epoch] of that driver they go on from [report], standing on the road. [isOut]: they don't. */
+    data class Fell(val userId: String, val epoch: Int, val report: CarReport, val isOut: Boolean) : RacerEvent
+
     /** The own car is where the server says, reports with an older [epoch] don't count. */
     data class Corrected(val epoch: Int, val report: CarReport) : RacerEvent
 

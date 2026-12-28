@@ -85,9 +85,31 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         match = next
         traffic.follow(next.vehicles, now)
         next.overview.drivers.forEach { status -> drivesById[status.userId]?.follow(status) }
-        drives.forEach { drive -> if (drive is OtherDrive) next.reports[drive.userId]?.let { drive.follow(it, now) } }
         next.events.after(seenEvents).forEach(::show)
         seenEvents = next.events.count
+        followReports()
+    }
+
+    /**
+     * Tells the others where they are. Also while nothing new comes: whoever has just fallen takes the next report a bit later.
+     * Keywords: report, follow, other, drivers, fall
+     */
+    private fun followReports() = drives.forEach { drive -> if (drive is OtherDrive) match.reports[drive.userId]?.let { drive.follow(it, now) } }
+
+    /**
+     * Shows how somebody falls off a shortcut. The own car already does, it only learns where it goes on.
+     * Keywords: fall, show, shortcut, back, out
+     */
+    private fun showFall(fall: RacerEvent.Fell) {
+        when (val drive = drivesById[fall.userId]) {
+            is OwnDrive -> if (!fall.isOut) drive.returnTo(fall.report.state, fall.epoch)
+            is OtherDrive -> {
+                drive.fall(now)
+                happenings.add(RacerHappening.Fell(fall.userId))
+            }
+            null -> Unit
+        }
+        if (fall.isOut) destroy(fall.userId, fall.report.at - startsAt)
     }
 
     private fun show(event: RacerEvent) {
@@ -98,6 +120,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             is RacerEvent.Boost -> if (event.userId != ownUserId) happenings.add(RacerHappening.Boost(event.userId))
             is RacerEvent.Finished -> showFinish(event)
             is RacerEvent.Caught -> destroy(event.userId, event.at - startsAt, isCaught = true)
+            is RacerEvent.Fell -> showFall(event)
             is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now)
             RacerEvent.Renewed -> renew()
         }
@@ -114,6 +137,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             // This phone has shown its own hits already
             is OwnDrive -> Unit
             is OtherDrive -> {
+                drive.countCrash(event.kind)
                 happenings.add(RacerHappening.Hit(event.userId, event.kind, event.id, event.strength))
                 if (event.kind == HitKind.REAR || event.kind == HitKind.TREE) drive.spin(event.at - startsAt, event.strength)
             }
@@ -177,11 +201,13 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun drive() {
+        followReports()
         drives.forEach { drive ->
             when (drive) {
                 is OwnDrive -> driveOwn(drive)
                 is OtherDrive -> drive.advance(now)
             }
+            drive.keepTopSpeed()
         }
         drivable?.let { own ->
             val shove = contacts.follow(own, drives.filterIsInstance<OtherDrive>().filter { it.isDriving }, traffic.vehicles, now)

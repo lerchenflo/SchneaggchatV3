@@ -17,16 +17,23 @@ private const val WIDTH = 3.4f
 private const val HEIGHT = 2.2f
 private const val STANDS_AT = 1.7f
 
-/** What waits there, and an arrow to its [side]. To be read from +z. */
-internal fun shortcutSign(kind: ShortcutKind, side: Int): MeshShape = meshShape {
+/**
+ * What waits there, and an arrow to its [side]. With a jump there is a ramp above it. To be read from +z.
+ * Keywords: sign, shortcut, arrow, kind, jump, warning
+ */
+internal fun shortcutSign(kind: ShortcutKind, side: Int, hasJump: Boolean): MeshShape = meshShape {
     for (x in listOf(-1.2f, 1.2f)) tube(Point3(x, 0f, 0f), Point3(x, STANDS_AT + HEIGHT, 0f), 0.07f, 0.07f, Pole, sides = 8)
     box(Point3(0f, STANDS_AT, 0.08f), WIDTH, HEIGHT, 0.06f, Sign)
     box(Point3(0f, STANDS_AT + 0.08f, 0.11f), WIDTH - 0.16f, HEIGHT - 0.16f, 0.06f, Board)
     val middle = Point3(0f, STANDS_AT + HEIGHT / 2, 0.15f)
+    val picture = middle + Point3(-side * 0.8f, 0f, 0f)
     when (kind) {
-        ShortcutKind.WOOD -> firs(middle + Point3(-side * 0.8f, 0f, 0f))
-        ShortcutKind.TUNNEL -> tunnelMouth(middle + Point3(-side * 0.8f, 0f, 0f))
+        ShortcutKind.WOOD, ShortcutKind.FOREST -> firs(picture)
+        ShortcutKind.TUNNEL, ShortcutKind.DARK_TUNNEL -> tunnelMouth(picture)
+        ShortcutKind.GRAVEL -> stones(picture)
+        ShortcutKind.BRIDGE -> archedBridge(picture)
     }
+    if (hasJump) jumpWarning(Point3(0f, STANDS_AT + HEIGHT + 0.1f, 0.1f))
     arrow(middle + Point3(side * 0.75f, 0f, 0f), side)
 }
 
@@ -39,6 +46,30 @@ private fun MeshBuilder.firs(at: Point3) {
             wedge(low, half = (0.45f - tier * 0.1f) * size, height = 0.52f * size, Sign)
         }
     }
+}
+
+/** A way with loose stones on it. */
+private fun MeshBuilder.stones(at: Point3) {
+    for (x in listOf(-0.6f, 0.6f)) stroke(at + Point3(x, -0.75f, 0f), at + Point3(x * 0.4f, 0.7f, 0f), thickness = 0.1f, Sign)
+    for ((x, y, size) in listOf(Triple(-0.2f, -0.5f, 0.2f), Triple(0.2f, -0.2f, 0.17f), Triple(-0.12f, 0.15f, 0.14f), Triple(0.1f, 0.45f, 0.11f))) {
+        box(at + Point3(x, y, 0f), size, size * 0.7f, 0.02f, Sign, topShare = 0.6f)
+    }
+}
+
+/** Seen from the side, with nothing to hold on to. */
+private fun MeshBuilder.archedBridge(at: Point3) {
+    box(at + Point3(0f, 0.15f, 0f), 1.4f, 0.14f, 0.02f, Sign)
+    for (x in listOf(-0.5f, 0f, 0.5f)) box(at + Point3(x, -0.7f, 0f), 0.12f, 0.86f, 0.02f, Sign)
+}
+
+/** A board of its own: a ramp and a gap behind it. */
+private fun MeshBuilder.jumpWarning(foot: Point3) {
+    box(foot, 2.2f, 0.95f, 0.06f, Arrow)
+    val ground = foot + Point3(0f, 0.18f, 0.05f)
+    quad(ground + Point3(-0.95f, 0f, 0f), ground + Point3(-0.15f, 0f, 0f), ground + Point3(-0.15f, 0.42f, 0f), ground + Point3(-0.95f, 0f, 0f), Hole)
+    box(ground + Point3(0.68f, 0f, 0f), 0.55f, 0.14f, 0.01f, Hole)
+    stroke(ground + Point3(-0.1f, 0.48f, 0f), ground + Point3(0.2f, 0.6f, 0f), thickness = 0.07f, Hole)
+    stroke(ground + Point3(0.2f, 0.6f, 0f), ground + Point3(0.5f, 0.35f, 0f), thickness = 0.07f, Hole)
 }
 
 private fun MeshBuilder.tunnelMouth(at: Point3) {

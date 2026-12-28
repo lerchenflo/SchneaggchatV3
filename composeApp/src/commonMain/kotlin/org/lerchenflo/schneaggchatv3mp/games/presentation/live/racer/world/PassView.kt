@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRoad
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerShortcuts
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -19,7 +20,7 @@ private const val SHOWN_ABOVE = 5
 private const val ORDERED_ABOVE = 8
 
 /** The [PassMountain] around the followed car. It is worked out beside the pictures. */
-internal class PassView(private val stage: RunnerStage, road: RacerRoad, lanes: Int, workshop: CoroutineScope) {
+internal class PassView(private val stage: RunnerStage, road: RacerRoad, shortcuts: RacerShortcuts, lanes: Int, workshop: CoroutineScope) {
     private class Finished(val number: Int, val mountain: PassMountain, val slope: PassMountain.Slope)
 
     private class Shown(val ground: StageThing) {
@@ -37,7 +38,8 @@ internal class PassView(private val stage: RunnerStage, road: RacerRoad, lanes: 
 
     init {
         workshop.launch(Dispatchers.Default) {
-            val made = PassMountain(road, pavedHalf(lanes), StageCourse(road::bendAt, road::heightAt, road::slopeAt))
+            val course = StageCourse(road::bendAt, road::heightAt, road::slopeAt)
+            val made = PassMountain(road, pavedHalf(lanes), course, ways = shortcuts.all.map { PassWayLand(it, it.toSideWay(), course) })
             val done = HashSet<Int>()
             for (place in places) {
                 val here = made.slopeAt(place)

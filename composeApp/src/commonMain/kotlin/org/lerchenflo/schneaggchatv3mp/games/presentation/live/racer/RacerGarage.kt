@@ -142,7 +142,7 @@ private fun GarageContent(state: RacerLiveState, onAction: (RacerLiveAction) -> 
 }
 
 /** Turns the car with the finger, only sideways: up and down scrolls the lobby. */
-private fun Modifier.turnByHand(hand: HandTurn): Modifier = pointerInput(hand) {
+internal fun Modifier.turnByHand(hand: HandTurn): Modifier = pointerInput(hand) {
     detectHorizontalDragGestures { change, amount ->
         change.consume()
         hand.turnBy(-amount / size.width * TURN_OVER_WIDTH)

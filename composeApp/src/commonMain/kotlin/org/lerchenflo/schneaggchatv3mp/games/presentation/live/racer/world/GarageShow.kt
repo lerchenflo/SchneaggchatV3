@@ -1,13 +1,16 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import kotlin.math.PI
@@ -57,13 +60,26 @@ internal class HandTurn {
     }
 }
 
-/** The [chosen] car on the road, seen from the front to the rear. The next one drives up from behind and the first one leaves ahead, back to the one before everything goes in reverse. */
-internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val hand: HandTurn, private val chosen: () -> CarLook) : StageShow {
+private const val STAND_HEIGHT = 0.4f
+private const val STAND_RADIUS = 3.5f
+private val StandTop = Color(0xFF3A3F47)
+private val StandEdge = Color(0xFFE0B13A)
+
+/** Round and low, for the car at the end of a race. */
+private fun standShape(): MeshShape = meshShape {
+    tube(Point3(0f, 0f, 0f), Point3(0f, STAND_HEIGHT - 0.06f, 0f), STAND_RADIUS + 0.12f, STAND_RADIUS + 0.12f, StandEdge, sides = 48)
+    tube(Point3(0f, 0f, 0f), Point3(0f, STAND_HEIGHT, 0f), STAND_RADIUS, STAND_RADIUS, StandTop, sides = 48)
+}
+
+/** The [chosen] car on the road, or on a stand if it [isOnStand], seen from the front to the rear. The next one drives up from behind and the first one leaves ahead, back to the one before everything goes in reverse. */
+internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private val hand: HandTurn, private val isOnStand: Boolean = false, private val chosen: () -> CarLook) : StageShow {
+    private val lift = if (isOnStand) STAND_HEIGHT else 0f
+
     private class Parked(val model: Int, val figure: VehicleFigure) {
         var z = BEHIND
 
-        fun moveTo(nextZ: Float) {
-            figure.moveTo(STANDS_AT_X, nextZ, driven = z - nextZ)
+        fun moveTo(nextZ: Float, y: Float) {
+            figure.moveTo(STANDS_AT_X, nextZ, y = y, driven = z - nextZ)
             z = nextZ
         }
     }
@@ -86,6 +102,10 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         stage.light(mood)
         stage.bend(0f, 0f, heading = 0f)
         RoadView(stage, seed = 0, finish = null, Daytime.DAY).show(place = 0.0, ViewReach.BOTH)
+        if (isOnStand) stage.add(stage.mesh(standShape()), stage.createLacquer(LightColor(1f, 1f, 1f))).apply {
+            moveTo(STANDS_AT_X, 0f, 0f)
+            isShown = true
+        }
     }
 
     override fun play(nanos: Long, camera: StageCamera) {
@@ -130,12 +150,12 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         val share = sinceChange / CHANGE_SECONDS
         val left = 1f - share
         coming?.run {
-            moveTo((if (isReversing) AHEAD else BEHIND) * left * left)
+            moveTo((if (isReversing) AHEAD else BEHIND) * left * left, y = lift)
             figure.detail = Detail.FULL
             figure.isShown = true
         }
         leaving?.run {
-            moveTo((if (isReversing) BEHIND else AHEAD) * share * share)
+            moveTo((if (isReversing) BEHIND else AHEAD) * share * share, y = lift)
             figure.isShown = share < 1f
         }
     }
@@ -151,8 +171,8 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         val distance = DISTANCE * size.value * maxOf(1f, WIDE_ASPECT / camera.aspect)
         camera.haze(mood)
         camera.lookFrom(
-            eye = Point3(STANDS_AT_X + sin(angle) * distance, EYE_HEIGHT, cos(angle) * distance),
-            target = Point3(STANDS_AT_X, middle.value, 0f),
+            eye = Point3(STANDS_AT_X + sin(angle) * distance, EYE_HEIGHT + lift, cos(angle) * distance),
+            target = Point3(STANDS_AT_X, middle.value + lift, 0f),
             opening = OPENING,
         )
     }

@@ -15,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.WindView
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.shareBetween
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.asideOf
 import kotlin.math.PI
 import kotlin.math.abs
@@ -47,6 +48,11 @@ private const val ON_CAR_AHEAD = 0.06f
 /** In radians: the wind blows along the road, across it nothing of it would be seen. */
 private const val WIND_WITHIN = 0.6f
 
+/** In meters per second: from here on streaks of wind rush past, with a boost all of them and without one only this share. */
+private const val STREAKS_FROM = 150f / 3.6f
+private const val STREAKS_FULL = 240f / 3.6f
+private const val STREAKS_WITHOUT_BOOST = 0.45f
+
 /** In meters per second. */
 private const val SPARKS_FROM = 3.0
 
@@ -60,7 +66,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val course = race.road.takeIf { it.curves != RoadCurves.NONE }?.toCourse(race.rules.shortcuts).also { stage.course = it }
     private val garage = Garage(stage, workshop)
     private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty())
-    private val mountain = if (race.road.hairpins.isEmpty()) null else PassView(stage, race.road, race.rules.lanes, workshop)
+    private val mountain = if (race.road.hairpins.isEmpty()) null else PassView(stage, race.road, race.rules.shortcuts, race.rules.lanes, workshop)
     private val shortcuts = ShortcutView(stage, race, workshop, daytime)
     private val bendSigns = BendSigns(stage, race.road, race.rules.shortcuts, race.rules.lanes)
     private val chaser = race.chaser?.let { ChaserLine(stage, it, race.rules.lanes) }
@@ -121,7 +127,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + abs(drive.shown.x - followed.shown.x).toFloat(), stage.quality)
-            figure.show(drive, race.now, seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
+            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
         if (!isAlone) showLastingEffects(pictureSeconds, place)
@@ -152,9 +158,18 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val watched = Point3(figure.x, 0f, figure.z)
         traffic.showTo(camera.eye, watched)
         race.drives.forEach { figureOf(it).showTo(camera.eye, watched) }
-        val looksAlongRoad = abs(this.camera.angle) < WIND_WITHIN
-        streaks.show(if (followed.isBoosting(race.now) && looksAlongRoad && !stage.isPlain) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        streaks.show(windOf(followed), seconds, from = Point3(figure.x, 0f, camera.eye.z))
         showSigns(followed, camera.eye)
+    }
+
+    /**
+     * From 0 to 1, how much of the wind is seen around the [followed] car.
+     * Keywords: wind, streaks, speed, boost, fast
+     */
+    private fun windOf(followed: Drive): Float = when {
+        stage.isPlain || !followed.isDriving || abs(camera.angle) >= WIND_WITHIN -> 0f
+        followed.isBoosting(race.now) -> 1f
+        else -> STREAKS_WITHOUT_BOOST * shareBetween(followed.state.pace.toFloat(), STREAKS_FROM, STREAKS_FULL)
     }
 
     /**
@@ -196,8 +211,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             is RacerHappening.Hit -> showHit(happening)
             is RacerHappening.Out -> {
                 if (happening.userId == input.followedId() && !happening.isCaught) camera.hit(strength = 1.6f)
-                if (happening.userId == race.own?.userId && !happening.isCaught) film.start()
+                if (happening.userId == race.own?.userId && !happening.isCaught && race.own?.fellAt == null) film.start()
             }
+            is RacerHappening.Fell -> if (happening.userId == input.followedId()) camera.hit(strength = 0.8f)
             is RacerHappening.Ram -> showRam(happening)
             is RacerHappening.CloseCall -> camera.hit(strength = 0.12f)
             is RacerHappening.LightHorn -> race.find(happening.userId)?.let { traffic.answer(race, it.state.place) }

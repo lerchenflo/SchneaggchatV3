@@ -10,8 +10,8 @@ material {
         { type : float3, name : paint },
         { type : float4, name : lights },
         { type : int, name : dents },
-        { type : float4[8], name : dentPlaces },
-        { type : float4[8], name : dentPushes },
+        { type : float4[10], name : dentPlaces },
+        { type : float4[10], name : dentPushes },
         { type : float3, name : zenith },
         { type : float3, name : horizon },
         { type : float3, name : land },
@@ -243,11 +243,13 @@ fragment {
             coat = 0.25;
             coatRoughness = 0.45;
             if (hurt > 0.0) {
-                // Down to the metal in scratches along the car, and dirty
-                float scratches = grain(vec2(spot.x + spot.z, spot.y * 3.3) * 9.0) * 0.6 + grain(vec2(spot.z - spot.x, spot.y * 2.1) * 28.0) * 0.4;
-                float bare = clamp((scratches - 0.78 + hurt * 0.36) / 0.07, 0.0, 1.0) * min(hurt * 3.0, 1.0);
+                // Thin long scratches along the car, some of them down to the bright metal, and dirty
+                float along = spot.z + spot.x;
+                float scratches = grain(vec2(along * 1.3, spot.y * 46.0 + along * 1.7)) * 0.6 + grain(vec2(along * 3.1, spot.y * 95.0 - along * 2.3)) * 0.4;
+                float bare = clamp((scratches - 0.74 + hurt * 0.2) / 0.06, 0.0, 1.0) * min(hurt * 3.0, 1.0);
+                vec3 metal = mix(vec3(0.09), vec3(0.42), clamp((scratches - 0.68) * 6.0, 0.0, 1.0));
                 float clean = 1.0 - 0.35 * hurt * grain(spot.zy * 5.0 + spot.x);
-                base = mix(base, vec3(0.13), bare) * clean;
+                base = mix(base, metal, bare * 0.85) * clean;
                 shine *= clean * (1.0 - 0.5 * bare);
                 coat *= 1.0 - bare;
             }

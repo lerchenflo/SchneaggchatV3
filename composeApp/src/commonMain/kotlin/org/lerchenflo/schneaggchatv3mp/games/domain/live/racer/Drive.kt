@@ -33,6 +33,9 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
         internal set
     var finishedAt: Long? = status.finishedAt?.minus(startsAt)
         internal set
+    /** Since when the car falls off a shortcut, null: it doesn't. */
+    var fellAt: Long? = null
+        protected set
     val isDriving: Boolean get() = outAt == null && finishedAt == null
 
     /** Until when the car goes round after it hit somebody from behind. */
@@ -53,6 +56,39 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     internal fun showAfter(millis: Double, shortcuts: RacerShortcuts) {
         val seconds = if (outAt == null) millis / 1000 else 0.0
         shown = state.straightOn(seconds, shortcuts).run { copy(turn = wrapped(turn + turnSpeed * seconds)) }
+    }
+
+    /** The fastest so far in this race, in meters per second. Only as long as this phone was there. */
+    var topSpeed = 0.0
+        private set
+
+    /** How often the car has crashed into something, touching the side of it or a rail doesn't count. */
+    var crashes = 0
+        private set
+
+    /**
+     * Remembers the speed of this moment if it is the highest so far.
+     * Keywords: top speed, fastest, result, statistics, keep
+     */
+    internal fun keepTopSpeed() {
+        if (isDriving) topSpeed = maxOf(topSpeed, state.pace)
+    }
+
+    /**
+     * One more for the result, if a hit of this [kind] is a crash.
+     * Keywords: count, crash, hit, result, statistics
+     */
+    internal fun countCrash(kind: HitKind) {
+        if (kind != HitKind.SCRAPE && kind != HitKind.RAIL) crashes++
+    }
+
+    /**
+     * How high above the road or the way the car is drawn, in meters: in a jump, below 0 while it falls.
+     * Keywords: lift, height, jump, fall, air, picture
+     */
+    fun liftAt(now: Long, shortcuts: RacerShortcuts): Double {
+        val falling = fellAt?.let { (now - it).coerceIn(0, FALL_MS) / 1000.0 } ?: 0.0
+        return shortcuts.liftOf(shown) - GRAVITY * falling * falling / 2
     }
 
     /** What is left of the car, from 0 to 1. */

@@ -89,15 +89,30 @@ internal fun roadPiece(countryside: Countryside, lanes: Int, random: Random): Me
     }
 }
 
-/** A piece of a mountain pass, cut finely enough for its hairpins. The mountain around it is a [PassMountain]. */
-internal fun passPiece(lanes: Int): MeshShape = meshShape {
+/** Where a rail is open for a way, in meters from the begin of a piece of the road, on the [side] (1 or -1). */
+internal class RailGap(val side: Int, val along: ClosedFloatingPointRange<Float>)
+
+/**
+ * A piece of a mountain pass, cut finely enough for its hairpins, with [gaps] in its rails. The mountain around it is a [PassMountain].
+ * Keywords: pass, mountain, piece, road, rail, gap, hairpin
+ */
+internal fun passPiece(lanes: Int, gaps: List<RailGap> = emptyList()): MeshShape = meshShape {
     asphalt(lanes, PASS_STEP)
     lines(lanes, PASS_STEP)
     for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
-        guardRail(side, steps = PASS_STEPS)
+        railsBetween(gaps.filter { it.side == side.toInt() }).forEach { guardRail(side, it, steps = PASS_STEPS) }
         gravel(side, PASS_STEP)
         verge(side)
     }
+}
+
+/**
+ * What is left of a rail on a whole piece of the road.
+ * Keywords: rail, gap, between, ranges, open
+ */
+private fun railsBetween(gaps: List<RailGap>): List<ClosedFloatingPointRange<Float>> {
+    val ends = listOf(0f) + gaps.sortedBy { it.along.start }.flatMap { listOf(it.along.start, it.along.endInclusive) } + PIECE_LENGTH
+    return ends.chunked(2).map { (from, to) -> from..to }.filter { it.endInclusive > it.start }
 }
 
 /** From the gravel down into the ground, a wall holds the road where the mountain falls away. */

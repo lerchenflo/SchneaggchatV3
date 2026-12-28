@@ -75,7 +75,7 @@ private fun MeshBuilder.inside(land: ShortcutLand, spots: List<Spot>, finish: Fi
     facing(spots.map(land::pointAt), spots.map(color), towards = land.onWay(spots.first().along, WIDTH / 2, 2.6f), finish)
 
 /** Four corners around, seen from [towards]. */
-private fun MeshBuilder.facing(points: List<Point3>, colors: List<Color>, towards: Point3, finish: Finish) {
+internal fun MeshBuilder.facing(points: List<Point3>, colors: List<Color>, towards: Point3, finish: Finish) {
     val normal = (points[1] - points[0]).cross(points[2] - points[0]).normalized()
     val isFront = normal.dot(towards - points[0]) >= 0f
     val corners = points.mapIndexed { index, point -> corner(point, if (isFront) normal else normal * -1f, colors[index], finish.mark) }

@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamag
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -36,6 +37,10 @@ private const val CHANGES_LANE_WITHIN = 1.0
 
 /** Of the light on the road. */
 private const val BEAM_ON_VEHICLES = 0.025f
+
+/** Over a gap and while it falls the nose follows the way of the car: never steeper than this in radians, and so fast in a second. */
+private const val TILTS_AT_MOST = 0.6f
+private const val TILTS_PER_SECOND = 9f
 
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
@@ -100,10 +105,11 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         skid.start(crash)
     }
 
-    /** [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. */
-    fun show(drive: Drive, now: Long, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null) {
+    /** [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. [lift]: see [Drive.liftAt]. */
+    fun show(drive: Drive, now: Long, lift: Float, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null) {
         val state = drive.shown
-        drive.outAt?.let { outAt ->
+        tiltWith(lift, state.pace.toFloat(), seconds)
+        drive.outAt?.takeIf { drive.fellAt == null }?.let { outAt ->
             val ending = ending ?: endingFrom(state, drive.isCaught, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
             return showEnding(ending, wreck, now, pictureSeconds)
         }
@@ -115,8 +121,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         z = toWorldZ(state.place) + cos(points) * skid.back
         turn = points + skid.angle
         // On its nose the front wheels would be in the road
-        y = abs(motion.pitch) * FRONT_WHEELS_AHEAD
-        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch, roll = motion.roll, driven = (state.forward * seconds).toFloat())
+        y = lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = motion.roll, driven = (state.forward * seconds).toFloat())
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
@@ -125,6 +131,20 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
         beams?.moveTo(x, z, turn)
         beams?.switch(isOn = true, isFlashing)
+    }
+
+    private var lastLift = 0f
+    private var tilt = 0f
+
+    /**
+     * Nose up on a ramp, nose down while the car comes down. [pace] in meters per second.
+     * Keywords: tilt, pitch, jump, fall, ramp, nose
+     */
+    private fun tiltWith(lift: Float, pace: Float, seconds: Float) {
+        if (seconds <= 0f) return
+        val goal = atan2((lift - lastLift) / seconds, abs(pace).coerceAtLeast(1f)).coerceIn(-TILTS_AT_MOST, TILTS_AT_MOST)
+        lastLift = lift
+        tilt += (goal - tilt) * (TILTS_PER_SECOND * seconds).coerceAtMost(1f)
     }
 
     /** The hazard lights go over everything, and what the driver chose over what goes on by itself. */

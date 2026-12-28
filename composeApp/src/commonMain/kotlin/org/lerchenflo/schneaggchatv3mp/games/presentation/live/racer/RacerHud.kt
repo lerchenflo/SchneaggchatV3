@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cameraswitch
+import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
@@ -61,6 +63,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_chaser
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_ends_in
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_wrong_way
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_keys
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_more_controls
@@ -72,6 +75,9 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 
 private val DIAL_SIZE = 132.dp
+
+/** On the screen of a computer it is farther away from the eyes. */
+private val LARGE_DIAL_SIZE = 190.dp
 private val BUTTON_SIZE = 68.dp
 private val PAD_HEIGHT = 120.dp
 
@@ -138,16 +144,32 @@ internal fun BoxScope.DrivingControls(
     }
 }
 
-/** Everything that has a key too, but the pedals and the wheel. It also shows how full the boost is. */
+/** Everything that has a key too, but the pedals and the wheel. It also shows how full the boost is. The [KeyGuide] is there as long as [isGuideOpen]. */
 @Composable
 internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: () -> Unit, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
+    var isGuideOpen by rememberSaveable { mutableStateOf(true) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        SignalButtons(steering, onPictureClick, numbers, isWide, onAction)
+        AnimatedVisibility(visible = isGuideOpen) { KeyGuide() }
+        Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SignalButtons(steering, onPictureClick, numbers, isWide, onAction) }
+            KeyGuideButton(onPress = { isGuideOpen = !isGuideOpen })
+        }
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
-        Dial(numbers, needle)
+        Dial(numbers, needle, size = LARGE_DIAL_SIZE)
     }
+}
+
+/** Shows and hides the [KeyGuide]. */
+@Composable
+private fun KeyGuideButton(onPress: () -> Unit) = RoundButton(
+    label = stringResource(Res.string.live_racer_keys),
+    color = MaterialTheme.colorScheme.surface,
+    size = BLINKER_SIZE,
+    onPress = onPress,
+) {
+    Icon(imageVector = Icons.Default.Keyboard, contentDescription = null, modifier = Modifier.size(26.dp))
 }
 
 /** The light horn, and beside it a button that folds out everything one rarely needs: blinkers, look back, the way of steering and the quality of the picture. */
@@ -213,8 +235,8 @@ private fun MoreButton(isOpen: Boolean, blinker: BlinkerSide, isLit: Boolean, on
 internal fun BoxScope.DialOnly(numbers: RacerNumbers, needle: State<Float>) = Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Dial(numbers, needle) }
 
 @Composable
-private fun Dial(numbers: RacerNumbers, needle: State<Float>) =
-    SpeedDial(kmh = numbers.kmh, topKmh = numbers.topKmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = DIAL_SIZE)
+private fun Dial(numbers: RacerNumbers, needle: State<Float>, size: Dp = DIAL_SIZE) =
+    SpeedDial(kmh = numbers.kmh, topKmh = numbers.topKmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = size)
 
 @Composable
 private fun SteeringSwitch(steering: RacerSteering) {

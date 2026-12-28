@@ -195,6 +195,7 @@ private fun RunningRace(
             frameRate = frameRate,
             modifier = Modifier.overWholeWindow(),
         )
+        BoostGlow(race = race, followedId = followedId, modifier = Modifier.overWholeWindow())
         HornGlowPicture(glow = rearView.glow, users = state.users, modifier = Modifier.overWholeWindow())
         AnimatedVisibility(visible = !isShown, enter = EnterTransition.None, exit = fadeOut(), modifier = Modifier.overWholeWindow()) { RaceCover(LiveGameId.RACER_LIVE, howTo) }
         AnimatedVisibility(visible = isShown, enter = fadeIn(), exit = ExitTransition.None) {
@@ -327,6 +328,10 @@ private fun rememberOwnEndSeen(state: RacerLiveState): MutableState<Boolean> {
 
 @Composable
 private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLiveAction) -> Unit) {
+    var canShowCar by remember(state.race) { mutableStateOf(true) }
+    val ownCar = state.race?.let { race -> race.own?.let(race::lookOf) }
+    val ownPlace = end.standings.find { it.userId == state.ownUserId }?.place
+    val ownResult = state.ownRaceResult(end.standings)
     LiveMatchEnd(
         gameId = LiveGameId.RACER_LIVE,
         lines = end.standings.map { standing ->
@@ -347,6 +352,8 @@ private fun RaceEndView(state: RacerLiveState, end: RacerEnd, onAction: (RacerLi
         users = state.users,
         onPlayAgainClick = { onAction(RacerLiveAction.OnPlayAgainClick) },
         onBackToLobbyClick = { onAction(RacerLiveAction.OnBackToLobbyClick) },
+        picture = if (ownCar != null && ownPlace != null && canShowCar) { { OwnCarOnStand(ownCar, ownPlace, onFailed = { canShowCar = false }) } } else null,
+        extra = ownResult?.let { { OwnRaceCard(it, modifier = Modifier.padding(top = 8.dp)) } },
     )
 }
 

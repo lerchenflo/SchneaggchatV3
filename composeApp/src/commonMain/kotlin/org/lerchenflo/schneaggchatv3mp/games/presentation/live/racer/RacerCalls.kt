@@ -18,6 +18,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_caught
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_crash
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_fell
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_finished
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed_you
@@ -44,6 +45,7 @@ internal fun rememberRacerCall(race: RacerRace, ownUserId: String): RaceCall? {
 private fun wordFor(happening: RacerHappening, ownUserId: String): StringResource? = when (happening) {
     is RacerHappening.CloseCall -> Res.string.live_runner_close
     is RacerHappening.Out -> (if (happening.isCaught) Res.string.live_racer_caught else Res.string.live_racer_crash).takeIf { happening.userId == ownUserId }
+    is RacerHappening.Fell -> Res.string.live_racer_fell.takeIf { happening.userId == ownUserId }
     is RacerHappening.Finished -> Res.string.live_racer_finished.takeIf { happening.userId == ownUserId }
     is RacerHappening.Ram -> if (!happening.isReal) null else when (ownUserId) {
         happening.toId -> if (happening.startsSlide) Res.string.live_racer_steer_against else Res.string.live_racer_rammed_you
@@ -58,6 +60,7 @@ private fun vibrationFor(happening: RacerHappening, ownUserId: String): Vibratio
     is RacerHappening.Hit -> happening.vibration.takeIf { happening.userId == ownUserId }
     is RacerHappening.Ram -> Vibration.PUSH.takeIf { happening.isReal && (ownUserId == happening.fromId || ownUserId == happening.toId) }
     is RacerHappening.CloseCall -> Vibration.TICK
+    is RacerHappening.Fell -> Vibration.CRASH.takeIf { happening.userId == ownUserId }
     RacerHappening.BoostReady -> Vibration.CONFIRM
     is RacerHappening.Boost, is RacerHappening.Finished, is RacerHappening.LightHorn, is RacerHappening.Out -> null
 }

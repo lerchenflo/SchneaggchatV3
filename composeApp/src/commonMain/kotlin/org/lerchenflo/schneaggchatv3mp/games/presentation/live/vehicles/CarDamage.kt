@@ -6,7 +6,7 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** As many as the material (runner_lacquer.mat) has room for. */
-private const val DENTS = 8
+private const val DENTS = 10
 
 /** A dent is less high than wide. */
 private const val FLATNESS = 0.68f
@@ -29,6 +29,11 @@ private const val SIDE_HEIGHT = 0.65f
 private const val BONNET_FOLDS_AT = 0.16f
 private const val BONNET_FOLDS_BY = 0.5f
 private const val GLASS_BREAKS_AT = 0.27f
+
+/** As deep as this at one corner the bumper comes loose there and hangs down, in meters. */
+private const val BUMPER_LOOSE_AT = 0.14f
+private const val BUMPER_HANGS_BY = 0.17f
+private const val BUMPER_HEIGHT = 0.36f
 
 /** Pushes the metal within [radius] of [at] by [push], [halfLength] is its reach along the car. In meters from the middle of the car on the road. */
 internal class Dent(val at: Point3, val radius: Float, val halfLength: Float, val push: Point3) {
@@ -101,6 +106,7 @@ internal class CarDamage(private val width: Float, private val length: Float) {
         for ((end, depths) in listOf(-1f to front, 1f to rear)) for ((side, depth) in listOf(-1f to depths.left, 1f to depths.right)) {
             if (depth > 0f) add(endDent(end, side, depth))
         }
+        for ((end, depths) in listOf(-1f to front, 1f to rear)) if (depths.deepest > BUMPER_LOOSE_AT) add(looseBumper(end, side = if (depths.left > depths.right) -1f else 1f))
         val fold = front.deepest - BONNET_FOLDS_AT
         if (fold > 0f) add(Dent(Point3(0f, 0.95f, -length * 0.33f), radius = width * 0.55f, halfLength = 0.6f, push = Point3(0f, 0.06f + fold * BONNET_FOLDS_BY, 0f)))
         for ((side, depth) in listOf(-1f to leftSide, 1f to rightSide)) {
@@ -108,6 +114,13 @@ internal class CarDamage(private val width: Float, private val length: Float) {
         }
         if (roof > 0f) add(Dent(Point3(-0.3f, roof, 0f), radius = 0.9f, halfLength = 1f, push = Point3(0.05f, -0.12f, 0f)))
     }
+
+    /**
+     * The bumper of an [end] (-1 front, 1 rear) hangs down on the [side] that was hit harder.
+     * Keywords: bumper, loose, hang, damage, dent
+     */
+    private fun looseBumper(end: Float, side: Float): Dent =
+        Dent(Point3(side * width * 0.42f, BUMPER_HEIGHT, end * length / 2), radius = 0.75f, halfLength = 0.42f, push = Point3(side * 0.03f, -BUMPER_HANGS_BY, end * 0.07f))
 
     /** At one corner of an [end] (-1 front, 1 rear). The deeper, the wider. */
     private fun endDent(end: Float, side: Float, depth: Float): Dent {

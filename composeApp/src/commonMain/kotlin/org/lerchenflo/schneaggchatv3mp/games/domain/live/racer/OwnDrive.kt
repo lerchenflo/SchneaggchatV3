@@ -17,6 +17,9 @@ private const val HORN_HELD_MILLIS = 500L
 /** As with the light horn: whoever hammers the buttons is told a bit later. */
 private const val BLINKER_PAUSE_MILLIS = 200L
 
+/** The answer to a fall never takes this long, unless the server saw none. */
+private const val LONGEST_FALL_MILLIS = 3_000L
+
 /** No vehicle farther away can be touched before the next picture. */
 private const val NEAR_METERS = 120.0
 
@@ -111,6 +114,7 @@ class OwnDrive(
     // ── Driving ──
 
     fun advance(now: Long, traffic: Collection<Vehicle>) {
+        fellAt?.let { return goOnAfterFall(it, now) }
         val wasBoostReady = car.boostFill >= 1
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
         val events = car.advance(now, near)
@@ -121,6 +125,7 @@ class OwnDrive(
         if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)
         if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()
         events.hits.forEach(::meet)
+        events.fellAt?.let(::fall)
         if (finish != null && state.place >= finish && isDriving) crossLine()
     }
 
@@ -139,9 +144,51 @@ class OwnDrive(
     }
 
     private fun meet(hit: Hit) {
+        countCrash(hit.kind)
         tell(RacerHappening.Hit(userId, hit.kind, hit.id, hit.strength))
         send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.id))
         if (isDeadly(hit.kind, hit.strength, rules.impact)) getOut(hit.at)
+    }
+
+    // ── Falling off a shortcut ──
+
+    /** Where the server says the car goes on after a fall, and its new epoch. */
+    private class WayBack(val state: CarState, val epoch: Int)
+
+    private var wayBack: WayBack? = null
+
+    /**
+     * The car fell off a shortcut [at] this moment, in milliseconds since the start. With HARD crashes the race is over for it.
+     * Keywords: fall, shortcut, bridge, jump, report, out
+     */
+    private fun fall(at: Long) {
+        fellAt = at
+        tell(RacerHappening.Fell(userId))
+        send(RacerMove.Fall(epoch, startsAt + at))
+        if (rules.impact == CrashImpact.HARD) getOut(at)
+    }
+
+    /**
+     * Where the car stands again. It is seen falling for [FALL_MS] first.
+     * Keywords: fall, back, server, epoch, shortcut
+     */
+    fun returnTo(state: CarState, epoch: Int) {
+        wayBack = WayBack(state, epoch)
+    }
+
+    /**
+     * Puts the car back on the road when it has been falling long enough. Without an answer of the server it waits a bit longer and starts by itself then,
+     * the server corrects that if it has to.
+     * Keywords: fall, back, road, wait, shortcut, protect
+     */
+    private fun goOnAfterFall(since: Long, now: Long) {
+        val back = wayBack
+        if (now < since + if (back != null) FALL_MS else LONGEST_FALL_MILLIS) return
+        val start = back?.state ?: rules.shortcuts.at(state.place)?.let { CarState(laneX(rules.lanes - 1), it.from, speed = 0.0, sideways = 0.0) } ?: state
+        epoch = back?.epoch ?: epoch
+        car.putTo(start, now, protectedUntil = maxOf(status.protectedUntil - startsAt, 0))
+        wayBack = null
+        fellAt = null
     }
 
     /** The server works out the exact moment from the reports before and after the line. */
@@ -178,6 +225,9 @@ class OwnDrive(
     fun putTo(report: CarReport, epoch: Int, lastNumber: Int, now: Long) {
         this.epoch = epoch
         number = maxOf(number, lastNumber)
-        car.putTo(report.state, minOf(report.millis(), now))
+        wayBack = null
+        fellAt = null
+        // A boost that the server refused, after a lost connection, ends here: with it the car would soon be wrong again
+        car.putTo(report.state, minOf(report.millis(), now), boostUntil = status.boostUntil - startsAt)
     }
 }

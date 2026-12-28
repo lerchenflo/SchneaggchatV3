@@ -107,15 +107,18 @@ private fun rememberPictureControl(picture: RacerPicture, onMeasured: (PictureMe
     }
 }
 
-/** The chosen car for the next race. With [hand] one sees it from all sides. */
+/**
+ * The chosen car for the next race, or on a stand ([isOnStand]) after one. With [hand] one sees it from all sides.
+ * Keywords: garage, car, 3d, stand, podium, turn
+ */
 @Composable
-internal fun GarageScene(car: CarLook, hand: HandTurn, onShown: () -> Unit, onFailed: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GarageScene(car: CarLook, hand: HandTurn, onShown: () -> Unit, onFailed: () -> Unit, modifier: Modifier = Modifier, isOnStand: Boolean = false) {
     if (LocalInspectionMode.current) return
     val workshop = rememberCoroutineScope()
     val currentCar by rememberUpdatedState(car)
     val files by rememberMaterialFiles(onFailed)
     StageView(files = files ?: return, key = Unit, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.DAY.look, prepare = { RacerMeshes.prepare(NORMAL_LANES) }) { stage ->
-        GarageShow(stage, workshop, hand, chosen = { currentCar })
+        GarageShow(stage, workshop, hand, isOnStand, chosen = { currentCar })
     }
 }
 

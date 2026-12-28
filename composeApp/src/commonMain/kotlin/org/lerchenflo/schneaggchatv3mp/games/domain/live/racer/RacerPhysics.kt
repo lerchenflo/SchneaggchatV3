@@ -100,6 +100,37 @@ fun laneX(lane: Int, isOncoming: Boolean = false): Double = ((lane + 0.5) * LANE
 /** From 0 to 1 with a soft start and end. */
 fun smooth(share: Double): Double = share.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
 
+/**
+ * Something that is 0, gets to 1 [within] some meters with a soft start, and goes back to 0 at the end of its [length] in the same way.
+ * [RacerRoad] and the ways of [RacerShortcuts] climb with it.
+ */
+class SoftStretch(val length: Double, private val within: Double) {
+    /** All of it together, see [sumTo]. */
+    val sum: Double get() = length - within
+
+    /**
+     * From 0 to 1, so many meters [along] it.
+     * Keywords: soft, share, ramp, stretch, slope
+     */
+    fun at(along: Double): Double = smooth(minOf(along, length - along) / within)
+
+    /**
+     * All of [at] added up from the start until [along], in meters.
+     * Keywords: sum, integral, height, stretch, slope
+     */
+    fun sumTo(along: Double): Double = when {
+        along <= 0 -> 0.0
+        along >= length -> sum
+        along > length / 2 -> sum - sumFromEnd(length - along)
+        else -> sumFromEnd(along)
+    }
+
+    private fun sumFromEnd(meters: Double): Double {
+        val share = (meters / within).coerceAtMost(1.0)
+        return if (share < 1) within * share * share * share * (1 - share / 2) else meters - within / 2
+    }
+}
+
 /** What a slope adds in a second, for each meter it falls in a meter. */
 const val GRAVITY = 9.81
 

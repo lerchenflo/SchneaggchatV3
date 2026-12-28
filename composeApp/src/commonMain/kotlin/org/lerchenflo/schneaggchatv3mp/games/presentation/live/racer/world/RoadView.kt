@@ -89,13 +89,24 @@ private val LastingRoads = (1..MOST_LANES).map { lanes ->
 /** With this many lanes for each direction. */
 internal fun lastingRoad(lanes: Int) = LastingRoads[lanes - 1]
 
+/**
+ * Where the rails of the piece of a pass with this [number] are open: a way leaves the road there or comes back.
+ * Keywords: rail, gap, pass, shortcut, piece, open
+ */
+internal fun RacerShortcuts.railGapsIn(number: Int): List<RailGap> {
+    val start = number * PIECE_LENGTH.toDouble()
+    return all.filter { it.kind.isOnPass }.flatMap { way -> listOf(way.from..way.leaves, way.joins..way.to).map { way.side to it } }
+        .filter { (_, gap) -> gap.start < start + PIECE_LENGTH && gap.endInclusive > start }
+        .map { (side, gap) -> RailGap(side, (gap.start - start).toFloat().coerceAtLeast(0f)..(gap.endInclusive - start).toFloat().coerceAtMost(PIECE_LENGTH)) }
+}
+
 /** A few pieces of the road that are always put down again further ahead. */
 internal class RoadView(
     private val stage: RunnerStage,
     seed: Long,
     finish: Double?,
     private val daytime: Daytime,
-    lanes: Int = NORMAL_LANES,
+    private val lanes: Int = NORMAL_LANES,
     private val shortcuts: RacerShortcuts = RacerShortcuts(STRAIGHT_ROAD, lanes),
     private val isPass: Boolean = false,
 ) {
@@ -107,6 +118,9 @@ internal class RoadView(
     private val pieces = List(count) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(count)
     private var surroundings = Surroundings.EVERYTHING
+
+    /** The pieces of a pass with an open rail, by their number. */
+    private val openPieces = HashMap<Int, StageMesh>()
     private val journeyFrom = seed.mod(Journey.size)
 
     init {
@@ -153,7 +167,7 @@ internal class RoadView(
     }
 
     private fun meshAt(number: Int): StageMesh {
-        if (isPass) return meshes.passPiece
+        if (isPass) return passPieceAt(number)
         val detour = detourAt(number)
         val plain = when (surroundings) {
             Surroundings.NONE -> meshes.bare
@@ -162,6 +176,11 @@ internal class RoadView(
         }
         if (detour != null) return (plain?.detours ?: meshes.detours).getValue(detour)
         return plain?.piece ?: meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
+    }
+
+    private fun passPieceAt(number: Int): StageMesh {
+        val gaps = shortcuts.railGapsIn(number)
+        return if (gaps.isEmpty()) meshes.passPiece else openPieces.getOrPut(number) { stage.mesh(passPiece(lanes, gaps)) }
     }
 
     private fun Piece.layDown(number: Int) {
