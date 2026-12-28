@@ -4111,6 +4111,8 @@
     <string name="live_racer_hazard_lights">Quattro frecce</string>
     <string name="live_racer_light_horn">Lampeggia</string>
     <string name="live_racer_more_controls">Altri comandi</string>
+    <string name="live_racer_picture_plain">Grafica semplice, più veloce</string>
+    <string name="live_racer_picture_full">Grafica completa</string>
     <string name="live_racer_look_back">Guarda indietro</string>
     <string name="live_racer_boost">Turbo</string>
     <string name="live_racer_boost_ready">Turbo pronto!</string>

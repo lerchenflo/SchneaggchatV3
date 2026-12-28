@@ -102,7 +102,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (isAlone) traffic.clear() else traffic.show(race, place, pictureSeconds, looksBack)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
-            figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
+            figure.detailFor(distance = if (stage.isPlain) Float.MAX_VALUE else abs(drive.shown.place - place).toFloat())
             figure.show(drive, race.now, seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
@@ -115,7 +115,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     /** Who drives behind is never in the picture, but the light falls past the followed car onto the road. Whoever flashes goes before the nearest one. */
     private fun showLightFromBehind(followed: Drive) {
-        val behind = if (isOver || film.isRunning) emptyList() else race.carsBehind(followed).filter { it.gap < FLASH_REACH }
+        val behind = if (isOver || film.isRunning || stage.isPlain) emptyList() else race.carsBehind(followed).filter { it.gap < FLASH_REACH }
         val flasher = behind.lastOrNull { it.driver?.isFlashing(race.now) == true }
         val car = (flasher ?: behind.lastOrNull())?.takeIf { it.driver == null || it.driver !== race.own } ?: return lightFromBehind.switch(isOn = false)
         val figure = figureOf(followed)
@@ -134,7 +134,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         stage.turnSky(camera.heading)
         traffic.showTo(camera.eye, figure.z)
         race.drives.forEach { figureOf(it).showTo(camera.eye, figure.z) }
-        streaks.show(if (followed.isBoosting(race.now) && !looksBack) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        streaks.show(if (followed.isBoosting(race.now) && !looksBack && !stage.isPlain) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
         showSigns(followed, from = camera.eye.z, looksBack)
     }
 

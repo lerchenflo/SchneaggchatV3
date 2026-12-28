@@ -30,15 +30,33 @@ internal class RoadShapes(lanes: Int) {
             .mapIndexed { number, countryside -> roadPiece(countryside, lanes, Random(number + 3)) }
     val detours: Map<DetourLook, MeshShape> = DetourPiece.entries.flatMap { piece -> listOf(-1, 1).map { DetourLook(piece, it) } }
         .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, Random(it.piece.ordinal + 20)) }
+    val plainPiece: MeshShape = plainRoadPiece(lanes)
+    val plainDetours: Map<DetourLook, MeshShape> = detours.mapValues { (look, _) -> detourPiece(look.piece, look.side.toFloat(), lanes, Random(0), isPlain = true) }
     val finish: MeshShape = finishGate(lanes)
 }
 
 /** [side]: of the shortcut. */
 internal data class DetourLook(val piece: DetourPiece, val side: Int)
 
-internal class RoadMeshes(val pieces: List<StageMesh>, val detours: Map<DetourLook, StageMesh>, val finish: StageMesh)
+internal class RoadMeshes(
+    val pieces: List<StageMesh>,
+    val detours: Map<DetourLook, StageMesh>,
+    val plainPiece: StageMesh,
+    val plainDetours: Map<DetourLook, StageMesh>,
+    val finish: StageMesh,
+)
 
-private val LastingRoads = (1..MOST_LANES).map { lanes -> LastingMeshes(build = { RoadShapes(lanes) }, upload = { shapes, uploadOne -> RoadMeshes(shapes.pieces.map(uploadOne), shapes.detours.mapValues { uploadOne(it.value) }, uploadOne(shapes.finish)) }) }
+private val LastingRoads = (1..MOST_LANES).map { lanes ->
+    LastingMeshes(build = { RoadShapes(lanes) }, upload = { shapes, uploadOne ->
+        RoadMeshes(
+            pieces = shapes.pieces.map(uploadOne),
+            detours = shapes.detours.mapValues { uploadOne(it.value) },
+            plainPiece = uploadOne(shapes.plainPiece),
+            plainDetours = shapes.plainDetours.mapValues { uploadOne(it.value) },
+            finish = uploadOne(shapes.finish),
+        )
+    })
+}
 
 /** With this many lanes for each direction. */
 internal fun lastingRoad(lanes: Int) = LastingRoads[lanes - 1]
@@ -58,6 +76,7 @@ internal class RoadView(
     private val meshes = stage.meshes(lastingRoad(lanes))
     private val pieces = List(PIECES) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(PIECES)
+    private var wasPlain = false
     private val journeyFrom = seed.mod(Journey.size)
 
     init {
@@ -72,6 +91,8 @@ internal class RoadView(
 
     fun show(place: Double, looksBack: Boolean = false) {
         val first = (place / PIECE_LENGTH).toInt() - if (looksBack) PIECES_LOOKING_BACK else PIECES_BEHIND
+        if (wasPlain != stage.isPlain) numbers.fill(null)
+        wasPlain = stage.isPlain
         for (number in first until first + PIECES) {
             val index = number.mod(PIECES)
             if (numbers[index] == number) continue
@@ -88,8 +109,17 @@ internal class RoadView(
         return DetourLook(if (number == first) DetourPiece.BEGINS else if (number == last) DetourPiece.ENDS else DetourPiece.GOES_ON, shortcut.side)
     }
 
+    private fun meshAt(number: Int): StageMesh {
+        val detour = detourAt(number)
+        return when {
+            detour != null -> (if (stage.isPlain) meshes.plainDetours else meshes.detours).getValue(detour)
+            stage.isPlain -> meshes.plainPiece
+            else -> meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
+        }
+    }
+
     private fun Piece.layDown(number: Int) {
-        val mesh = detourAt(number)?.let(meshes.detours::getValue) ?: meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
+        val mesh = meshAt(number)
         val course = stage.course
         if (course != null) {
             course.lay(thing, mesh, paint, from = number * COURSE_PIECE)

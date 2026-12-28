@@ -4122,6 +4122,8 @@
     <string name="live_racer_hazard_lights">Hazard lights</string>
     <string name="live_racer_light_horn">Flash the lights</string>
     <string name="live_racer_more_controls">More controls</string>
+    <string name="live_racer_picture_plain">Simple picture, runs faster</string>
+    <string name="live_racer_picture_full">Full picture</string>
     <string name="live_racer_look_back">Look back</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost ready!</string>

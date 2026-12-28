@@ -31,6 +31,8 @@ data class RacerLiveState(
     val users: Map<String, UserIdentity> = emptyMap(),
     /** Whom somebody without an own car looks at, until that one is done; null: the first one. */
     val chosenWatchedId: String? = null,
+    /** Without the surroundings, for a slow device. */
+    val hasPlainPicture: Boolean = false,
 ) {
     private val ownMember: LiveMember? get() = lobby?.members?.find { it.userId == ownUserId }
 
@@ -95,6 +97,7 @@ sealed interface RacerLiveAction {
 
     /** [button]: LEFT, RIGHT or HAZARD. */
     data class OnBlinkerPress(val button: BlinkerSide) : RacerLiveAction
+    data object OnPictureSwitch : RacerLiveAction
     data object OnWatchNextClick : RacerLiveAction
     data object OnPlayAgainClick : RacerLiveAction
     data object OnBackToLobbyClick : RacerLiveAction

@@ -30,6 +30,7 @@ internal fun interface StageShow {
  * @param prepare builds shapes before the show opens, away from the main thread: a slow phone would stand still for seconds.
  * @param onShown the picture is there, whatever covered it can go.
  * @param onFailed this device can't show it, nothing will ever be seen here.
+ * @param wantsPlain asked for every picture: whether the player chose the simplest one, see [PictureEffort].
  */
 @Composable
 internal fun StageView(
@@ -40,6 +41,7 @@ internal fun StageView(
     modifier: Modifier = Modifier,
     look: PostProcessing = StageLook,
     prepare: suspend () -> Unit = {},
+    wantsPlain: () -> Boolean = { false },
     open: (RunnerStage) -> StageShow,
 ) {
     val engine = rememberStageEngine(files)
@@ -48,7 +50,7 @@ internal fun StageView(
         return
     }
     val isPrepared by rememberIsPrepared(engine, key, prepare)
-    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, open)
+    if (isPrepared) StagePictures(engine, key, onShown, modifier, look, wantsPlain, open)
 }
 
 /** [LastingMeshes] go with their engine, so it has to be held already and every new one asks again. */
@@ -69,9 +71,11 @@ private fun StagePictures(
     onShown: () -> Unit,
     modifier: Modifier,
     look: PostProcessing,
+    wantsPlain: () -> Boolean,
     open: (RunnerStage) -> StageShow,
 ) {
     val currentOpen = rememberUpdatedState(open)
+    val currentWantsPlain = rememberUpdatedState(wantsPlain)
     val currentOnShown = rememberUpdatedState(onShown)
     val viewState = rememberFilamentViewState()
     val picturesUntilShown = remember { mutableIntStateOf(0) }
@@ -91,8 +95,9 @@ private fun StagePictures(
                     camera = it
                     effort = PictureEffort(view)
                 }
+                stage.isPlain = currentWantsPlain.value() || effort?.isPlain == true
                 show.play(frame.frameTimeNanos, current)
-                lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f) }
+                lastNanos?.takeIf { isShown }?.let { effort?.onPicture((frame.frameTimeNanos - it) / 1e9f, currentWantsPlain.value()) }
                 lastNanos = frame.frameTimeNanos
                 if (isShown || view.viewport.width <= 0) return@onFrame
                 finished.check()

@@ -33,6 +33,9 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
     /** Where the track leads, null for a straight one. To be set before anything is moved. */
     var course: StageCourse? = null
 
+    /** Only what is needed to play should be shown now: the device is too slow, or the player wants it so. */
+    var isPlain = false
+
     val matte: MaterialInstance = createPaint(roughness = 0.85f)
     private val sky = createSky()
     private val sun = createSun()
