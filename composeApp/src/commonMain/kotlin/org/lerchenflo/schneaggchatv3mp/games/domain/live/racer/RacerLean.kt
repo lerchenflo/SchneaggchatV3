@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.sin
 
 /** Side by side they stay this far inside of each other as long as one leans on the other. Without it they would touch and part again and again. */
 private const val LEANS_INSIDE = 0.08
@@ -19,23 +21,39 @@ private const val MOST_AT_ONCE = SPIN_FROM * RAM_MOST
 private const val AT_RAIL = 0.05
 private const val AT_VEHICLE = 0.02
 
-/** A car with what its driver does. [isBlockedLeft] and [isBlockedRight]: a rail or a vehicle of the traffic is right there, nobody can push it farther. */
-class LeaningCar(val state: CarState, val controls: Controls, val values: CarValues, val isBlockedLeft: Boolean = false, val isBlockedRight: Boolean = false, val bend: Double = 0.0) {
-    /** The sideways speed that the driver steers to, and what the bend does. */
-    val steersTo: Double get() = sidewaysFor(controls.steer, state.speed, values) + outwardsIn(bend, state.speed)
+/** Across the own nose, less than [SLIDES_FROM]. */
+private const val SHOVED_MOST = 2.0
+
+/** In radians. */
+private const val TURNED_FROM = 0.45
+
+/** [isBlockedLeft] and [isBlockedRight]: a rail or a vehicle of the traffic is right there, nobody can push it farther. */
+class LeaningCar(val state: CarState, val values: CarValues, val isBlockedLeft: Boolean = false, val isBlockedRight: Boolean = false) {
+    /** The sideways speed that the driver steers to: where the nose points. */
+    val steersTo: Double get() = state.forward * sin(state.turn)
+
+    /** Whoever leans on somebody goes across its own nose too, but a hit turns farther. */
+    val isTurned: Boolean get() = abs(state.turn) > TURNED_FROM || abs(state.turnSpeed) > SLIDES_FROM_TURNING
 }
 
-/** With the rail and the [vehicles] that are right beside the car. */
-fun leaningCar(state: CarState, controls: Controls, values: CarValues, vehicles: Collection<Vehicle>, rules: RaceRules, millis: Long): LeaningCar {
+/**
+ * With the rail and the [vehicles] that are right beside the car.
+ * Keywords: lean, rail, vehicle, beside, blocked, push
+ */
+fun leaningCar(state: CarState, values: CarValues, vehicles: Collection<Vehicle>, rules: RaceRules, millis: Long): LeaningCar {
     val room = rules.shortcuts.roomAt(state.place, state.x)
     val edge = CAR_WIDTH / 2 + AT_RAIL
     val beside = vehicles.filter { isLevel(state.place, values.length, it, millis) && gapTo(state.x, it, millis) < AT_VEHICLE }.map { it.xAt(millis) }
-    return LeaningCar(state, controls, values, isBlockedLeft = state.x <= room.left + edge || beside.any { it < state.x }, isBlockedRight = state.x >= room.right - edge || beside.any { it > state.x }, rules.shortcuts.bendAt(state.place, state.x))
+    return LeaningCar(state, values, isBlockedLeft = state.x <= room.left + edge || beside.any { it < state.x }, isBlockedRight = state.x >= room.right - edge || beside.any { it > state.x })
 }
 
 /** Cars that go sideways as one. */
 private class Bunch(val cars: List<LeaningCar>, val isHeld: Boolean = false) {
-    val sideways: Double = if (isHeld) 0.0 else cars.sumOf { it.steersTo * it.values.weight } / cars.sumOf { it.values.weight }
+    val sideways: Double = if (isHeld) 0.0 else {
+        val shared = cars.sumOf { it.steersTo * it.values.weight } / cars.sumOf { it.values.weight }
+        // Nobody is shoved so fast that the tires give way
+        if (shared > 0) minOf(shared, maxOf(0.0, cars.minOf { it.steersTo } + SHOVED_MOST)) else maxOf(shared, minOf(0.0, cars.maxOf { it.steersTo } - SHOVED_MOST))
+    }
 
     operator fun plus(other: Bunch) = Bunch(cars + other.cars, isHeld || other.isHeld)
 }
@@ -48,19 +66,20 @@ private class Touch(val left: LeaningCar, val right: LeaningCar) {
 /**
  * Whoever leans on others goes sideways with them at one speed, so all of them point the same way: between the speeds that the drivers steer to, nearer
  * to those of the heavy cars. Also three and more in a row. Pressed against a rail or a vehicle nobody goes sideways any more. Who steers away is free.
- *
  * [touching]: pairs that have touched and not parted since. The result is what each car gets sideways for the next [seconds], only ever away from
- * others. A car that slides takes no part, whoever touches it rams it. The phones do the same for their own car (PlayerContacts in the app), so the server only needs it for those it drives.
+ * others. A car that is turned takes no part, whoever touches it rams it. The phones do the same for their own car (PlayerContacts in the app), so the server only needs it for those it drives.
+ * Keywords: lean, push, cars, beside, contact, sideways, bunch
  */
 fun leanOnEachOther(cars: List<LeaningCar>, touching: List<Pair<LeaningCar, LeaningCar>>, seconds: Double): Map<LeaningCar, Double> {
-    val touches = touching.map { (one, other) -> if (one.state.x <= other.state.x) Touch(one, other) else Touch(other, one) }.filter { it.isBeside && !it.left.state.isSliding && !it.right.state.isSliding }
+    val touches = touching.map { (one, other) -> if (one.state.x <= other.state.x) Touch(one, other) else Touch(other, one) }.filter { it.isBeside && !it.left.isTurned && !it.right.isTurned }
     val sideways = sharedSideways(cars, touches)
     return cars.associateWith { car ->
         val fromLeft = touches.filter { it.right === car }
         val fromRight = touches.filter { it.left === car }
         val apart = (fromLeft.sumOf { it.inside - LEANS_INSIDE } - fromRight.sumOf { it.inside - LEANS_INSIDE }) * PARTS_FASTER
-        // What the car has from earlier pushes gets less by itself
-        val fading = (car.state.sideways - car.steersTo) * (1 - exp(-seconds / PUSH_FADE))
+        // What the tires take off by themselves
+        val across = car.state.sideways - car.steersTo
+        val fading = across - asideAfter(across, seconds)
         val shove = (sideways.getValue(car) + apart - car.state.sideways) * (1 - exp(-seconds / SAME_SPEED_SECONDS)) + fading
         val mostLeft = if (fromRight.isEmpty() || car.isBlockedLeft) 0.0 else MOST_AT_ONCE
         val mostRight = if (fromLeft.isEmpty() || car.isBlockedRight) 0.0 else MOST_AT_ONCE

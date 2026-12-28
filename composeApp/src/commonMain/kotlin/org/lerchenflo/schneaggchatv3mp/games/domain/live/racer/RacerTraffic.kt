@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.PI
+import kotlin.math.abs
 
 const val INDICATOR_MS = 1_500L
 const val LANE_CHANGE_MS = 3_000L
@@ -79,8 +80,14 @@ data class Vehicle(
     val aside: Aside? = null,
     val slide: Slide? = null,
 ) {
-    /** Drives towards the drivers. One that is out of control or a wreck only stands in the way. */
-    val isHeadOn: Boolean get() = isOncoming && kind != VehicleKind.WRECK && slide == null
+    private val hasDriver: Boolean get() = kind != VehicleKind.WRECK && slide == null
+
+    /**
+     * The [car] and this one drive towards each other, on whatever side of the road, or it comes to a car that stands. One out of control or a wreck only stands in the way.
+     * Keywords: head on, oncoming, against, direction, vehicle, closing
+     */
+    fun comesTowards(car: CarState, millis: Long): Boolean =
+        hasDriver && velocityAt(millis).let { it * car.speed < 0 || abs(car.speed) < HARDLY_MOVES && abs(it) > HARDLY_MOVES }
 
     private val velocity: Double get() = if (isOncoming) -speed else speed
 

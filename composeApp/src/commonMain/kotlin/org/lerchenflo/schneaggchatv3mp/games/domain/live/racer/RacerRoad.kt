@@ -4,11 +4,10 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.sign
-import kotlin.math.sqrt
 
 /**
  * How the road goes, chosen in the lobby. In percent: [straight] pieces and those with a [tight] bend, the others have a gentle one. NONE is flat too.
- * [tightest]: the smallest radius of those in meters. It must stay above 135, or a full wheel is not enough for every car at [HIGHEST_PACE].
+ * [tightest]: the smallest radius of those in meters.
  * [sharp]: how many of the tight ones are sharp instead, only in a race with a finish: nobody can brake enough for them at that pace.
  * EXTREME is another road: up a mountain pass, see [RacerRoad.hairpins].
  */
@@ -80,11 +79,6 @@ private const val AFTER_LAST_HAIRPIN = 120
 private const val PASS_SLOPE = 0.13
 private const val PASS_STARTS_AT = 60.0
 private const val PASS_GETS_STEEP = 100.0
-
-/** Nobody has to be faster than this in a hairpin, also in a race without a line, and there is time to brake for it and to get going again. */
-private const val HAIRPIN_PACE = 28 * KMH
-private const val PACE_BRAKE = 6.0
-private const val PACE_GAS = 3.0
 
 /** Also flat. */
 val STRAIGHT_ROAD = RacerRoad(seed = 0, RoadCurves.NONE, finish = null)
@@ -193,17 +187,6 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
         (floor(place / PIECE).toInt()..floor((place + within) / PIECE).toInt()).firstNotNullOfOrNull { piece ->
             bends.getOrNull(piece)?.firstOrNull { it.isTight && it.from >= place && it.from <= place + within }
         }?.let(::tightBend)
-
-    /** The lowest speed of a race is never above this: before a hairpin everybody may brake. */
-    fun mostPaceAt(place: Double): Double {
-        if (hairpins.isEmpty()) return Double.MAX_VALUE
-        val next = hairpins.binarySearch { it.to.compareTo(place) }.let { if (it < 0) -it - 1 else it }
-        val before = hairpins.getOrNull(next)?.let { paceAway((it.from - place).coerceAtLeast(0.0), PACE_BRAKE) } ?: Double.MAX_VALUE
-        val after = hairpins.getOrNull(next - 1)?.let { paceAway(place - it.to, PACE_GAS) } ?: Double.MAX_VALUE
-        return minOf(before, after)
-    }
-
-    private fun paceAway(metres: Double, force: Double): Double = sqrt(HAIRPIN_PACE * HAIRPIN_PACE + 2 * force * metres)
 
     private fun tightBend(bend: Bend) = TightBend(bend.from.toDouble(), bend.to.toDouble(), bend.side, bend.radius, bend.isSharp)
 

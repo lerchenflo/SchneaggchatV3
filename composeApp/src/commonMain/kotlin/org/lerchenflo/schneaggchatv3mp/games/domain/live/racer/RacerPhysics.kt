@@ -1,15 +1,19 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.round
 import kotlin.math.sign
 import kotlin.math.sin
 
 // This file, RacerCars.kt, RacerTraffic.kt, RacerCar.kt, RacerHits.kt, RacerLean.kt and RacerRoad.kt are the same in the app and on the server (only the package differs),
 // so that a phone and the server see the same race. Meters, meters per second, and milliseconds since the start of the race.
 // Sideways 0 is the line in the middle of the road: positive is the own side, negative the side of the oncoming traffic.
+// A car goes where its nose points. The road never turns or moves it: it only turns away under the car, see [RacerCar].
 
 /** Lanes for each direction: chosen in the lobby, from one to [MOST_LANES]. */
 const val NORMAL_LANES = 3
@@ -26,46 +30,35 @@ const val CAR_WIDTH = 1.85
 const val KMH = 1 / 3.6
 const val START_SPEED = 80 * KMH
 
-/** Slow enough to stay behind a jam. */
-const val MIN_SPEED = 20 * KMH
-
-/** In a race without a line the lowest speed rises by this every minute, up to [HIGHEST_PACE], so that it comes to an end. */
-const val PACE_PER_MINUTE = 35 * KMH
-const val HIGHEST_PACE = 160 * KMH
-
 const val GAS_FORCE = 8.0
 /** What is left of the gas right below the top speed. */
 const val GAS_AT_TOP = 0.6
 const val ROLL_OUT = 1.6
 const val AIR_DRAG = 0.0006
 const val BRAKE_FORCE = 12.0
+
+/** Who keeps the brake pressed after standing still rolls back, up to this fast. */
+const val REVERSE_SPEED = 30 * KMH
+const val REVERSE_FORCE = 4.0
 const val BOOST_FORCE = 14.0
 /** After a boost, back to the top speed. */
 const val OVER_TOP_BRAKE = 5.0
 
-/** Sideways at [START_SPEED] and at the top speed with the wheel turned fully. Slower than that the car turns by the same angle. */
+/** How far to the side the wheel gets the car at [START_SPEED] and at the top speed when it is turned fully, see [turnRateFor]. */
 const val SIDEWAYS_SLOW = 6.0
 const val SIDEWAYS_FAST = 9.5
 /** How fast the car follows the wheel: after this many seconds about two thirds of the way. */
 const val STEER_DELAY = 0.12
 
+/** Along the rail, in a second. */
 const val RAIL_BRAKE = 6.0
 
-/**
- * Pressed against the rail harder than [RAIL_PRESS] in a bend, in meters per second each second, the car loses its grip and slows down by
- * [RAIL_PRESS_BRAKE] for [RAIL_PRESS_MS] from then on, however soft crashes are: whoever does not brake for a sharp bend must not be faster.
- */
-const val RAIL_PRESS = 12.0
+/** Of the speed into the rail, so much is lost along it too. */
+const val RAIL_FRICTION = 0.4
 
-/** The same in a hairpin: nobody gets around it along the rail. */
-const val HAIRPIN_RAIL_PRESS = 4.0
-const val RAIL_PRESS_BRAKE = 34.0
-const val RAIL_PRESS_MS = 1_100L
-
-/** In a hairpin so much longer for every meter per second above [HAIRPIN_HOLDS], up to [LONGEST_PRESS_MS]. */
-private const val HAIRPIN_PRESS_MS = 80
-private const val LONGEST_PRESS_MS = 3_000L
-private const val HAIRPIN_HOLDS = 38 * KMH
+/** At a flat angle the rail turns the nose along itself, so fast in radians per second. Steeper the car stops and needs the reverse gear. */
+const val RAIL_TURNS = 2.5
+const val RAIL_TURNS_UP_TO = 0.7
 
 const val SPIN_MS = 900L
 /** Of the steering during a spin. */
@@ -73,9 +66,6 @@ const val SPIN_CONTROL = 0.4
 const val PROTECTED_MS = 1_500L
 /** So much longer at most, for a car that is still inside a vehicle when the protection ends. */
 const val PROTECTED_INSIDE_MS = 1_000L
-
-/** A push fades to a third in this many seconds. */
-const val PUSH_FADE = 0.25
 
 const val BOOST_MS = 3_000L
 const val CLOSE_PASS_GAP = 0.8
@@ -110,138 +100,143 @@ fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting
     else -> -ROLL_OUT - AIR_DRAG * speed * speed - GRAVITY * slope
 }
 
-/** On a road without hairpins, see [RaceRules.lowestAt]. */
-fun lowestSpeed(millis: Long, isPaceRising: Boolean): Double =
-    if (isPaceRising) (MIN_SPEED + PACE_PER_MINUTE * millis / 60_000).coerceIn(MIN_SPEED, HIGHEST_PACE) else MIN_SPEED
-
 /**
- * Never below [lowest]. Gas alone ends at the top speed of the [car], and one that is faster comes down to it, not below.
- * [power]: what hard hits have left of the top speed, from 0 to 1. A boost is always as fast as in a new car.
+ * Along the nose, below 0 backwards. Gas alone ends at the top speed of the [car], and one that is faster comes down to it, not below.
+ * [power]: what hard hits have left of the top speed, from 0 to 1. A boost is always as fast as in a new car. [slope] in the direction of the nose.
+ * Keywords: speed, gas, brake, boost, reverse, hill, accelerate, seconds
  */
-fun speedAfter(
-    speed: Double, seconds: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, lowest: Double = MIN_SPEED, power: Double = 1.0, slope: Double = 0.0,
-): Double {
-    val topSpeed = maxOf(car.topSpeed * power, lowest)
-    val next = speed + accelerationAt(speed, hasGas, hasBrake, isBoosting, car, topSpeed, slope) * seconds
+fun forwardAfter(forward: Double, seconds: Double, controls: Controls, isBoosting: Boolean, car: CarValues, power: Double = 1.0, slope: Double = 0.0): Double {
+    val topSpeed = car.topSpeed * power
+    if (forward < 0 || forward == 0.0 && controls.hasBrake) return backwardsAfter(forward, seconds, controls, car, slope)
+    val next = forward + accelerationAt(forward, controls.hasGas, controls.hasBrake, isBoosting, car, topSpeed, slope) * seconds
     return when {
         isBoosting -> minOf(next, car.boostSpeed)
-        speed <= topSpeed -> minOf(next, topSpeed)
-        hasBrake -> next
+        // Also the end of rolling out: the reverse gear comes in the next step
+        next < 0 -> 0.0
+        forward <= topSpeed -> minOf(next, topSpeed)
+        controls.hasBrake -> next
         else -> maxOf(next, topSpeed)
-    }.coerceAtLeast(lowest)
+    }
 }
 
-/** Sideways speed for a wheel turned by [steer], -1 to 1. */
+/**
+ * In the reverse gear, or after a hit that has turned the car around: then it is faster than the gear and rolls out.
+ * Keywords: reverse, gear, backwards, speed, gas, brake, roll
+ */
+private fun backwardsAfter(forward: Double, seconds: Double, controls: Controls, car: CarValues, slope: Double): Double = when {
+    controls.hasGas && !controls.hasBrake -> forward + (car.gas * (GAS_FORCE + GAS_AT_TOP) + BRAKE_FORCE / 2 - GRAVITY * slope) * seconds
+    forward < -REVERSE_SPEED -> minOf(forward + OVER_TOP_BRAKE * seconds, -REVERSE_SPEED)
+    controls.hasBrake -> maxOf(forward - REVERSE_FORCE * seconds, -REVERSE_SPEED)
+    else -> minOf(forward + 2 * ROLL_OUT * seconds, 0.0)
+}
+
+/** Sideways speed that the wheel turned by [steer], -1 to 1, gives a car within [BEND_SECONDS]. */
 fun sidewaysFor(steer: Double, speed: Double, car: CarValues): Double {
     val share = (speed - START_SPEED) / (car.topSpeed - START_SPEED)
     val most = if (speed < START_SPEED) SIDEWAYS_SLOW * speed / START_SPEED else SIDEWAYS_SLOW + (SIDEWAYS_FAST - SIDEWAYS_SLOW) * share.coerceAtMost(1.0)
     return car.steering * steer.coerceIn(-1.0, 1.0) * most
 }
 
-/** No bend is driven by itself: the wheel has to hold this many seconds of the pull to the outside. More makes every bend harder. */
 const val BEND_SECONDS = 0.45
 
-/** Nobody gets faster than this to the outside. */
-private const val MOST_OUTWARDS = 24.0
+/** Nobody turns in a smaller circle, in meters. */
+const val SMALLEST_CIRCLE = 6.0
 
-/** One by the radius: from the first on a bend is a hairpin and pulls more than its radius says, from the second on by all of [HAIRPIN_PULL]. */
-private const val HAIRPIN_FROM = 1 / 50.0
-private const val HAIRPIN_FULL = 1 / 30.0
-private const val HAIRPIN_PULL = 1.4
-
-/** No hairpin pulls more than one with this radius in meters: about 35 to 40 km/h hold in all of them, however wide the road is. */
-private const val HARDEST_HAIRPIN = 17.0
-
-/** What a [bend] (see [RacerRoad.bendAt]) feels like for the tires. */
-private fun pullOf(bend: Double): Double {
-    val tightness = abs(bend)
-    if (tightness <= HAIRPIN_FROM) return bend
-    val pull = 1 + (HAIRPIN_PULL - 1) * smooth((tightness - HAIRPIN_FROM) / (HAIRPIN_FULL - HAIRPIN_FROM))
-    return sign(bend) * minOf(tightness * pull, 1 / HARDEST_HAIRPIN)
-}
-
-/** The sideways speed that the wheel has to make up for in a bend, to the outside. [bend] as in [RacerRoad.bendAt]. */
-fun outwardsIn(bend: Double, speed: Double): Double = -BEND_SECONDS * speed * speed * pullOf(bend)
-
-/** How much of the pull to the outside the wheel does not hold, in meters per second each second. 0: it is turned enough. */
-fun pressedOutwards(steer: Double, speed: Double, bend: Double, car: CarValues, control: Double = 1.0): Double =
-    ((abs(outwardsIn(bend, speed)) - sidewaysFor(steer, speed, car) * control * sign(bend)) / BEND_SECONDS).coerceAtLeast(0.0)
-
-/** How hard the car may be pressed against the rail in this [bend]. */
-fun railPressIn(bend: Double): Double = if (abs(bend) > HAIRPIN_FROM) HAIRPIN_RAIL_PRESS else RAIL_PRESS
-
-/** How long a car that is pressed too hard against the rail at this [speed] slows down. */
-fun railPressMillis(bend: Double, speed: Double): Long =
-    if (abs(bend) > HAIRPIN_FROM) (RAIL_PRESS_MS + ((speed - HAIRPIN_HOLDS).coerceAtLeast(0.0) * HAIRPIN_PRESS_MS).toLong()).coerceAtMost(LONGEST_PRESS_MS) else RAIL_PRESS_MS
-
-/** Sideways speeds of a car whose tires hold. [wheel]: across its lane. [drift]: because the road has turned and the car has not. */
-data class Steered(val wheel: Double = 0.0, val drift: Double = 0.0) {
-    val sideways: Double get() = wheel + drift
+/**
+ * In radians per second, positive to the right: how fast the wheel turned by [steer] turns the nose of a car that drives [forward]. Backwards the other way
+ * around. The force to the side stays the same however tight the bend is, so whoever is too fast for it goes on to the outside.
+ * Keywords: steer, wheel, turn, rate, radians, nose, circle
+ */
+fun turnRateFor(steer: Double, forward: Double, car: CarValues): Double {
+    val pace = abs(forward)
+    if (pace < STANDS) return 0.0
+    val mostInCircle = pace / SMALLEST_CIRCLE
+    return (sidewaysFor(steer, pace, car) / BEND_SECONDS / pace).coerceIn(-mostInCircle, mostInCircle) * sign(forward)
 }
 
 /**
- * [before] is what it is [seconds] earlier. The car never follows a bend by itself, however gentle it is: with a straight wheel it goes straight on. The wheel
- * first turns the car with the road, and what is left of it back from where it drifts. Only the rest gets it across the lane. [control]: of the steering.
+ * The fastest that holds in a [bend] (one by its radius) with the wheel turned by [steer] at most.
+ * Keywords: fastest, speed, bend, limit, hold, tires, radius
  */
-fun steeredAfter(before: Steered, steer: Double, speed: Double, bend: Double, car: CarValues, seconds: Double, control: Double = 1.0): Steered {
-    val wheel = sidewaysFor(steer, speed, car) * control
-    val outwards = outwardsIn(bend, speed)
-    val across = if (wheel * outwards >= 0) wheel else if (abs(wheel) > abs(outwards)) wheel + outwards else 0.0
-    val notHeld = outwards + wheel - across
-    val drift = (before.drift + notHeld / BEND_SECONDS * seconds).coerceIn(-MOST_OUTWARDS, MOST_OUTWARDS)
-    val turnedBack = if (across * drift < 0) minOf(abs(drift), abs(across) / BEND_SECONDS * seconds) else 0.0
-    return Steered(across + (before.wheel - across) * exp(-seconds / STEER_DELAY), drift - sign(drift) * turnedBack)
+fun paceFor(bend: Double, car: CarValues, steer: Double = 1.0): Double {
+    val tightness = abs(bend)
+    if (tightness * car.boostSpeed <= turnRateFor(steer, car.boostSpeed, car)) return car.boostSpeed
+    var slow = 0.0
+    var fast = car.boostSpeed
+    repeat(20) {
+        val pace = (slow + fast) / 2
+        if (tightness * pace <= turnRateFor(steer, pace, car)) slow = pace else fast = pace
+    }
+    return slow
 }
 
-// ── A car that slides ──
+/** Slower than this a car stands. */
+const val STANDS = 0.05
 
-/** Nobody turns farther than this away from the direction of the road, in radians: 100 degrees. */
-const val MOST_TURN = 1.75
+// ── Tires ──
 
-/** In radians and seconds. The wheel turns the car while it slides, a wheel turned the wrong way much less. */
+/** What a car goes sideways to its nose fades to a third in this many seconds, as long as the tires hold. */
+const val TIRES_SECONDS = 0.1
+
+/** Faster sideways to the nose, or turning faster than a wheel can turn it, and the car slides. In meters and radians per second. */
+const val SLIDES_FROM = 2.8
+const val SLIDES_FROM_TURNING = 1.5
+
+/** What the tires still take off in a second while the car slides sideways. */
+const val SLIDE_GRIP = 16.0
+
+/** In radians and seconds. The wheel turns the nose while the car slides, a wheel turned the wrong way much less. */
 const val SLIDE_STEERING = 6.0
 const val SLIDE_WRONG_WAY = 0.3
 
-/** The car comes back by itself, slowly. */
+/** The nose swings back to where the car moves, not to the road. */
 const val SLIDE_ALIGNS = 3.0
 const val SLIDE_FADES = 2.0
 
-/** What the tires take off in a second when the car stands across. */
-const val SLIDE_BRAKES = 9.0
-
-/** Sideways: what the wheel still does, and how much of the speed goes to where the car points. */
-const val SLIDE_CONTROL = 0.3
-const val SLIDE_FOLLOWS_NOSE = 0.05
-
-/** As good as straight again. */
-private const val STRAIGHT = 0.03
-private const val HARDLY_TURNS = 0.3
-
-/** [turn]: from the direction of the road to where the car points, in radians and positive to the right. [turnSpeed]: how fast that changes, in a second. */
-class Turning(val turn: Double, val turnSpeed: Double)
+/** Farther than this nobody is turned away from where the car moves, except with a HARD crash, in radians: 85 degrees. */
+const val MOST_SLIDE = 1.48
 
 /**
- * A sliding car [seconds] later, for short steps like [RacerCar.STEP_MS]. Whoever steers to the other side than the car points catches it: as soon as it
- * is straight the tires hold again, and both numbers are 0. [bend] as in [RacerRoad.bendAt]: the road turns away under the car.
+ * What is left of the speed across the nose, [aside] in meters per second, so many [seconds] later.
+ * Keywords: tires, grip, sideways, slide, fade, drift
  */
-fun turnAfter(turn: Double, turnSpeed: Double, steer: Double, speed: Double, bend: Double, seconds: Double): Turning {
-    val isWrongWay = steer * (if (turn == 0.0) turnSpeed else turn) > 0
-    val byWheel = SLIDE_STEERING * steer.coerceIn(-1.0, 1.0) * if (isWrongWay) SLIDE_WRONG_WAY else 1.0
-    val nextSpeed = turnSpeed + (byWheel - SLIDE_ALIGNS * sin(turn) - SLIDE_FADES * turnSpeed) * seconds
-    val next = turn + (nextSpeed - speed * bend) * seconds
-    val isCaught = turn * next < 0 || abs(next) < STRAIGHT && abs(nextSpeed) < HARDLY_TURNS
-    return when {
-        isCaught -> Turning(0.0, 0.0)
-        abs(next) > MOST_TURN -> Turning(MOST_TURN * sign(next), 0.0)
-        else -> Turning(next, nextSpeed)
-    }
+fun asideAfter(aside: Double, seconds: Double): Double =
+    if (abs(aside) <= SLIDES_FROM) aside * exp(-seconds / TIRES_SECONDS) else aside - sign(aside) * SLIDE_GRIP * seconds
+
+/**
+ * How fast the nose turns [seconds] later. While the tires hold it follows the wheel. In a slide it swings back to where the car moves; [canTurnAround]: past
+ * 90 degrees nothing brings it back any more, then it goes on until the car rolls backwards. [offCourse]: from where the car moves to where the nose points.
+ * Keywords: turn, speed, slide, spin, steer, nose, around, radians
+ */
+fun turnSpeedAfter(turnSpeed: Double, wheel: Double, steer: Double, offCourse: Double, isSliding: Boolean, canTurnAround: Boolean, seconds: Double): Double {
+    if (!isSliding) return wheel + (turnSpeed - wheel) * exp(-seconds / STEER_DELAY)
+    val isTurnedAround = canTurnAround && abs(offCourse) > PI / 2
+    val isWrongWay = steer * (if (abs(offCourse) < 0.01) turnSpeed else offCourse) > 0
+    val byWheel = if (isTurnedAround) 0.0 else SLIDE_STEERING * steer.coerceIn(-1.0, 1.0) * if (isWrongWay) SLIDE_WRONG_WAY else 1.0
+    val aligns = SLIDE_ALIGNS * sin(offCourse) * if (isTurnedAround) -1 else 1
+    val next = turnSpeed + (byWheel - aligns - SLIDE_FADES * turnSpeed) * seconds
+    return if (!canTurnAround && abs(offCourse) >= MOST_SLIDE && next * offCourse > 0) 0.0 else next
 }
 
-/** What is left of the [speed] of a sliding car, on top of [speedAfter]. */
-fun speedInSlide(speed: Double, turn: Double, seconds: Double, lowest: Double): Double = (speed - SLIDE_BRAKES * abs(sin(turn)) * seconds).coerceAtLeast(lowest)
+/**
+ * The same direction between -PI and PI, for an [angle] in radians.
+ * Keywords: angle, radians, normalize, wrap, direction
+ */
+fun wrapped(angle: Double): Double = angle - 2 * PI * round(angle / (2 * PI))
 
-/** Instead of [sidewaysFor] while the car slides. */
-fun sidewaysInSlide(steer: Double, speed: Double, turn: Double, car: CarValues): Double = sidewaysFor(steer, speed, car) * SLIDE_CONTROL + speed * SLIDE_FOLLOWS_NOSE * sin(turn)
+/**
+ * How a car on the road has to turn the wheel to get [sideways] across the road, [bend] is that under the car. Also after a hit that has turned it a little.
+ * Keywords: steer, wheel, keep, lane, bend, sideways, autopilot, straight
+ */
+fun wheelFor(state: CarState, sideways: Double, bend: Double, car: CarValues): Double {
+    val pace = abs(state.forward)
+    val most = turnRateFor(1.0, pace, car)
+    if (most == 0.0) return 0.0
+    val wanted = asin((sideways / maxOf(pace, abs(sideways), 1.0)).coerceIn(-0.9, 0.9))
+    return ((bend * state.speed + wrapped(wanted - state.turn) / POINTS_THERE_SECONDS) / most * sign(state.forward)).coerceIn(-1.0, 1.0)
+}
+
+private const val POINTS_THERE_SECONDS = 0.3
 
 /** Of something that is turned: how much room it takes in one direction. Straight it is [across], and [along] when it stands crosswise. */
 fun extentOf(across: Double, along: Double, turn: Double): Double = if (turn == 0.0) across else hypot(across * cos(turn), along * sin(turn))

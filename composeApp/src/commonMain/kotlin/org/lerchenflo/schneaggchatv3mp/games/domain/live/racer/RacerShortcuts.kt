@@ -10,9 +10,6 @@ const val ENTRY_WIDTH = 7.0
 /** In the wood there is room for several cars side by side, each on another way past the trees. */
 const val WOOD_WIDTH = 22.0
 
-/** So long after the way has left the road its inner edge is a tip, in meters. */
-private const val TIP = 40.0
-
 /** Between the rail and the inner edge of the way. */
 private const val BEHIND_RAIL = 0.5
 
@@ -34,9 +31,9 @@ private enum class WayEnd(val radius: Double, val bend: Double, val starts: Doub
     OUT(radius = 540.0, bend = 145.0, starts = 40.0),
 }
 
-/** Before the rail a car is still on the road, over this many meters it gets into the bend of the way. */
-private const val INTO_WAY = 3.0
-private const val RAIL_AGAIN_WITHIN = 30.0
+
+/** So close to the middle of the circle nobody gets, not even in a hairpin. */
+private const val MOST_INSIDE = 0.15
 
 /** All ways are measured in such steps. */
 private const val STEP = 2.0
@@ -103,9 +100,6 @@ class Shortcut internal constructor(private val detour: Detour, val kind: Shortc
     var obstacles: List<Obstacle> = emptyList()
         internal set
 
-    /** The tip between the road and the way, where the rail begins again: whoever does not hit the way in runs into it. */
-    fun isAtTip(place: Double, x: Double): Boolean = isOnWay(place, x) && place < leaves + TIP && x * side < middle * side
-
     fun isOnWay(place: Double, x: Double): Boolean = place >= leaves && place < joins && x * side > rail
 
     /** One by the radius [along] the way from [leaves], positive to the right. */
@@ -127,19 +121,6 @@ class Shortcut internal constructor(private val detour: Detour, val kind: Shortc
         isOnWay(place, x) -> (rail + BEHIND_RAIL).let { across(it, it + widthAt(alongAt(place))) }
         place < leaves || place > joins -> across(-rail, maxOf(rail, outerEdgeAt(place)))
         else -> null
-    }
-
-    /**
-     * Beside the lanes where the rail is open: how far the way has turned there from the direction of the road, in radians and positive to the right.
-     * 0 in the lanes, there nobody notices it.
-     */
-    fun directionAt(place: Double, x: Double): Double {
-        val beforeRail = maxOf(leaves - place, place - joins)
-        if (place <= from || place >= to || beforeRail <= 0) return 0.0
-        val inside = rail - x * side
-        val within = INTO_WAY * smooth(beforeRail / RAIL_AGAIN_WITHIN)
-        val share = if (inside <= 0) 1.0 else if (inside >= within) 0.0 else smooth(1 - inside / within)
-        return side * share * shape.turnedAt(place - from)
     }
 
     /** Both as if it was on the right. */
@@ -172,7 +153,6 @@ private class Parting(private val end: WayEnd) {
     val restAhead: Double = aheadOn(rest, turnedAtStart = angle, ::restBendAt)
 
     fun asideAt(ahead: Double): Double = between(ahead) { it.aside }
-    fun turnedAt(ahead: Double): Double = between(ahead) { it.turned }
     fun restBendAt(along: Double): Double = bend(points.last().along + along)
 
     private fun between(ahead: Double, value: (WayPoint) -> Double): Double {
@@ -224,9 +204,6 @@ internal class WayShape(rail: Double, kind: ShortcutKind, private val size: Deto
     /** Where the middle of the way is, [along] the road from the start of the detour and from the middle of the road. */
     fun middleAt(along: Double): Double = middleAtStart + if (along < size.length / 2) WayIn.asideAt(along) else WayOut.asideAt(size.length - along)
 
-    /** How far it has turned to the right there from the direction of the road. */
-    fun turnedAt(along: Double): Double = if (along < size.length / 2) WayIn.turnedAt(along) else -WayOut.turnedAt(size.length - along)
-
     /** [along] the way from [leaves] on: the rest of the bends with that it leaves, first away from the road and then back to it for every hill, and the other end. */
     fun bendAt(along: Double): Double = when {
         along < WayIn.rest -> WayIn.restBendAt(along)
@@ -267,30 +244,43 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
 
     private fun wayOf(place: Double, x: Double): Shortcut? = at(place)?.takeIf { it.isOnWay(place, x) }
 
-    /** As [Shortcut.isAtTip]. */
-    fun isAtTip(place: Double, x: Double): Boolean = at(place)?.isAtTip(place, x) == true
-
     /** Between which edges a car at [x] is held. */
     fun roomAt(place: Double, x: Double): RoomAcross = at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
 
-    /** A car at [x] gets ahead so many times as fast as its speed says. */
-    fun gainAt(place: Double, x: Double): Double = wayOf(place, x)?.gain ?: 1.0
+    /**
+     * A car at [x] gets ahead so many times as fast as its speed says: on a way because it is shorter than the road, and on the inside of a bend.
+     * Keywords: gain, place, inside, bend, faster, shortcut, way
+     */
+    fun gainAt(place: Double, x: Double): Double {
+        val way = wayOf(place, x)
+        return (way?.gain ?: 1.0) * insideOf(bendAt(place, x), x - (way?.middle ?: 0.0))
+    }
+
+    /**
+     * By how much the road, or the way, turns to the right under a car at [x] for every meter that it drives along it, in radians.
+     * Keywords: bend, turn, road, meter, radians, heading
+     */
+    fun turnsFor(place: Double, x: Double): Double = bendAt(place, x).let { it * insideOf(it, x - (wayOf(place, x)?.middle ?: 0.0)) }
+
+    /**
+     * How many times as long the middle is as the line this far [aside] of it.
+     * Keywords: inside, bend, radius, shorter, factor
+     */
+    private fun insideOf(bend: Double, aside: Double): Double = 1 / (1 - aside * bend).coerceAtLeast(MOST_INSIDE)
 
     /** As [RacerRoad.bendAt], for a car at [x]. */
     fun bendAt(place: Double, x: Double): Double = wayOf(place, x)?.let { it.wayBendAt(it.alongAt(place)) } ?: road.bendAt(place)
 
-    /** As [Shortcut.directionAt]. */
-    fun directionAt(place: Double, x: Double): Double = at(place)?.takeIf { !it.isOnWay(place, x) }?.directionAt(place, x) ?: 0.0
-
     /**
      * How far what a car at [x] is measured on turns away under it, in radians, when it gets from one place [to] another: where a way has left the road and
      * where it joins it again. The car itself goes on in the same direction. Else 0.
+     * Keywords: turn, shortcut, leave, join, angle, radians
      */
     fun turnBetween(from: Double, to: Double, x: Double): Double {
-        val shortcut = at(to) ?: return 0.0
-        val isLeaving = from < shortcut.leaves && to >= shortcut.leaves
-        val isJoining = from < shortcut.joins && to >= shortcut.joins
-        return if (x * shortcut.side <= rail || !isLeaving && !isJoining) 0.0 else -shortcut.side * if (isLeaving) shortcut.angle else shortcut.angleAtEnd
+        val shortcut = at(to) ?: at(from) ?: return 0.0
+        if (x * shortcut.side <= rail) return 0.0
+        fun passes(place: Double) = if (from < place && to >= place) 1 else if (from >= place && to < place) -1 else 0
+        return -shortcut.side * (passes(shortcut.leaves) * shortcut.angle + passes(shortcut.joins) * shortcut.angleAtEnd)
     }
 
     /** Between the trees of a row there are always [WAYS] ways, something is in at most one of them. So whoever looks ahead gets through. */
