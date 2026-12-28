@@ -3615,7 +3615,7 @@
     <string name="live_io_lantern">Lantern</string>
     <string name="live_io_feed_saved">%1$s was saved by an extra life</string>
     <string name="live_rules">How to play</string>
-    <string name="live_rules_io">Drive out of your land, circle new land and come back, then it is yours. While you are outside you leave a trail. If an enemy or you yourself drive over it, you are out. Drive over the trails of the others, that is worth 1 point.</string>
+    <string name="live_rules_io">Drive out of your land, circle new land and come back, then it is yours. While you are outside you leave a trail. If an enemy or you yourself drive over it, you are out. Whoever is inside when you close a circle is out too. Drive over the trails of the others, that is worth 1 point.</string>
     <string name="live_rules_io_areas">Areas</string>
     <string name="live_rules_io_areas_text">Does more than half of it belong to your team? Then you get this many points every 10 seconds</string>
     <string name="live_rules_io_extra_life_text">Saves you once, only your trail is gone</string>

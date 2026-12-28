@@ -3610,7 +3610,7 @@
     <string name="live_io_lantern">Laterne</string>
     <string name="live_io_feed_saved">%1$s wurde von einem Extraleben gerettet</string>
     <string name="live_rules">So geht's</string>
-    <string name="live_rules_io">Fahr aus deinem Land raus, umkreise neues Land und komm zurück, dann gehört es dir. Solange du draußen bist, ziehst du eine Spur. Fährt ein Gegner oder du selbst darüber, bist du raus. Fahr über die Spuren der anderen, das bringt 1 Punkt.</string>
+    <string name="live_rules_io">Fahr aus deinem Land raus, umkreise neues Land und komm zurück, dann gehört es dir. Solange du draußen bist, ziehst du eine Spur. Fährt ein Gegner oder du selbst darüber, bist du raus. Wer drin ist, wenn du einen Kreis schließt, ist auch raus. Fahr über die Spuren der anderen, das bringt 1 Punkt.</string>
     <string name="live_rules_io_areas">Gebiete</string>
     <string name="live_rules_io_areas_text">Mehr als die Hälfte gehört deinem Team? Dann gibt es alle 10 Sekunden so viele Punkte</string>
     <string name="live_rules_io_extra_life_text">Rettet dich einmal, nur deine Spur ist weg</string>

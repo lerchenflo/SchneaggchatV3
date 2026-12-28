@@ -3604,7 +3604,7 @@
     <string name="live_io_lantern">Lanterna</string>
     <string name="live_io_feed_saved">%1$s si è salvato con una vita extra</string>
     <string name="live_rules">Come si gioca</string>
-    <string name="live_rules_io">Esci dal tuo terreno, circonda terreno nuovo e torna indietro: allora è tuo. Finché sei fuori lasci una scia. Se un avversario o tu stesso ci passate sopra, sei fuori. Passa sulle scie degli altri: vale 1 punto.</string>
+    <string name="live_rules_io">Esci dal tuo terreno, circonda terreno nuovo e torna indietro: allora è tuo. Finché sei fuori lasci una scia. Se un avversario o tu stesso ci passate sopra, sei fuori. Anche chi si trova dentro quando chiudi un cerchio è fuori. Passa sulle scie degli altri: vale 1 punto.</string>
     <string name="live_rules_io_areas">Zone a punti</string>
     <string name="live_rules_io_areas_text">Più della metà è della tua squadra? Allora ricevete questi punti ogni 10 secondi</string>
     <string name="live_rules_io_extra_life_text">Ti salva una volta, perdi solo la scia</string>
