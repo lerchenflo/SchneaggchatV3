@@ -15,7 +15,6 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
 ## P2
 
 - [ ] `game-3` **S** **Crossword leaderboard after the change of the puzzles** (game rename work 2026-11-24, crossword work 2026-12-25). The score is the number of letters in the grid (`C/games/domain/crossword/Crossword.kt`, `letterCellCount`). The newspaper grids (`C/games/domain/crossword/CrosswordGenerator.kt`) have about 210 letters, the small ones before them about 60: every score made with those is beaten by the first new puzzle, and all new ones are close together, so the time hardly counts. Open: reset both crossword boards on the server, keep them, or change the score (e.g. letters per minute). *(user decides)*
-- [ ] `game-103` **S** **Jass and Schneaggo: a turn can be blocked in the next match** (found with the same bug in Tarock, 2026-12-28). `sentStep`, the step of the last move sent, is never cleared when the table moves on, and the view model outlives the match. A new match counts its steps from the start, so at the same step the own turn shows nothing to do. Fix as in `C/games/presentation/live/tarock/TarockViewModel.kt` (`withMatch`): keep it only while the step is the same. Places: `C/games/presentation/live/jass/JassLiveViewModel.kt:72`, `C/games/presentation/live/schneaggo/SchneaggoViewModel.kt:67`. Jass also doesn't clear it when the server refuses a move, the other two do.
 
 ## P3
 

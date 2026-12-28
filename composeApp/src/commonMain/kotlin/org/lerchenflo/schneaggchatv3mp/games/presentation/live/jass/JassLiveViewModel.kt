@@ -41,6 +41,7 @@ class JassLiveViewModel(
             .collectInto { copy(users = it) }
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentStep = null) }
+        repository.refusals.collectInto { copy(sentStep = null) }
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -69,10 +70,16 @@ class JassLiveViewModel(
         viewModelScope.launch { collect { value -> _state.update { it.change(value) } } }
     }
 
+    /**
+     * Shows [newMatch]. What was picked or sent only stays as long as it still fits to it.
+     * Keywords: match, table, step, turn, follow, state
+     */
     private fun JassLiveState.withMatch(newMatch: JassMatch?): JassLiveState {
         val isNewRound = newMatch?.table?.round != table?.round
         return copy(
             match = newMatch,
+            // Every match counts its steps from the start, so an old one would block the same step of the next match
+            sentStep = sentStep.takeIf { newMatch?.table?.step == table?.step },
             selectedCard = selectedCard?.takeIf { it in newMatch?.hand?.cards.orEmpty() },
             saysWeis = saysWeis && !isNewRound,
             laidAway = laidAwayIn(newMatch?.table),

@@ -152,7 +152,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
 ### Games → `games.md`
 - `game-3` · S · Crossword leaderboard after the change of the puzzles
-- `game-103` · S · Jass and Schneaggo: a turn can be blocked in the next match
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
