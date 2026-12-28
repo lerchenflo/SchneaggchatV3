@@ -75,6 +75,13 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
+- `game-103` · M · Crash when a new online game starts: Schneagg.io, Rodeo, maybe others (games.md)
+- `game-104` · S · Schneagg.io: whoever is enclosed dies at once, server (games.md)
+- `game-105` · S · Tic Tac Toe: no switch in the settings can be changed, check the other games too (games.md)
+- `game-106` · M · Brennerautobahn: driving on the far left is a cheat, app and server (games.md)
+- `game-107` · M · Brennerautobahn: too slow on weak phones, low quality setting during the race (games.md)
+- `game-108` · L · Brennerautobahn: extreme mode, steep mountain pass with hairpin bends, app and server (games.md)
+- `game-109` · L · Last of these: Snail Rush: setting for the lanes, higher camera, more like Subway Surfers, app and server (games.md)
 - `game-96` · S · Brennerautobahn: a boost the server refuses after a lost connection, ask the user (games.md)
 - `game-99` · M · Brennerautobahn: rest of the display list: sense of speed, finish screen, desktop layout, look of the damage (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
@@ -227,6 +234,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `arch-22` · L · Global error/action events as app-level state
 - `arch-23` · L · Add tests to everything
 - `arch-28` · L · A small set of shared UI components (about 10 to 15), one button everywhere
+- `arch-29` · L · Split `composeApp` into several Gradle modules
 
 ### Platforms → `platforms.md`
 - `plat-6` · M · Several KMP libraries are built against an older material3 than the app resolves (1.12.0-alpha03): …
