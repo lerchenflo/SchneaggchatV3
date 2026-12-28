@@ -62,6 +62,10 @@ const val HAIRPIN_RAIL_PRESS = 4.0
 const val RAIL_PRESS_BRAKE = 34.0
 const val RAIL_PRESS_MS = 1_100L
 
+/** In a hairpin so much longer for every meter per second above [HAIRPIN_HOLDS], or the rail would be the best brake. */
+private const val HAIRPIN_PRESS_MS = 300
+private const val HAIRPIN_HOLDS = 38 * KMH
+
 const val SPIN_MS = 900L
 /** Of the steering during a spin. */
 const val SPIN_CONTROL = 0.4
@@ -164,6 +168,10 @@ fun pressedOutwards(steer: Double, speed: Double, bend: Double, car: CarValues, 
 
 /** How hard the car may be pressed against the rail in this [bend]. */
 fun railPressIn(bend: Double): Double = if (abs(bend) > HAIRPIN_FROM) HAIRPIN_RAIL_PRESS else RAIL_PRESS
+
+/** How long a car that is pressed too hard against the rail at this [speed] slows down. */
+fun railPressMillis(bend: Double, speed: Double): Long =
+    RAIL_PRESS_MS + if (abs(bend) > HAIRPIN_FROM) ((speed - HAIRPIN_HOLDS).coerceAtLeast(0.0) * HAIRPIN_PRESS_MS).toLong() else 0
 
 /** Sideways speeds of a car whose tires hold. [wheel]: across its lane. [drift]: because the road has turned and the car has not. */
 data class Steered(val wheel: Double = 0.0, val drift: Double = 0.0) {

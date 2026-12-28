@@ -182,9 +182,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
                 railHitAgainAt = time + RAIL_PAUSE_MS
             }
             val isAgainstTip = strength > TIP_HOLDS && rules.shortcuts.isAtTip(state.place, state.x)
-            if (isAgainstTip || pressedBy(isRight = state.x > right) > railPressIn(rules.shortcuts.bendAt(state.place, state.x))) {
+            val bend = rules.shortcuts.bendAt(state.place, state.x)
+            if (isAgainstTip || pressedBy(isRight = state.x > right) > railPressIn(bend)) {
                 loseControl(RAIL_PRESS_MS)
-                pressedUntil = time + RAIL_PRESS_MS
+                pressedUntil = maxOf(pressedUntil, time + railPressMillis(bend, state.speed))
             }
             stopSideways()
             val speed = (state.speed - RAIL_BRAKE * rules.impact.share * STEP_MS / 1000.0).coerceAtLeast(lowest)
