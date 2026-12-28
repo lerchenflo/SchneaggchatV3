@@ -55,7 +55,7 @@ private const val ROCK_CORNER = 0.25f
 
 private const val ROCK_SHAKES = 4
 
-private val CUTS = setOf(IoFeedType.TRAIL_CUT, IoFeedType.EXTRA_SAVED, IoFeedType.SELF_CRASH, IoFeedType.ZONE_DEATH)
+private val CUTS = setOf(IoFeedType.TRAIL_CUT, IoFeedType.ENCLOSED, IoFeedType.EXTRA_SAVED, IoFeedType.SELF_CRASH, IoFeedType.ZONE_DEATH)
 
 /** What happened on the board and is shown for a moment: a snail was cut or filled an area, or the own one got points or hit a rock. */
 internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) {

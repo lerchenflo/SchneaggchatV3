@@ -24,6 +24,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RACER_PICTURE_VERSION
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerPicture
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerPictureSlot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.toLiveLook
@@ -63,6 +66,7 @@ class RacerLiveViewModel(
             .collectInto { copy(users = it) }
         viewModelScope.launch { for (move in moves) repository.play(move) }
         viewModelScope.launch { keepRacing() }
+        viewModelScope.launch { fetchPicture() }
         viewModelScope.launch {
             fetchLastCar()
             tellOwnCar()
@@ -77,6 +81,7 @@ class RacerLiveViewModel(
             is RacerLiveAction.OnLightHornHold -> _state.value.race?.holdLightHorn(action.isHeld)
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
             is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
+            RacerLiveAction.OnPictureSwitch -> switchPicture()
             RacerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }
             RacerLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             RacerLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
@@ -125,6 +130,16 @@ class RacerLiveViewModel(
         _state.update { it.choose(car) }
         val chosen = ChosenCars(car.model, car.paint, _state.value.pickedPaints)
         gameSaves.saveAsync(LastCarSlot, ChosenCars.serializer(), LAST_CAR_VERSION, GameDifficulty.MEDIUM, chosen)
+    }
+
+    private suspend fun fetchPicture() {
+        val picture = gameSaves.load(RacerPictureSlot, RacerPicture.serializer(), RACER_PICTURE_VERSION)?.data ?: return
+        _state.update { it.copy(hasPlainPicture = picture.isPlain) }
+    }
+
+    private fun switchPicture() {
+        _state.update { it.copy(hasPlainPicture = !it.hasPlainPicture) }
+        gameSaves.saveAsync(RacerPictureSlot, RacerPicture.serializer(), RACER_PICTURE_VERSION, GameDifficulty.MEDIUM, RacerPicture(_state.value.hasPlainPicture))
     }
 
     private suspend fun keepRacing() {

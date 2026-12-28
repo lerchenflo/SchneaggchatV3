@@ -3232,12 +3232,13 @@
     <string name="live_error_not_online">Your friend is not here anymore</string>
     <string name="live_io_loading">Building the map…</string>
     <string name="live_io_bot">Bot</string>
-    <string name="live_io_how_to">Swipe to steer. Circle new land and come back to yours. More than half of an area pays points. Nobody may touch your trail!</string>
+    <string name="live_io_how_to">Swipe to steer. Circle new land and come back to yours. More than half of an area pays points. Whoever you encircle is out, and nobody may touch your trail!</string>
     <string name="live_io_team_mates">In your team: %1$s. Same color, and you can’t cut each other</string>
     <string name="live_io_back_soon">Back in a moment…</string>
     <string name="live_io_watching">You are watching %1$s</string>
     <string name="live_io_watch_next">Watch the next one</string>
     <string name="live_io_feed_cut">%1$s cut the trail of %2$s</string>
+    <string name="live_io_feed_enclosed">%1$s encircled %2$s</string>
     <string name="live_io_feed_self">%1$s ran into their own trail</string>
     <string name="live_io_feed_zone">%1$s was outside the zone</string>
     <string name="live_io_feed_bot_taken">%1$s took over a bot</string>
@@ -3614,7 +3615,7 @@
     <string name="live_io_lantern">Lantern</string>
     <string name="live_io_feed_saved">%1$s was saved by an extra life</string>
     <string name="live_rules">How to play</string>
-    <string name="live_rules_io">Drive out of your land, circle new land and come back, then it is yours. While you are outside you leave a trail. If an enemy or you yourself drive over it, you are out. Drive over the trails of the others, that is worth 1 point.</string>
+    <string name="live_rules_io">Drive out of your land, circle new land and come back, then it is yours. While you are outside you leave a trail. If an enemy or you yourself drive over it, you are out. Whoever is inside when you close a circle is out too. Drive over the trails of the others, that is worth 1 point.</string>
     <string name="live_rules_io_areas">Areas</string>
     <string name="live_rules_io_areas_text">Does more than half of it belong to your team? Then you get this many points every 10 seconds</string>
     <string name="live_rules_io_extra_life_text">Saves you once, only your trail is gone</string>
@@ -4100,10 +4101,12 @@
     <string name="live_setting_kilometers">Distance</string>
     <string name="live_setting_traffic">Traffic</string>
     <string name="live_setting_lanes">Lanes per direction</string>
+    <string name="live_setting_track_lanes">Lanes</string>
     <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
     <string name="live_setting_curves">Curves</string>
     <string name="live_setting_curves_description">Too fast in a tight one and you drift outwards. With "None" the road is straight and flat</string>
     <string name="live_option_curves_strong">Strong</string>
+    <string name="live_option_curves_extreme">Extreme (mountain pass)</string>
     <string name="live_setting_impact">Crashes</string>
     <string name="live_setting_impact_description">How much a crash costs. With "None" it only slows you down</string>
     <string name="live_option_impact_none">None</string>
@@ -4122,6 +4125,8 @@
     <string name="live_racer_hazard_lights">Hazard lights</string>
     <string name="live_racer_light_horn">Flash the lights</string>
     <string name="live_racer_more_controls">More controls</string>
+    <string name="live_racer_picture_plain">Simple picture, runs faster</string>
+    <string name="live_racer_picture_full">Full picture</string>
     <string name="live_racer_look_back">Look back</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost ready!</string>

@@ -56,6 +56,9 @@ const val RAIL_BRAKE = 6.0
  * [RAIL_PRESS_BRAKE] for [RAIL_PRESS_MS] from then on, however soft crashes are: whoever does not brake for a sharp bend must not be faster.
  */
 const val RAIL_PRESS = 12.0
+
+/** The same in a hairpin: nobody gets around it along the rail. */
+const val HAIRPIN_RAIL_PRESS = 4.0
 const val RAIL_PRESS_BRAKE = 34.0
 const val RAIL_PRESS_MS = 1_100L
 
@@ -102,7 +105,7 @@ fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting
     else -> -ROLL_OUT - AIR_DRAG * speed * speed - GRAVITY * slope
 }
 
-/** Nobody drives slower than this at [millis], the same for everybody. */
+/** On a road without hairpins, see [RaceRules.lowestAt]. */
 fun lowestSpeed(millis: Long, isPaceRising: Boolean): Double =
     if (isPaceRising) (MIN_SPEED + PACE_PER_MINUTE * millis / 60_000).coerceIn(MIN_SPEED, HIGHEST_PACE) else MIN_SPEED
 
@@ -136,12 +139,31 @@ const val BEND_SECONDS = 0.45
 /** Nobody gets faster than this to the outside. */
 private const val MOST_OUTWARDS = 24.0
 
+/** One by the radius: from the first on a bend is a hairpin and pulls more than its radius says, from the second on by all of [HAIRPIN_PULL]. */
+private const val HAIRPIN_FROM = 1 / 50.0
+private const val HAIRPIN_FULL = 1 / 30.0
+private const val HAIRPIN_PULL = 1.4
+
+/** No hairpin pulls more than one with this radius in meters: about 35 to 40 km/h hold in all of them, however wide the road is. */
+private const val HARDEST_HAIRPIN = 17.0
+
+/** What a [bend] (see [RacerRoad.bendAt]) feels like for the tires. */
+private fun pullOf(bend: Double): Double {
+    val tightness = abs(bend)
+    if (tightness <= HAIRPIN_FROM) return bend
+    val pull = 1 + (HAIRPIN_PULL - 1) * smooth((tightness - HAIRPIN_FROM) / (HAIRPIN_FULL - HAIRPIN_FROM))
+    return sign(bend) * minOf(tightness * pull, 1 / HARDEST_HAIRPIN)
+}
+
 /** The sideways speed that the wheel has to make up for in a bend, to the outside. [bend] as in [RacerRoad.bendAt]. */
-fun outwardsIn(bend: Double, speed: Double): Double = -BEND_SECONDS * speed * speed * bend
+fun outwardsIn(bend: Double, speed: Double): Double = -BEND_SECONDS * speed * speed * pullOf(bend)
 
 /** How much of the pull to the outside the wheel does not hold, in meters per second each second. 0: it is turned enough. */
 fun pressedOutwards(steer: Double, speed: Double, bend: Double, car: CarValues, control: Double = 1.0): Double =
     ((abs(outwardsIn(bend, speed)) - sidewaysFor(steer, speed, car) * control * sign(bend)) / BEND_SECONDS).coerceAtLeast(0.0)
+
+/** How hard the car may be pressed against the rail in this [bend]. */
+fun railPressIn(bend: Double): Double = if (abs(bend) > HAIRPIN_FROM) HAIRPIN_RAIL_PRESS else RAIL_PRESS
 
 /** Sideways speeds of a car whose tires hold. [wheel]: across its lane. [drift]: because the road has turned and the car has not. */
 data class Steered(val wheel: Double = 0.0, val drift: Double = 0.0) {

@@ -36,6 +36,18 @@ object LastCarSlot : GameSaveSlot {
 
 const val LAST_CAR_VERSION = 1
 
+/** What somebody chose for this device. [isPlain]: only what is needed to drive, for slow ones. */
+@Serializable
+data class RacerPicture(val isPlain: Boolean = false)
+
+object RacerPictureSlot : GameSaveSlot {
+    // Part of the stored key: never change it once shipped
+    override val saveKey: String = "racer_picture"
+    override val daily: Boolean = false
+}
+
+const val RACER_PICTURE_VERSION = 1
+
 /** As many as there can be drivers. */
 const val CAR_PAINTS = 9
 

@@ -32,12 +32,17 @@ private const val REACHES_FURTHER = 10f
 /** So short that a bend looks round. */
 private const val STEP = 5f
 private const val STEPS = (PIECE_LENGTH / STEP).toInt()
+
+/** The same in a hairpin. */
+private const val PASS_STEP = 2f
+private const val PASS_STEPS = (PIECE_LENGTH / PASS_STEP).toInt()
 private const val DASH_EVERY = 15f
 private const val POST_EVERY = 15f
 private const val RAIL_POST_EVERY = 4f
 
 private val Asphalt = Color(0xFF5A5C60)
 private val Gravel = Color(0xFF7D776B)
+private val Wall = Color(0xFF8A847A)
 private val Line = Color(0xFFDCDCD6)
 private val Steel = Color(0xFFB4BAC0)
 private val SteelPost = Color(0xFF7E848A)
@@ -84,6 +89,27 @@ internal fun roadPiece(countryside: Countryside, lanes: Int, random: Random): Me
     }
 }
 
+/** A piece of a mountain pass, cut finely enough for its hairpins. The mountain around it is a [PassMountain]. */
+internal fun passPiece(lanes: Int): MeshShape = meshShape {
+    asphalt(lanes, PASS_STEP)
+    lines(lanes, PASS_STEP)
+    for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
+        guardRail(side, steps = PASS_STEPS)
+        gravel(side, PASS_STEP)
+        verge(side)
+    }
+}
+
+/** From the gravel down into the ground, a wall holds the road where the mountain falls away. */
+private fun MeshBuilder.verge(side: Float) {
+    val profile = listOf(1.5f to -0.02f, 2.3f to -0.25f, 2.6f to -3.5f)
+    skin(columns = PASS_STEPS + 1, rows = profile.size, glow = Finish.DULL.mark, color = { if (it.y < -1f) Wall else Gravel }) { column, row ->
+        val (outwards, height) = profile[row]
+        val share = column / PASS_STEPS.toFloat()
+        Point3(side * (PAVED_HALF + outwards), height, -PIECE_LENGTH * if (side > 0) 1f - share else share)
+    }
+}
+
 /** What a piece of the road is like where it goes around a hill: on the side of the shortcut there is only the rail, with a gap where that begins and ends. */
 internal enum class DetourPiece(val rail: ClosedFloatingPointRange<Float>) {
     BEGINS(LEAVES_AFTER..PIECE_LENGTH),
@@ -91,8 +117,19 @@ internal enum class DetourPiece(val rail: ClosedFloatingPointRange<Float>) {
     ENDS(0f..PIECE_LENGTH - JOINS_BEFORE + REACHES_FURTHER),
 }
 
-/** As [roadPiece], the shortcut is on the [side]. */
-internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, random: Random): MeshShape = meshShape {
+/** As [roadPiece] with nothing but the ground beside the road, for slow devices. */
+internal fun plainRoadPiece(lanes: Int): MeshShape = meshShape {
+    asphalt(lanes)
+    lines(lanes)
+    for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
+        guardRail(side)
+        gravel(side)
+        plainLand(side)
+    }
+}
+
+/** As [roadPiece], the shortcut is on the [side]. [isPlain]: as [plainRoadPiece]. */
+internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, random: Random, isPlain: Boolean = false): MeshShape = meshShape {
     asphalt(lanes)
     lines(lanes)
     besideRoad(side, lanes) {
@@ -101,50 +138,51 @@ internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, random: Ra
     }
     besideRoad(-side, lanes) {
         guardRail(-side)
-        delineators(-side)
         gravel(-side)
+        if (isPlain) return@besideRoad plainLand(-side)
+        delineators(-side)
         land(-side, random)
         trees(-side, random, near = 8, wood = 42)
     }
 }
 
 /** Everything flat is cut at the same places, or lines and asphalt would go through each other in a bend. */
-private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to: Float, y: Float, color: Color, finish: Finish = Finish.DULL) {
+private fun MeshBuilder.flat(x: ClosedFloatingPointRange<Float>, from: Float, to: Float, y: Float, color: Color, finish: Finish = Finish.DULL, step: Float = STEP) {
     var near = from
     while (near < to) {
-        val far = minOf((floor(near / STEP) + 1) * STEP, to)
+        val far = minOf((floor(near / step) + 1) * step, to)
         quad(Point3(x.start, y, -near), Point3(x.endInclusive, y, -near), Point3(x.endInclusive, y, -far), Point3(x.start, y, -far), color, finish.mark)
         near = far
     }
 }
 
-private fun MeshBuilder.asphalt(lanes: Int) {
+private fun MeshBuilder.asphalt(lanes: Int, step: Float = STEP) {
     val half = pavedHalf(lanes)
-    flat(-half..half, 0f, PIECE_LENGTH, 0f, Asphalt, Finish.ASPHALT)
+    flat(-half..half, 0f, PIECE_LENGTH, 0f, Asphalt, Finish.ASPHALT, step)
 }
 
-private fun MeshBuilder.gravel(side: Float) =
-    flat(if (side > 0) PAVED_HALF..PAVED_HALF + 1.6f else -PAVED_HALF - 1.6f..-PAVED_HALF, 0f, PIECE_LENGTH, -0.01f, Gravel, Finish.ASPHALT)
+private fun MeshBuilder.gravel(side: Float, step: Float = STEP) =
+    flat(if (side > 0) PAVED_HALF..PAVED_HALF + 1.6f else -PAVED_HALF - 1.6f..-PAVED_HALF, 0f, PIECE_LENGTH, -0.01f, Gravel, Finish.ASPHALT, step)
 
-private fun MeshBuilder.lines(lanes: Int) {
+private fun MeshBuilder.lines(lanes: Int, step: Float = STEP) {
     val edge = LANE * lanes
-    for (x in listOf(-0.17f, 0.17f)) flat(x - 0.07f..x + 0.07f, 0f, PIECE_LENGTH, 0.012f, Line)
+    for (x in listOf(-0.17f, 0.17f)) flat(x - 0.07f..x + 0.07f, 0f, PIECE_LENGTH, 0.012f, Line, step = step)
     for (side in listOf(-1f, 1f)) {
-        flat(side * edge - 0.08f..side * edge + 0.08f, 0f, PIECE_LENGTH, 0.012f, Line)
+        flat(side * edge - 0.08f..side * edge + 0.08f, 0f, PIECE_LENGTH, 0.012f, Line, step = step)
         for (lane in 1 until lanes) repeat((PIECE_LENGTH / DASH_EVERY).toInt()) { number ->
             val from = number * DASH_EVERY + 2f
-            flat(side * lane * LANE - 0.07f..side * lane * LANE + 0.07f, from, from + DASH, 0.012f, Line)
+            flat(side * lane * LANE - 0.07f..side * lane * LANE + 0.07f, from, from + DASH, 0.012f, Line, step = step)
         }
     }
 }
 
 /** With the folded profile of a real one, so it catches the light in stripes. */
-private fun MeshBuilder.guardRail(side: Float, along: ClosedFloatingPointRange<Float> = 0f..PIECE_LENGTH) {
+private fun MeshBuilder.guardRail(side: Float, along: ClosedFloatingPointRange<Float> = 0f..PIECE_LENGTH, steps: Int = STEPS) {
     val profile = listOf(0f to 0.42f, 0.07f to 0.47f, 0.07f to 0.53f, 0.015f to 0.58f, 0.07f to 0.63f, 0.07f to 0.69f, 0f to 0.74f)
-    skin(columns = STEPS + 1, rows = profile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
+    skin(columns = steps + 1, rows = profile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
         val (inwards, height) = profile[row]
         // From left to right for somebody on the road
-        val share = column / STEPS.toFloat()
+        val share = column / steps.toFloat()
         Point3(side * (RAIL_AT - inwards), height, -mix(along.start, along.endInclusive, if (side > 0) 1f - share else share))
     }
     repeat((PIECE_LENGTH / RAIL_POST_EVERY).toInt()) { number ->

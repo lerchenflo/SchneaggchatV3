@@ -41,6 +41,7 @@ internal fun RacerScene(
     steering: RacerSteering,
     followedId: String?,
     ownCar: CarLook,
+    hasPlainPicture: Boolean,
     users: Map<String, UserIdentity>,
     serverNow: () -> Long,
     onShown: () -> Unit,
@@ -55,13 +56,14 @@ internal fun RacerScene(
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
+    val wantsPlain by rememberUpdatedState(hasPlainPicture)
     val currentSteering by rememberUpdatedState(steering)
     // The other cars get their details during the race
     val prepare = suspend {
         RacerMeshes.prepare(race.rules.lanes)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, wantsPlain = { wantsPlain }) { stage ->
         val clock = FrameClock(serverNow)
         RacerShow(
             stage = stage,

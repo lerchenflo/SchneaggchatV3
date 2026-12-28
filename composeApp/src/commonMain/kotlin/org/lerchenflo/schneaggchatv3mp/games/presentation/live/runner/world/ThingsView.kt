@@ -5,7 +5,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.PLATFORM_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerPace
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.laneX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.mix
@@ -49,7 +48,7 @@ private const val GRAVITY = 22f
 private const val KNOCK_SPIN = 9f
 
 /** Obstacles, platforms and items. A figure that is passed is used again for the next thing of its kind. */
-internal class ThingsView(private val stage: RunnerStage, private val pace: RunnerPace) {
+internal class ThingsView(private val stage: RunnerStage, private val pace: RunnerPace, private val track: RunnerTrack) {
 
     private class ShownThing(val thing: RunnerObject, val figure: StageThing, val pool: FigurePool, val glow: StageThing?) {
         var knockedAt: Long? = null
@@ -113,7 +112,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     fun findRushingVehicles(distance: Double, followedX: Float, now: Long, onRush: (aside: Float) -> Unit) = shown.values.forEach {
         if (it.thing.speed == null || it.hasRushedPast || it.thing.placeAt(now, pace) > distance) return@forEach
         it.hasRushedPast = true
-        onRush(toWorldX(laneX(it.thing.lane)) - followedX)
+        onRush(track.middleOf(it.thing.lane) - followedX)
     }
 
     /** [distance] and [followedX]: where the snail is that the camera runs behind, at [cameraX]. */
@@ -142,7 +141,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
     private fun makeRoomBehind(shown: ShownThing, distance: Double, followedX: Float, cameraX: Float, now: Long) {
         val thing = shown.thing
         val passed = (distance - thing.placeAt(now, pace) - (thing.length ?: 0.0)).toFloat()
-        val x = toWorldX(laneX(thing.lane))
+        val x = track.middleOf(thing.lane)
         val isBeside = minOf(abs(x - followedX), abs(x - cameraX)) > LANE * SINKS_WITHIN_LANES
         when {
             shown.isGate -> shown.openShare = maxOf(shown.openShare, shareBetween(passed, STARTS_TO_OPEN_BEHIND, OPEN_BEHIND))
@@ -189,7 +188,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
             else -> 1.0
         }
         shown.figure.moveTo(
-            x = toWorldX(laneX(thing.lane)),
+            x = track.middleOf(thing.lane),
             y = -SINK_DEPTH * shown.sunkShare,
             z = toWorldZ(place),
             scaleX = spread,
@@ -218,7 +217,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
 
     private fun hover(shown: ShownThing, seconds: Float) {
         val thing = shown.thing
-        val x = toWorldX(laneX(thing.lane))
+        val x = track.middleOf(thing.lane)
         val z = toWorldZ(thing.at)
         val height = (thing.height ?: 0.0).toFloat()
         shown.figure.moveTo(x, height + 0.35f + 0.12f * sin(seconds * 3f) - SINK_DEPTH * shown.sunkShare, z, turn = ITEM_SWING * sin(seconds * 2.2f), scaleX = ITEM_SCALE)
@@ -231,7 +230,7 @@ internal class ThingsView(private val stage: RunnerStage, private val pace: Runn
         val thing = shown.thing
         val aside = if (thing.id % 2 == 0) KNOCK_ASIDE else -KNOCK_ASIDE
         shown.figure.moveTo(
-            x = toWorldX(laneX(thing.lane)) + aside * seconds,
+            x = track.middleOf(thing.lane) + aside * seconds,
             y = KNOCK_UP * seconds - GRAVITY / 2 * seconds * seconds,
             z = toWorldZ(thing.at) - KNOCK_AHEAD * seconds,
             pitch = -KNOCK_SPIN * seconds,

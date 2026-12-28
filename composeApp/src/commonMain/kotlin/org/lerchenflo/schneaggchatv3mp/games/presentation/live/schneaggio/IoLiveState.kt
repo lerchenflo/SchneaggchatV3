@@ -70,14 +70,16 @@ data class IoLiveState(
             return chosenWatchedSlot?.takeIf { it in living } ?: living.maxByOrNull { match?.scores?.get(it)?.points ?: 0 }
         }
 
-    /** Whoever cut the own trail is the first one to watch. */
+    /** Whoever cut the own trail or closed a loop around the own snail is the first one to watch. */
     fun withMatch(newMatch: IoMatch?): IoLiveState {
         val updated = copy(match = newMatch)
         if (!isOwnSnailAlive || updated.isOwnSnailAlive) return updated
-        val crash = newMatch?.feed?.lastOrNull { it.type == IoFeedType.TRAIL_CUT && it.slot == updated.ownSlot?.slot }
+        val crash = newMatch?.feed?.lastOrNull { it.type in KILLS && it.slot == updated.ownSlot?.slot }
         return updated.copy(chosenWatchedSlot = crash?.by)
     }
 }
+
+private val KILLS = setOf(IoFeedType.TRAIL_CUT, IoFeedType.ENCLOSED)
 
 sealed interface IoLiveAction {
     /** [angle] in radians, 0 = right, pi/2 = down. */

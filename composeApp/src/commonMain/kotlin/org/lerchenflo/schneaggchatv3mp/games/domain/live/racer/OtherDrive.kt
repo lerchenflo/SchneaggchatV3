@@ -100,7 +100,7 @@ class OtherDrive(
 
     /** Goes on from the last report as the phone of its driver works it out, see [RacerCar]. */
     private fun guessAt(now: Long): CarState {
-        val lowest = lowestSpeed(now, rules.isPaceRising)
+        val lowest = rules.lowestAt(now, report.state.place)
         val held = if (report.state.isSliding) 0.0 else heldPush
         val shortcuts = rules.shortcuts
         var car = report.state

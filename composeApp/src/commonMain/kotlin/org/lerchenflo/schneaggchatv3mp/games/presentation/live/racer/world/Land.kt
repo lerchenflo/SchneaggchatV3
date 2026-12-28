@@ -13,13 +13,14 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 internal val Meadow = Color(0xFF667650)
-private val HighMeadow = Color(0xFF868A5E)
+internal val HighMeadow = Color(0xFF868A5E)
 internal val WoodFloor = Color(0xFF33432C)
-private val Rock = Color(0xFF8B8880)
+internal val Rock = Color(0xFF8B8880)
 
 /** Meters from the edge of the road. */
 internal val LandRows = listOf(1.5f, 5f, 12f, 22f, 36f, 54f, 70f, 86f, 102f, 118f, 134f, 150f, 164f, 178f)
 private const val COLUMNS = 25
+private const val PLAIN_COLUMNS = 13
 
 private const val WOODS_PER_SIDE = 5
 private const val TREES_PER_WOOD = 16
@@ -33,6 +34,12 @@ internal fun MeshBuilder.land(side: Float, random: Random) {
         onLand(side, LandRows[row], if (side > 0) along - PIECE_LENGTH else -along)
     }
     woods.forEach { wood -> repeat(TREES_PER_WOOD) { standing(wood.anyPlace(side, random)) { farSpruce(random, random.between(8f, 15f)) } } }
+}
+
+/** The same hills without anything on them. */
+internal fun MeshBuilder.plainLand(side: Float) = skin(PLAIN_COLUMNS, LandRows.size, glow = Finish.GRASS.mark, color = { groundAt(it, woods = emptyList()) }) { column, row ->
+    val along = PIECE_LENGTH * column / (PLAIN_COLUMNS - 1f)
+    onLand(side, LandRows[row], if (side > 0) along - PIECE_LENGTH else -along)
 }
 
 /** Not too close to the ends of a piece, there all of them have to look the same. */
@@ -51,7 +58,7 @@ private class Wood(private val outwards: Float, private val z: Float) {
 private fun groundAt(point: Point3, woods: List<Wood>): Color {
     val grass = lerp(Meadow, HighMeadow, shareBetween(point.y, 8f, 30f))
     val ground = lerp(grass, Rock, shareBetween(point.y, 34f, 50f))
-    return lerp(ground, WoodFloor, woods.maxOf { it.shareAt(point) })
+    return lerp(ground, WoodFloor, woods.maxOfOrNull { it.shareAt(point) } ?: 0f)
 }
 
 /** The same at both ends of a piece. */

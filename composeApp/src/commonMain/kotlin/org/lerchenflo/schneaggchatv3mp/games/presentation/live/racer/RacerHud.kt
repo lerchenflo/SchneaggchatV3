@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Landscape
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -58,6 +59,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_jam_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_more_controls
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_picture_full
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_picture_plain
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_sharp_bend_ahead
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_touch
@@ -96,6 +99,7 @@ internal fun SharpBendWarning(bend: SharpBendAhead, modifier: Modifier = Modifie
 @Composable
 internal fun BoxScope.DrivingControls(
     steering: RacerSteering,
+    hasPlainPicture: Boolean,
     numbers: RacerNumbers,
     needle: State<Float>,
     isWide: Boolean,
@@ -104,7 +108,7 @@ internal fun BoxScope.DrivingControls(
     val hasPad = steering.way == SteeringWay.TOUCH
     val brake = @Composable { BrakePedal(isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        SignalButtons(steering, numbers, isWide, onAction)
+        SignalButtons(steering, hasPlainPicture, numbers, isWide, onAction)
         if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
@@ -124,9 +128,9 @@ internal fun BoxScope.DrivingControls(
 
 /** Everything that has a key too, but the pedals and the wheel. It also shows how full the boost is. */
 @Composable
-internal fun BoxScope.KeyboardControls(steering: RacerSteering, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
+internal fun BoxScope.KeyboardControls(steering: RacerSteering, hasPlainPicture: Boolean, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        SignalButtons(steering, numbers, isWide, onAction)
+        SignalButtons(steering, hasPlainPicture, numbers, isWide, onAction)
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
@@ -134,9 +138,9 @@ internal fun BoxScope.KeyboardControls(steering: RacerSteering, numbers: RacerNu
     }
 }
 
-/** The light horn, and beside it a button that folds out everything one rarely needs: blinkers, look back and the way of steering. */
+/** The light horn, and beside it a button that folds out everything one rarely needs: blinkers, look back, the way of steering and the simple picture. */
 @Composable
-private fun SignalButtons(steering: RacerSteering, numbers: RacerNumbers, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
+private fun SignalButtons(steering: RacerSteering, hasPlainPicture: Boolean, numbers: RacerNumbers, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
     var isOpen by rememberSaveable { mutableStateOf(false) }
     val isLit by rememberBlinking(numbers.blinker)
     val blinker = @Composable { side: BlinkerSide -> BlinkerButton(side, numbers.blinker, isLit, onPress = { onAction(RacerLiveAction.OnBlinkerPress(it)) }) }
@@ -145,6 +149,7 @@ private fun SignalButtons(steering: RacerSteering, numbers: RacerNumbers, isWide
         { blinker(BlinkerSide.RIGHT) },
         { blinker(BlinkerSide.HAZARD) },
         { LookBackButton(steering) },
+        { PictureSwitch(hasPlainPicture, onPress = { onAction(RacerLiveAction.OnPictureSwitch) }) },
         if (steering.canTilt) { { SteeringSwitch(steering) } } else null,
     )
     AnimatedVisibility(visible = isOpen) {
@@ -159,6 +164,17 @@ private fun SignalButtons(steering: RacerSteering, numbers: RacerNumbers, isWide
         LightHornButton(onHold = { onAction(RacerLiveAction.OnLightHornHold(it)) })
         MoreButton(isOpen, numbers.blinker, isLit, onPress = { isOpen = !isOpen })
     }
+}
+
+/** Lit while the surroundings are left out. */
+@Composable
+private fun PictureSwitch(hasPlainPicture: Boolean, onPress: () -> Unit) = RoundButton(
+    label = stringResource(if (hasPlainPicture) Res.string.live_racer_picture_full else Res.string.live_racer_picture_plain),
+    color = if (hasPlainPicture) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+    size = BLINKER_SIZE,
+    onPress = onPress,
+) {
+    Icon(imageVector = Icons.Default.Landscape, contentDescription = null, modifier = Modifier.size(26.dp))
 }
 
 /** While the others are folded in, it shows a blinker that was left on. */

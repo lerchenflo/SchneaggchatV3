@@ -27,14 +27,17 @@ private const val PEBBLES = 60
 private const val STONES = 16
 private const val TUFTS = 70
 
+/** The width of one of so many [lanes] while the track is still built for [LANES] of them, see [forLanes]. */
+internal fun laneOf(lanes: Int): Float = TRACK_HALF * 2 / lanes
+
 /** The road with [land] on both sides, or up to the walls. Everything small on it is there to feel the speed. */
-internal fun groundShape(colors: GroundColors, land: Land?, random: Random): MeshShape = meshShape {
+internal fun groundShape(colors: GroundColors, land: Land?, lanes: Int, random: Random): MeshShape = meshShape {
     repeat(STRIPS) { strip ->
         val near = -strip * STRIP
         val landColor = if (strip % 2 == 1) colors.darkLand else colors.land
         if (land != null) landStrip(land, near, landColor) else floorToWalls(near, landColor)
-        colors.surface(this, near, colors, random)
-        for (line in 1 until LANES) box(Point3(-TRACK_HALF + line * LANE, 0f, near - STRIP * 0.4f), 0.16f, 0.03f, STRIP * 0.55f, colors.line, glow = colors.lineGlow)
+        colors.surface(this, near, colors, lanes, random)
+        for (line in 1 until lanes) box(Point3(-TRACK_HALF + line * laneOf(lanes), 0f, near - STRIP * 0.4f), 0.16f, 0.03f, STRIP * 0.55f, colors.line, glow = colors.lineGlow)
         curbs(near, colors)
     }
     repeat(PEBBLES) { stone(onRoad(random), size = 0.03f + random.nextFloat() * 0.04f, colors.stone, random) }

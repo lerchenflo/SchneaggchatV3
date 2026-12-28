@@ -16,7 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.RunnerWorldInput
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.fillWithSample
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.FirstSceneShapes
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.firstSceneShapes
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.SceneWorkshop
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LobbyWarmUp
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageView
@@ -46,7 +46,7 @@ internal fun RunnerScene(
     val pictures by rememberUpdatedState(rememberStagePictures(users))
     val currentFollowedId by rememberUpdatedState(followedId)
     val scope = rememberCoroutineScope()
-    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, prepare = { FirstSceneShapes }) { stage ->
+    StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, prepare = { firstSceneShapes(race.lanes) }) { stage ->
         val clock = FrameClock(serverNow)
         RunnerShow(
             stage = stage,
@@ -55,7 +55,7 @@ internal fun RunnerScene(
                 serverTimeAt = clock::exactTimeAt,
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
-                workshop = SceneWorkshop(scope),
+                workshop = SceneWorkshop(scope, race.lanes),
             ),
         )
     }
@@ -63,4 +63,4 @@ internal fun RunnerScene(
 
 /** For the lobby, see [LobbyWarmUp]. */
 @Composable
-internal fun RunnerWarmUp(isRaceOpen: Boolean) = LobbyWarmUp(isRaceOpen, prepare = { FirstSceneShapes }, fill = ::fillWithSample)
+internal fun RunnerWarmUp(isRaceOpen: Boolean, lanes: Int) = LobbyWarmUp(isRaceOpen, prepare = { firstSceneShapes(lanes) }, fill = ::fillWithSample)

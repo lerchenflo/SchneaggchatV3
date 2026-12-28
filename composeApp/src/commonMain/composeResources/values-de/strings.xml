@@ -3227,12 +3227,13 @@
     <string name="live_error_not_online">Dein Freund ist nicht mehr hier</string>
     <string name="live_io_loading">Karte wird gebaut…</string>
     <string name="live_io_bot">Bot</string>
-    <string name="live_io_how_to">Wische zum Lenken. Umkreise neues Land und komm zu deinem zurück. Mehr als die Hälfte eines Gebiets bringt Punkte. Niemand darf deine Spur berühren!</string>
+    <string name="live_io_how_to">Wische zum Lenken. Umkreise neues Land und komm zu deinem zurück. Mehr als die Hälfte eines Gebiets bringt Punkte. Wen du einkreist, der ist raus, und niemand darf deine Spur berühren!</string>
     <string name="live_io_team_mates">In deinem Team: %1$s. Gleiche Farbe, und ihr könnt euch nicht schneiden</string>
     <string name="live_io_back_soon">Gleich geht's weiter…</string>
     <string name="live_io_watching">Du schaust %1$s zu</string>
     <string name="live_io_watch_next">Nächsten anschauen</string>
     <string name="live_io_feed_cut">%1$s hat die Spur von %2$s durchtrennt</string>
+    <string name="live_io_feed_enclosed">%1$s hat %2$s eingekreist</string>
     <string name="live_io_feed_self">%1$s ist in die eigene Spur gefahren</string>
     <string name="live_io_feed_zone">%1$s war außerhalb der Zone</string>
     <string name="live_io_feed_bot_taken">%1$s hat einen Bot übernommen</string>
@@ -3609,7 +3610,7 @@
     <string name="live_io_lantern">Laterne</string>
     <string name="live_io_feed_saved">%1$s wurde von einem Extraleben gerettet</string>
     <string name="live_rules">So geht's</string>
-    <string name="live_rules_io">Fahr aus deinem Land raus, umkreise neues Land und komm zurück, dann gehört es dir. Solange du draußen bist, ziehst du eine Spur. Fährt ein Gegner oder du selbst darüber, bist du raus. Fahr über die Spuren der anderen, das bringt 1 Punkt.</string>
+    <string name="live_rules_io">Fahr aus deinem Land raus, umkreise neues Land und komm zurück, dann gehört es dir. Solange du draußen bist, ziehst du eine Spur. Fährt ein Gegner oder du selbst darüber, bist du raus. Wer drin ist, wenn du einen Kreis schließt, ist auch raus. Fahr über die Spuren der anderen, das bringt 1 Punkt.</string>
     <string name="live_rules_io_areas">Gebiete</string>
     <string name="live_rules_io_areas_text">Mehr als die Hälfte gehört deinem Team? Dann gibt es alle 10 Sekunden so viele Punkte</string>
     <string name="live_rules_io_extra_life_text">Rettet dich einmal, nur deine Spur ist weg</string>
@@ -4095,10 +4096,12 @@
     <string name="live_setting_kilometers">Strecke</string>
     <string name="live_setting_traffic">Verkehr</string>
     <string name="live_setting_lanes">Spuren pro Richtung</string>
+    <string name="live_setting_track_lanes">Spuren</string>
     <string name="live_setting_lanes_description">Bei nur einer überholst du auf der Gegenfahrbahn</string>
     <string name="live_setting_curves">Kurven</string>
     <string name="live_setting_curves_description">Zu schnell in einer engen Kurve treibt es dich nach außen. Bei „Keine“ ist die Straße gerade und eben</string>
     <string name="live_option_curves_strong">Stark</string>
+    <string name="live_option_curves_extreme">Extrem (Bergpass)</string>
     <string name="live_setting_impact">Unfälle</string>
     <string name="live_setting_impact_description">Wie viel ein Unfall kostet. Bei „Keine“ wirst du nur langsamer</string>
     <string name="live_option_impact_none">Keine</string>
@@ -4117,6 +4120,8 @@
     <string name="live_racer_hazard_lights">Warnblinker</string>
     <string name="live_racer_light_horn">Lichthupe</string>
     <string name="live_racer_more_controls">Weitere Tasten</string>
+    <string name="live_racer_picture_plain">Einfaches Bild, läuft schneller</string>
+    <string name="live_racer_picture_full">Volles Bild</string>
     <string name="live_racer_look_back">Zurückschauen</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost bereit!</string>

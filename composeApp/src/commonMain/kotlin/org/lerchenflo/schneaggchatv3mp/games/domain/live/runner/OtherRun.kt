@@ -15,8 +15,8 @@ private const val CATCH_UP_DISTANCE_MILLIS = 250.0
 private const val LATE_SECONDS = 0.15
 
 /** Follows what the server tells about somebody else. */
-class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPace, now: Long, grounds: List<RunnerObject>) : Run(status, startsAt) {
-    override var body = status.toBody(pace, startsAt, now, grounds)
+class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPace, private val lanes: Int, now: Long, grounds: List<RunnerObject>) : Run(status, startsAt) {
+    override var body = status.toBody(pace, lanes, startsAt, now, grounds)
         private set
 
     private val comingSteps = ArrayDeque<RunnerStep>()
@@ -81,7 +81,7 @@ class OtherRun(status: RunnerStatus, startsAt: Long, private val pace: RunnerPac
     /** The server sent the whole state again. */
     fun restart(now: Long, grounds: List<RunnerObject>) = smoothly {
         comingSteps.clear()
-        body = status.toBody(pace, startsAt, now, grounds)
+        body = status.toBody(pace, lanes, startsAt, now, grounds)
         outAt = status.outAt?.minus(startsAt)
     }
 

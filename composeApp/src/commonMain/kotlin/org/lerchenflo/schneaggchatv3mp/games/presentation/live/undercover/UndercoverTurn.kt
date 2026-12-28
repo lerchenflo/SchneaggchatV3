@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverLivePhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.UndercoverMatch
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveTextInput
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.requestFocusUntilSafe
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsKeyboardLeavingNoRoom
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
@@ -99,7 +101,8 @@ private fun WrongGuess(state: UndercoverLiveState, match: UndercoverMatch) {
 @Composable
 private fun TextTurn(title: String, typed: String, onAction: (UndercoverLiveAction) -> Unit) {
     val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(focusRequester) { focusRequester.requestFocusUntilSafe(focusManager) }
     val isKeyboardLeavingNoRoom by rememberIsKeyboardLeavingNoRoom()
     if (!isKeyboardLeavingNoRoom) TurnTitle(title)
     LiveTextInput(

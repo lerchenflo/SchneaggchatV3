@@ -51,7 +51,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val daytime = Daytime.of(race.startsAt)
     private val course = race.road.takeIf { it.curves != RoadCurves.NONE }?.toCourse(race.rules.shortcuts).also { stage.course = it }
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts)
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty())
+    private val mountain = if (race.road.hairpins.isEmpty()) null else PassView(stage, race.road, race.rules.lanes, workshop)
     private val shortcuts = ShortcutView(stage, race, workshop, daytime)
     private val bendSigns = BendSigns(stage, race.road, race.rules.shortcuts, race.rules.lanes)
     private val traffic = TrafficView(garage, daytime)
@@ -94,6 +95,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val place = followed.shown.place
         val looksBack = input.looksBack() && followed === race.own && followed.isDriving && !isOver
         road.show(place, looksBack)
+        mountain?.show(place)
         shortcuts.show(place, pictureSeconds)
         bendSigns.show(place)
         camera.haze(daytime.mood, shortcuts.hazeAt(place, followed.shown.x))
@@ -102,7 +104,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (isAlone) traffic.clear() else traffic.show(race, place, pictureSeconds, looksBack)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
-            figure.detailFor(distance = abs(drive.shown.place - place).toFloat())
+            figure.detailFor(distance = if (stage.isPlain) Float.MAX_VALUE else abs(drive.shown.place - place).toFloat())
             figure.show(drive, race.now, seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
@@ -115,7 +117,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     /** Who drives behind is never in the picture, but the light falls past the followed car onto the road. Whoever flashes goes before the nearest one. */
     private fun showLightFromBehind(followed: Drive) {
-        val behind = if (isOver || film.isRunning) emptyList() else race.carsBehind(followed).filter { it.gap < FLASH_REACH }
+        val behind = if (isOver || film.isRunning || stage.isPlain) emptyList() else race.carsBehind(followed).filter { it.gap < FLASH_REACH }
         val flasher = behind.lastOrNull { it.driver?.isFlashing(race.now) == true }
         val car = (flasher ?: behind.lastOrNull())?.takeIf { it.driver == null || it.driver !== race.own } ?: return lightFromBehind.switch(isOn = false)
         val figure = figureOf(followed)
@@ -134,7 +136,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         stage.turnSky(camera.heading)
         traffic.showTo(camera.eye, figure.z)
         race.drives.forEach { figureOf(it).showTo(camera.eye, figure.z) }
-        streaks.show(if (followed.isBoosting(race.now) && !looksBack) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        streaks.show(if (followed.isBoosting(race.now) && !looksBack && !stage.isPlain) 1f else 0f, seconds, from = Point3(figure.x, 0f, camera.eye.z))
         showSigns(followed, from = camera.eye.z, looksBack)
     }
 

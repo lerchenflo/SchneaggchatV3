@@ -182,6 +182,7 @@ private fun RunningRace(
             steering = steering,
             followedId = followedId,
             ownCar = state.ownCar,
+            hasPlainPicture = state.hasPlainPicture,
             users = state.users,
             serverNow = serverNow,
             onShown = { isShown = true },
@@ -286,8 +287,8 @@ private fun RaceControls(
                     modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 )
             }
-            isDesktop -> KeyboardControls(steering = steering, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
-            else -> DrivingControls(steering = steering, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
+            isDesktop -> KeyboardControls(steering = steering, hasPlainPicture = state.hasPlainPicture, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
+            else -> DrivingControls(steering = steering, hasPlainPicture = state.hasPlainPicture, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
         }
         StartCountdown(startsAt = overview.startsAt, howTo = howTo.takeUnless { state.isWatching }, serverNow = serverNow, modifier = Modifier.align(CountdownPlace))
         if (call != null) RaceCallText(call = call, modifier = Modifier.align(placeOf(call, isLow)))
