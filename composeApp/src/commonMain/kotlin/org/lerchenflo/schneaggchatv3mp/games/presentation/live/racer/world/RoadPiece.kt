@@ -117,14 +117,13 @@ internal enum class DetourPiece(val rail: ClosedFloatingPointRange<Float>) {
     ENDS(0f..PIECE_LENGTH - JOINS_BEFORE + REACHES_FURTHER),
 }
 
-/** As [roadPiece] with nothing but the ground beside the road, for slow devices. */
+/** As [roadPiece] with nothing beside the road but its rails, for slow devices. */
 internal fun plainRoadPiece(lanes: Int): MeshShape = meshShape {
     asphalt(lanes)
     lines(lanes)
     for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
         guardRail(side)
         gravel(side)
-        plainLand(side)
     }
 }
 
@@ -139,7 +138,7 @@ internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, random: Ra
     besideRoad(-side, lanes) {
         guardRail(-side)
         gravel(-side)
-        if (isPlain) return@besideRoad plainLand(-side)
+        if (isPlain) return@besideRoad
         delineators(-side)
         land(-side, random)
         trees(-side, random, near = 8, wood = 42)

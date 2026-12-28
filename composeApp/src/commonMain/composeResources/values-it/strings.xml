@@ -4114,6 +4114,7 @@
     <string name="live_racer_hazard_lights">Quattro frecce</string>
     <string name="live_racer_light_horn">Lampeggia</string>
     <string name="live_racer_more_controls">Altri comandi</string>
+    <string name="live_picture_fps">%1$d fps</string>
     <string name="live_racer_quality">Qualità grafica</string>
     <string name="live_racer_quality_automatic">Automatica</string>
     <string name="live_racer_quality_automatic_now">Automatica: %1$s</string>

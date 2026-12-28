@@ -60,10 +60,11 @@ private const val BICYCLES_EVERY = 5
 
 private val Vehicle.hasBicycles: Boolean get() = kind == VehicleKind.SMALL_CAR && look.mod(BICYCLES_EVERY) == 0
 
-/** The own car and whoever is close to it are drawn [detailed], the others [simple]. */
+/** The own car and whoever is close to it are drawn [detailed], the others [simple], and with a low picture quality [simplest]. */
 internal class DriverMeshes(shapeWith: (Detail) -> VehicleShape) {
     val simple = lastingVehicle { shapeWith(Detail.MEDIUM) }
     val detailed = lastingVehicle { shapeWith(Detail.FULL) }
+    val simplest = lastingVehicle { shapeWith(Detail.SIMPLE) }
 }
 
 private fun lastingVehicle(build: () -> VehicleShape) = LastingMeshes(build, upload = ::VehicleModel)
@@ -108,14 +109,19 @@ internal class Garage(private val stage: RunnerStage, private val workshop: Coro
 
     private inner class DriverModel(private val meshes: DriverMeshes) {
         val simple = stage.meshes(meshes.simple)
-        private var isOrdered = false
+        private val ordered = HashSet<LastingMeshes<VehicleShape, VehicleModel>>()
 
-        /** Null until it is worked out, that begins with the first question. */
-        fun detailed(): VehicleModel? {
-            val details = meshes.detailed
-            if (details.isPrepared) return stage.meshes(details)
-            if (!isOrdered) workshop.launch(Dispatchers.Default) { details.prepare() }
-            isOrdered = true
+        fun detailed(): VehicleModel? = finished(meshes.detailed)
+
+        fun simplest(): VehicleModel? = finished(meshes.simplest)
+
+        /**
+         * Null until it is worked out, that begins with the first question.
+         * Keywords: mesh, order, prepare, background, detail
+         */
+        private fun finished(wanted: LastingMeshes<VehicleShape, VehicleModel>): VehicleModel? {
+            if (wanted.isPrepared) return stage.meshes(wanted)
+            if (ordered.add(wanted)) workshop.launch(Dispatchers.Default) { wanted.prepare() }
             return null
         }
     }
@@ -124,7 +130,7 @@ internal class Garage(private val stage: RunnerStage, private val workshop: Coro
 
     fun driverCar(look: CarLook): VehicleFigure {
         val model = RacerMeshes.of(look).let { meshes -> driverModels.getOrPut(meshes) { DriverModel(meshes) } }
-        return VehicleFigure(stage, model.simple, LightColor(look.color), detailed = model::detailed)
+        return VehicleFigure(stage, model.simple, LightColor(look.color), finer = model::detailed, simpler = model::simplest)
     }
 
     fun lookOf(vehicle: Vehicle) = TrafficLook(vehicle.kind, TrafficPaints[vehicle.look.mod(TrafficPaints.size)], vehicle.hasBicycles)

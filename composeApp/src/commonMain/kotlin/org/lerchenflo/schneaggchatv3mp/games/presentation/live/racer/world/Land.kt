@@ -20,7 +20,6 @@ internal val Rock = Color(0xFF8B8880)
 /** Meters from the edge of the road. */
 internal val LandRows = listOf(1.5f, 5f, 12f, 22f, 36f, 54f, 70f, 86f, 102f, 118f, 134f, 150f, 164f, 178f)
 private const val COLUMNS = 25
-private const val PLAIN_COLUMNS = 13
 
 private const val WOODS_PER_SIDE = 5
 private const val TREES_PER_WOOD = 16
@@ -34,12 +33,6 @@ internal fun MeshBuilder.land(side: Float, random: Random) {
         onLand(side, LandRows[row], if (side > 0) along - PIECE_LENGTH else -along)
     }
     woods.forEach { wood -> repeat(TREES_PER_WOOD) { standing(wood.anyPlace(side, random)) { farSpruce(random, random.between(8f, 15f)) } } }
-}
-
-/** The same hills without anything on them. */
-internal fun MeshBuilder.plainLand(side: Float) = skin(PLAIN_COLUMNS, LandRows.size, glow = Finish.GRASS.mark, color = { groundAt(it, woods = emptyList()) }) { column, row ->
-    val along = PIECE_LENGTH * column / (PLAIN_COLUMNS - 1f)
-    onLand(side, LandRows[row], if (side > 0) along - PIECE_LENGTH else -along)
 }
 
 /** Not too close to the ends of a piece, there all of them have to look the same. */

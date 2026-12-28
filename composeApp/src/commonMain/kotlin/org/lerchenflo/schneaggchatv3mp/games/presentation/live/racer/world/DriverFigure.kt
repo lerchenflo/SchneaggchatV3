@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
@@ -10,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import kotlin.math.abs
 
 private const val BLINK_MILLIS = 110L
@@ -21,6 +23,9 @@ private const val FRONT_WHEELS_AHEAD = 1.3f
 /** In meters. Two of them, or a car that stays there would change all the time. */
 private const val NEAR_FROM = 25f
 private const val NEAR_UNTIL = 29f
+
+/** Only the car itself is that close. */
+private const val FOLLOWED_WITHIN = 0.5f
 
 /** In meters per second, for a car that is out. */
 private const val WRECKED_AT = 70f
@@ -67,9 +72,20 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     var z = 0f
         private set
 
-    /** [distance]: from whoever the camera follows, in meters. */
-    fun detailFor(distance: Float) {
-        car.isNear = distance < if (car.isNear) NEAR_UNTIL else NEAR_FROM
+    /**
+     * The nearer and the better the [quality], the finer the car is drawn. [distance]: from whoever the camera follows, in meters.
+     * Keywords: detail, distance, quality, mesh, near, simple
+     */
+    fun detailFor(distance: Float, quality: PictureQuality) {
+        val isNear = distance < if (car.detail == Detail.FULL) NEAR_UNTIL else NEAR_FROM
+        val isFollowed = distance < FOLLOWED_WITHIN
+        car.detail = when (quality) {
+            PictureQuality.BEST, PictureQuality.HIGH -> if (isNear) Detail.FULL else Detail.MEDIUM
+            PictureQuality.MEDIUM -> if (isFollowed) Detail.FULL else Detail.MEDIUM
+            PictureQuality.LOW -> Detail.MEDIUM
+            PictureQuality.VERY_LOW -> if (isFollowed) Detail.MEDIUM else Detail.SIMPLE
+            PictureQuality.SIMPLE -> Detail.SIMPLE
+        }
     }
 
     fun crash(crash: Crash) {
