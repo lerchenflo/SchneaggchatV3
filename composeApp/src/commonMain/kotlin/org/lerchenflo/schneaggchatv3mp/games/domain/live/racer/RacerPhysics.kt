@@ -63,7 +63,7 @@ const val RAIL_PRESS_BRAKE = 2.0
 const val RAIL_PRESS_BRAKE_UNHARMED = 12.0
 
 /** And so long it gets no gas afterwards. */
-const val RAIL_PRESS_NO_GAS_MS = 1_000L
+const val RAIL_PRESS_NO_GAS_MS = 1_500L
 
 /** In meters per second in a second: less than this is only leaning, and costs no health. */
 const val RAIL_PRESS_FROM = 2.0

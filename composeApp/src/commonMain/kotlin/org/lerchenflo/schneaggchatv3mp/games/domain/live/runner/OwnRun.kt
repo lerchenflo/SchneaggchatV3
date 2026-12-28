@@ -19,7 +19,7 @@ private const val MOST_STEPS_WITHIN_MILLIS = 500L
 /** Who moves only this shortly before an obstacle hardly made it. */
 private const val CLOSE_CALL_MILLIS = 200L
 private const val OWN_MOVE_MILLIS = 250L
-private val Obstacles = setOf(ObjectKind.BLOCK, ObjectKind.LOW, ObjectKind.HIGH)
+internal val Obstacles = setOf(ObjectKind.BLOCK, ObjectKind.LOW, ObjectKind.HIGH)
 
 /**
  * The own run is decided on this phone: inputs, crashes and coins count at once and are then told to the server

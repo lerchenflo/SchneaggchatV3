@@ -191,12 +191,11 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace, private val lanes
         val isPickup = thing.kind == ObjectKind.COIN || thing.kind == ObjectKind.ITEM
         if (isFlying() && !isPickup) return null
         return when (thing.kind) {
-            ObjectKind.BLOCK -> ContactKind.CRASH.takeIf { feet < BLOCK_HEIGHT }
-            ObjectKind.LOW -> ContactKind.CRASH.takeIf { feet < LOW_HEIGHT }
-            ObjectKind.HIGH -> ContactKind.CRASH.takeIf { feet < HIGH_BAR_TOP && !isDucking(now) }
+            ObjectKind.BLOCK, ObjectKind.LOW -> ContactKind.CRASH.takeUnless { isHighEnoughFor(thing, before, now) }
+            ObjectKind.HIGH -> ContactKind.CRASH.takeUnless { isHighEnoughFor(thing, before, now) || isDucking(now) }
             ObjectKind.RAMP -> null
             ObjectKind.PLATFORM -> when {
-                isHighEnoughForPlatform(before, now) -> null
+                isHighEnoughFor(thing, before, now) -> null
                 laneAt(before) != thing.lane -> ContactKind.BUMP
                 else -> ContactKind.CRASH
             }
@@ -209,21 +208,41 @@ class RunnerBody(startLane: Int, private val pace: RunnerPace, private val lanes
         }
     }
 
-    /** At any moment of the step: whoever comes down fast falls more than [EDGE_HELP] in one, and would fall through the roof. */
-    private fun isHighEnoughForPlatform(before: Long, now: Long): Boolean =
-        maxOf(heightAt(before), heightAt(now)) >= PLATFORM_HEIGHT - EDGE_HELP
+    /**
+     * Whether the runner gets onto the [thing], at any moment of the step: whoever comes down fast falls more than the help in one, and would fall through the roof.
+     * Keywords: land, stand, top, roof, height, obstacle, platform
+     */
+    private fun isHighEnoughFor(thing: RunnerObject, before: Long, now: Long): Boolean {
+        val top = topOf(thing.kind) ?: return false
+        val help = if (thing.kind == ObjectKind.PLATFORM) EDGE_HELP else OBSTACLE_HELP
+        return maxOf(heightAt(before), heightAt(now)) >= top - help
+    }
 
-    /** The height somebody at [distance] stands on. */
+    /**
+     * How high somebody stands on it in meters, null: nobody can.
+     * Keywords: height, top, stand, obstacle, platform
+     */
+    private fun topOf(kind: ObjectKind): Double? = when (kind) {
+        ObjectKind.BLOCK -> BLOCK_HEIGHT
+        ObjectKind.LOW -> LOW_HEIGHT
+        ObjectKind.HIGH -> HIGH_BAR_TOP
+        ObjectKind.PLATFORM -> PLATFORM_HEIGHT
+        ObjectKind.RAMP, ObjectKind.COIN, ObjectKind.ITEM, ObjectKind.SLIME -> null
+    }
+
+    /**
+     * The height somebody at [distance] stands on, 0 for the ground. Whatever they crashed into doesn't hold them.
+     * Keywords: support, ground, stand, height, ramp, platform, obstacle
+     */
     private fun supportAt(before: Long, now: Long, distance: Double, objects: Collection<RunnerObject>): Double {
         val lane = laneAt(now)
-        val isHighEnough = isHighEnoughForPlatform(before, now)
         return objects.maxOfOrNull { thing ->
             val behindStart = distance - thing.placeAt(now, pace)
             val length = thing.length ?: 0.0
             when {
                 thing.lane != lane || behindStart < 0 || behindStart > length -> 0.0
                 thing.kind == ObjectKind.RAMP -> PLATFORM_HEIGHT * behindStart / length
-                thing.kind == ObjectKind.PLATFORM && isHighEnough -> PLATFORM_HEIGHT
+                thing.id !in touched && isHighEnoughFor(thing, before, now) -> topOf(thing.kind) ?: 0.0
                 else -> 0.0
             }
         } ?: 0.0

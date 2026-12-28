@@ -34,6 +34,6 @@ class TrackWindow {
 
     private fun fill() {
         things = all.filter { it.at + (it.length ?: 0.0) > middle - BEHIND && it.at < middle + AHEAD }
-        grounds = things.filter { it.kind == ObjectKind.RAMP || it.kind == ObjectKind.PLATFORM }
+        grounds = things.filter { it.kind == ObjectKind.RAMP || it.kind == ObjectKind.PLATFORM || it.kind in Obstacles }
     }
 }

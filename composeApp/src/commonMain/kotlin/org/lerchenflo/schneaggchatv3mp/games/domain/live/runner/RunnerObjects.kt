@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
 
 /**
  * BLOCK: dodge. LOW: jump. HIGH: duck. RAMP: up to the PLATFORM behind it. SLIME: slip.
- * Only a high jump gets over a BLOCK or a HIGH.
+ * Only a high jump gets over a BLOCK or a HIGH. Whoever comes down on one of the three from above stands on it.
  */
 enum class ObjectKind { BLOCK, LOW, HIGH, RAMP, PLATFORM, COIN, ITEM, SLIME }
 

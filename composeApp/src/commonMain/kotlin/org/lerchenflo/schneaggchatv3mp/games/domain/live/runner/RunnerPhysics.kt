@@ -47,6 +47,9 @@ const val HIGH_BAR_TOP = 3.5
 /** Up to this far below an edge somebody still gets onto it. */
 const val EDGE_HELP = 0.4
 
+/** The same for an obstacle. With more a normal jump would get onto a BLOCK. */
+const val OBSTACLE_HELP = 0.2
+
 const val PICKUP_REACH = 1.0
 const val PICKUP_HEIGHT = 1.2
 const val MAGNET_REACH = 6.0
