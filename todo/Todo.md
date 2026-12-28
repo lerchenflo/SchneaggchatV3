@@ -17,6 +17,10 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
+**In work here, not for the session on the other PC** (user, 2026-12-28): leave all files of Snail Rush alone.
+
+- `game-109` · L · Snail Rush: better look and feel, solo game with high score, setting for the lanes, app and server (games.md)
+
 **When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
 
 - `game-110` · M · Tarock: check the structure of another agent's changes, add tests, then merge, app and server (games.md)
@@ -85,7 +89,6 @@ How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Tes
 - `game-106` · M · Brennerautobahn: driving on the far left is a cheat, app and server (games.md)
 - `game-107` · M · Brennerautobahn: too slow on weak phones, low quality setting during the race (games.md)
 - `game-108` · L · Brennerautobahn: extreme mode, steep mountain pass with hairpin bends, app and server (games.md)
-- `game-109` · L · Last of these: Snail Rush: setting for the lanes, higher camera, more like Subway Surfers, app and server (games.md)
 - `game-96` · S · Brennerautobahn: a boost the server refuses after a lost connection, ask the user (games.md)
 - `game-99` · M · Brennerautobahn: rest of the display list: sense of speed, finish screen, desktop layout, look of the damage (games.md)
 - `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
