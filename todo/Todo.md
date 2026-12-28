@@ -25,6 +25,7 @@ When the user says "pick next todo", never start on your own: interview the user
 
 - `game-111` · L · Brennerautobahn: free driving, the road no longer decides the direction, app and server, plan is ready (games.md)
 - `game-102` · L · Brennerautobahn: shortcuts on the really curvy road, hard and cool ones such as bridges and a steep forest, after `game-111`, app and server (games.md)
+- `game-100` · L · Brennerautobahn: jumps, only on the shortcuts, after `game-102`, not needed for 3.1.3, app and server (games.md)
 
 **When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
 
@@ -297,7 +298,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-47` · S · Vori texts of the live games (Schneaggo, "Messy pile", vents in Salt!)
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
 - `game-98` · L · Optional, not now, only when the user says so: new online game like Splatoon, the players pee the colour on the ground, teams, bridges, app and server together (games.md)
-- `game-100` · L · Optional, not now: Brennerautobahn: jumps, app and server together (games.md)
 - `game-101` · L · Not now, decide with the user first: Brennerautobahn: catch-up motorcycle and gadgets (games.md)
 - `game-93` · L · Optional, not now: Brennerautobahn: roadblocks that close one lane, app and server together (games.md)
 
