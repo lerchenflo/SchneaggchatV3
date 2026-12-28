@@ -17,9 +17,6 @@ private const val HORN_HELD_MILLIS = 500L
 /** As with the light horn: whoever hammers the buttons is told a bit later. */
 private const val BLINKER_PAUSE_MILLIS = 200L
 
-/** A shaky hand touches the rail again and again. Without a pause this long it is still the same touch. */
-private const val RAIL_LEFT_AFTER_MILLIS = 300L
-
 /** No vehicle farther away can be touched before the next picture. */
 private const val NEAR_METERS = 120.0
 
@@ -44,7 +41,6 @@ class OwnDrive(
     override val controls: Controls get() = car.controls
 
     private var reportedAt = 0L
-    private var railTouchedAt: Long? = null
 
     override val hornLight = HornLight()
     private var isHornHeld = false
@@ -143,16 +139,9 @@ class OwnDrive(
     }
 
     private fun meet(hit: Hit) {
-        if (hit.kind == HitKind.RAIL && isStillAtRail(hit.at)) return
         tell(RacerHappening.Hit(userId, hit.kind, hit.id, hit.strength))
         send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.id))
         if (isDeadly(hit.kind, hit.strength, rules.impact)) getOut(hit.at)
-    }
-
-    private fun isStillAtRail(at: Long): Boolean {
-        val before = railTouchedAt
-        railTouchedAt = at
-        return before != null && at - before < RAIL_LEFT_AFTER_MILLIS
     }
 
     /** The server works out the exact moment from the reports before and after the line. */
