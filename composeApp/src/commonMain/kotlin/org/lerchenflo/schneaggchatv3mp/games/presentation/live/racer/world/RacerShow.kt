@@ -159,7 +159,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private fun figureOf(drive: Drive): DriverFigure {
         val look = race.lookOf(drive)
         drivers[drive.userId]?.let { if (it.look == look) return it.figure else it.figure.hide() }
-        return DriverFigure(stage, garage.driverCar(look), daytime, race.rules.lanes, isOwn = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
+        return DriverFigure(stage, garage.driverCar(look), look.model, daytime, race.rules.lanes, isOwn = drive === race.own).also { drivers[drive.userId] = Driver(look, it) }
     }
 
     private fun findFigure(userId: String): DriverFigure? = drivers[userId]?.figure

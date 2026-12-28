@@ -33,8 +33,8 @@ private const val MOST_TURN_OTHERS = 0f
 private const val BEAM_ON_VEHICLES = 0.025f
 
 /** The car of somebody in the race. */
-internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
-    val motion = CarMotion()
+internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
+    val motion = CarMotion(model)
     private val beams = if (isOwn) HeadBeams(stage, daytime, BEAM_ON_VEHICLES) else null
     private val mostTurn = if (isOwn) MOST_TURN_OWN else MOST_TURN_OTHERS
     private val laneChange = LaneChangeSignal()
