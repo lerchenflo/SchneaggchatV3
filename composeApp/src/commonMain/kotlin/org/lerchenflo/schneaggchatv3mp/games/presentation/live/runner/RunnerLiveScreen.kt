@@ -283,7 +283,7 @@ private fun vibrationOf(happening: RunnerHappening, ownUserId: String): Vibratio
     is RunnerHappening.Crash -> Vibration.CRASH.takeIf { happening.userId == ownUserId }
     is RunnerHappening.Slip -> Vibration.PUSH.takeIf { happening.userId == ownUserId }
     is RunnerHappening.Push -> Vibration.PUSH.takeIf { ownUserId == happening.toId || ownUserId == happening.fromId && happening.toId != null }
-    is RunnerHappening.Pickup -> Vibration.CONFIRM.takeIf { happening.thing.kind != ObjectKind.COIN }
+    is RunnerHappening.Pickup -> if (happening.thing.kind == ObjectKind.COIN) Vibration.TOUCH else Vibration.CONFIRM
     is RunnerHappening.EdgeTouched, is RunnerHappening.DuckedUnder, is RunnerHappening.CloseCall -> Vibration.TICK
     is RunnerHappening.Swing -> Vibration.TICK.takeIf { happening.userId == ownUserId }
     is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown, RunnerHappening.OwnMove -> null
