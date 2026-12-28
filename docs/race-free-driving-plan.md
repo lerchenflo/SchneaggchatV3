@@ -1,8 +1,8 @@
 # Brennerautobahn: free driving - Plan
 
-Status: ready to build · Date: 2026-12-28 · To-do: `game-111` · App and server together
+Status: in progress (since 2026-12-28) · Date: 2026-12-28 · To-do: `game-111` · App and server together
 
-Built by the session on the other PC, in both repos. The local sessions ("Test game session", server session) leave the race alone until `game-111` is gone.
+Built by the two sessions on the other PC: "Night run games todo list" (app) and "schneaggchatv3server-93" (server), on the branch `run/free-driving` in both repos. The sessions on the first PC ("Test game session" and the server session there) leave the race alone until `game-111` is gone.
 
 ## Goal
 
@@ -26,11 +26,11 @@ Not part of it: driving across the land beyond the rail (rails and the edges of 
 - 2026-12-27: it stays a traffic racer (traffic, close passes, oncoming lanes). Tell the user if something is taken from Mario Kart.
 - 2026-12-27: side roads stay hard to hit.
 
-## Open points: ask the user before the step that needs them
+## Decided for the open points (user, 2026-12-28)
 
-1. **"Last driver" race.** Today every car is forced to a lowest speed that rises, and that is how the race ends. With free driving anybody can stop. Suggested: a line starts behind the field and comes closer faster and faster, whoever it catches is out, with a warning before that. (Step 4)
-2. **Race to the finish.** Nobody has to arrive any more, so it could run for ever. Suggested: it ends after a fixed longest time, the ranking then counts the metres. (Step 4)
-3. **Reverse gear.** Suggested: keep the brake pressed after standing still and the car rolls back, up to about 30 km/h. Without it a car with its nose at the rail is stuck. (Step 1)
+1. **"Last driver" race: a line that chases.** It starts behind the field and comes closer faster and faster. Whoever it catches is out, with a warning before that. (Step 4)
+2. **Race to the finish:** once the first driver has arrived, the others have 60 more seconds. If nobody arrives, a longest time by the length of the race ends it. Whoever has not arrived is ranked by metres. (Step 4)
+3. **Reverse gear: keep braking.** With the brake still pressed after standing still the car rolls back, up to about 30 km/h. No extra button. (Step 1)
 
 ## Why it is like this today
 
@@ -95,7 +95,7 @@ Own branch in both repos until it can be driven, both sides together. Compile be
 1. **Driving rules**: shared files, with tests for: straight in the world, U-turn, reverse, side road in both directions, rail at every angle. Risk: high, everything depends on it.
 2. **Server**: checks, computer drivers, silent phones, traffic, tests. The simulated normal player of `RacerBalanceTest` must still get through normal and strong roads.
 3. **App**: `OwnDrive`, `OtherDrive`, `PlayerContacts`, camera, picture in both directions, speed display.
-4. **Rules**: wrong direction sign, end of both kinds of race (open points 1 and 2).
+4. **Rules**: wrong direction sign, end of both kinds of race (decided points 1 and 2).
 5. **Finish**: numbers for hairpins, old code out, texts, frames doc, then the user drives it on the phone and the numbers are adjusted.
 
 ## Done when
