@@ -75,7 +75,7 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-103` · M · Crash when a new online game starts: Schneagg.io, Rodeo, maybe others (games.md)
+- `game-103` · S · Crash when a new online game starts, cause known: keyboard focus in `GameKeys.kt`, used by many games (games.md)
 - `game-104` · S · Schneagg.io: whoever is enclosed dies at once, server (games.md)
 - `game-105` · S · Tic Tac Toe: no switch in the settings can be changed, check the other games too (games.md)
 - `game-106` · M · Brennerautobahn: driving on the far left is a cheat, app and server (games.md)
