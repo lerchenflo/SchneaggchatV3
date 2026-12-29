@@ -6,15 +6,15 @@ Privacy-focused chat platform, Kotlin Multiplatform + Compose Multiplatform. Tar
 
 | Area                  | Technology            | Version      |
 |-----------------------|-----------------------|--------------|
-| Language              | Kotlin                | 2.3.20       |
-| UI                    | Compose Multiplatform | 1.10.3       |
-| DI                    | Koin                  | 4.2.0        |
-| Database              | Room + SQLite Bundled | 2.8.4        |
-| Networking            | Ktor Client           | 3.5.2        |
-| Local Storage         | DataStore             | 1.2.1        |
-| Navigation            | Jetpack Navigation 3  | 1.1.0-beta01 |
-| Annotation Processing | KSP                   | 2.3.5        |
-| JVM                   | 21                    |              |
+| Language              | Kotlin                | 2.4.21       |
+| UI                    | Compose Multiplatform | 1.13.0       |
+| DI                    | Koin                  | 4.2.2        |
+| Database              | Room + SQLite Bundled | 2.8.5        |
+| Networking            | Ktor Client           | 3.6.3        |
+| Local Storage         | DataStore             | 1.3.0        |
+| Navigation            | Jetpack Navigation 3  | 1.2.0        |
+| Annotation Processing | KSP                   | 2.3.14       |
+| JVM                   | 25                    |              |
 | Android Target SDK    | 37                    |              |
 | Android Min SDK       | 29                    |              |
 
@@ -93,7 +93,7 @@ Follow architecture skills in `~/.claude/skills/`. They define this project's pa
 | `android-navigation` | Type-safe routes, feature nav graphs, cross-feature callbacks |
 | `android-compose-ui` | Stability, recomposition, animations, previews, accessibility |
 | `android-error-handling` | Result wrapper, DataError, safe call helpers, UiText mapping |
-| `android-testing` | JUnit5, Turbine, AssertK, fakes, Compose UI tests |
+| `android-testing` | kotlin.test, Turbine, AssertK, fakes, Compose UI tests |
 
 Task matches skill: read and follow it.
 
