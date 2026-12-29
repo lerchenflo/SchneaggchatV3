@@ -85,7 +85,7 @@ private class WrongWaySign {
      * Keywords: wrong way, direction, against, turned, warning, sign
      */
     fun follow(drive: Drive?, now: Long): Boolean {
-        val isWrong = now > 0 && drive != null && drive.isDriving && drive.state.run { isWrongWay && !isSliding && abs(turn) > PI / 2 }
+        val isWrong = now > 0 && drive != null && drive.isDriving && drive.state.run { isWrongWay && !isSliding && !isDrifting && abs(turn) > PI / 2 }
         since = if (isWrong) since ?: now else null
         return since.let { it != null && now - it > WRONG_WAY_AFTER_MILLIS }
     }

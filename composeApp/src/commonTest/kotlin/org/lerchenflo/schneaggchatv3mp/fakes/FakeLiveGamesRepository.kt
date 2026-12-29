@@ -50,6 +50,8 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override fun closeAskedInvite() = Unit
     override fun retry() = Unit
     override fun serverNow(): Long = 0L
+
+    override val pingMillis = MutableStateFlow<Int?>(null)
     override suspend fun createLobby(gameWireId: String, visibility: LiveVisibility) = Unit
     override suspend fun joinLobby(lobbyId: String, asSpectator: Boolean) = Unit
     override suspend fun leaveLobby() = Unit

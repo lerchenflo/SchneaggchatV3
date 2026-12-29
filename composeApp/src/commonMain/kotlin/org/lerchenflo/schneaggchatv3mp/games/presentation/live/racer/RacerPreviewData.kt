@@ -25,6 +25,7 @@ internal fun previewRacerState(): RacerLiveState {
         overview = RacerOverview(
             startsAt = 0,
             finish = 5_000.0,
+            hasDrift = true,
             drivers = listOf(DriverStatus("anna", CarLook(0, 0), health = 52), DriverStatus("ben", CarLook(1, 1)), DriverStatus("clara", CarLook(2, 2), outAt = 21_000)),
         ),
         reports = mapOf("anna" to previewReport(1_310.0), "ben" to previewReport(1_620.0), "clara" to previewReport(700.0)),
@@ -35,6 +36,7 @@ internal fun previewRacerState(): RacerLiveState {
         overview = match.overview,
         race = RacerRace(match, ownUserId = "anna", serverNow = PREVIEW_RACER_NOW, send = {}),
         users = previewUsers,
+        pingMillis = 42,
     )
 }
 

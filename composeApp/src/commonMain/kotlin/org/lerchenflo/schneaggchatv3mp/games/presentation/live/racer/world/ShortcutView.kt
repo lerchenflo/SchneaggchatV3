@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ENTRY_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Obstacle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
@@ -20,9 +21,13 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCourse
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCrowd
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 import kotlin.concurrent.Volatile
 import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.sin
 import kotlin.random.Random
 
 /** In meters before it begins. It takes a few seconds on a slow phone, and it should be there before anybody sees it. */
@@ -46,6 +51,58 @@ private const val HAZE_IN_TUNNEL = 0.3f
 internal fun RacerRoad.toCourse(shortcuts: RacerShortcuts) = StageCourse(::bendAt, ::heightAt, ::slopeAt, shortcuts.all.map { it.toSideWay() })
 
 internal fun Shortcut.toSideWay() = SideWay(leaves, joins, side, rail.toFloat(), middle.toFloat(), length, angle, angleAtEnd, ::heightAt, { slopeAt(it) ?: 0.0 }, ::wayBendAt)
+
+/** From post to post of the rails beside a way it is twice as far. A bit outside of the edge that holds a car, so that no car stands in them. */
+private const val RAIL_STEP = 2.0
+private const val RAIL_BEHIND_EDGE = 0.1f
+
+/**
+ * Where a way has rails, in meters along it: everywhere but on a bridge, inside of a tunnel and over a gap.
+ * Keywords: rail, way, shortcut, ranges, bridge, tunnel, gap
+ */
+private fun Shortcut.railedParts(): List<ClosedFloatingPointRange<Double>> {
+    val tunnel = when (kind) {
+        ShortcutKind.TUNNEL -> inTunnel
+        ShortcutKind.DARK_TUNNEL -> inDarkTunnel
+        else -> null
+    }
+    return listOfNotNull(bridge, tunnel, jump?.let { it.from..it.to }).fold(listOf(0.0..length)) { parts, open ->
+        parts.flatMap { listOf(it.start..minOf(it.endInclusive, open.start), maxOf(it.start, open.endInclusive)..it.endInclusive) }.filter { it.endInclusive > it.start }
+    }
+}
+
+/**
+ * The rails on both sides of a [shortcut], at the edges that hold a car, so that everybody sees where one can drive. They begin at the rail of the road.
+ * Keywords: rail, shortcut, way, edge, mesh, both sides
+ */
+private fun railsBeside(shortcut: Shortcut, way: SideWay, course: StageCourse, origin: Point3): MeshShape = meshShape {
+    fun steps(range: ClosedFloatingPointRange<Double>): List<Double> {
+        val count = ceil((range.endInclusive - range.start) / RAIL_STEP).toInt().coerceAtLeast(1)
+        return (0..count).map { range.start + (range.endInclusive - range.start) * it / count }
+    }
+    fun onWay(along: Double, isOuter: Boolean): RailFoot {
+        val inner = shortcut.innerEdgeAt(along)
+        val across = if (isOuter) inner + shortcut.widthAt(along) else inner
+        val inwards = course.directionOn(way, along, right = (if (isOuter) -shortcut.side else shortcut.side).toFloat(), ahead = 0f)
+        return RailFoot(course.beside(way, along, shortcut.side * (across - ENTRY_WIDTH / 2).toFloat()) - origin - inwards * RAIL_BEHIND_EDGE, inwards)
+    }
+    // There the way still lies beside the road. Its outer edge has a rail, the inner one begins at the rail of the road
+    fun atRoad(place: Double, isOuter: Boolean): RailFoot {
+        fun at(aside: Double) = course.carry(Point3((shortcut.side * aside).toFloat(), 0f, toWorldZ(place)), aside = 0f) - origin
+        val edge = if (isOuter) maxOf(shortcut.rail, shortcut.outerEdgeAt(place)) else shortcut.rail
+        val inwards = (at(edge - 1) - at(edge)) * if (isOuter) 1f else -1f
+        return RailFoot(at(edge) - inwards * RAIL_BEHIND_EDGE, inwards)
+    }
+    // The end of the way is not cut as the road is, but across itself: its outer edge begins earlier
+    fun outerEndsEarlier(angle: Double) = ENTRY_WIDTH / 2 * abs(sin(angle)) + RAIL_STEP / 4
+    for (isOuter in listOf(false, true)) for (part in shortcut.railedParts()) {
+        val into = if (isOuter) steps(shortcut.from..shortcut.leaves - outerEndsEarlier(shortcut.angle)) else listOf(shortcut.leaves)
+        val out = if (isOuter) steps(shortcut.joins + outerEndsEarlier(shortcut.angleAtEnd)..shortcut.to) else listOf(shortcut.joins)
+        val feet = into.filter { part.start == 0.0 }.map { atRoad(it, isOuter) } + steps(part).map { onWay(it, isOuter) } + out.filter { part.endInclusive == shortcut.length }.map { atRoad(it, isOuter) }
+        // Seen from the way the right one goes back from left to right
+        wayRail(if (isOuter == shortcut.side > 0) feet.reversed() else feet)
+    }
+}
 
 /** The land around all shortcuts of a race, what stands in the way there, and the signs before them. */
 internal class ShortcutView(private val stage: RunnerStage, private val race: RacerRace, private val workshop: CoroutineScope, daytime: Daytime) {
@@ -107,8 +164,8 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
         }
 
         private fun landOf(way: SideWay, course: StageCourse, random: Random): Land {
-            if (shortcut.kind.isOnPass) return PassWayLand(shortcut, way, course).let { Land(it.origin, listOf(it.way(), it.surroundings(random)), shownWhenPlain = 1) }
-            return ShortcutLand(shortcut, way, course).let { made -> made.shapes(random).let { Land(made.origin, it, shownWhenPlain = it.size) } }
+            if (shortcut.kind.isOnPass) return PassWayLand(shortcut, way, course).let { Land(it.origin, listOf(it.way(), railsBeside(shortcut, way, course, it.origin), it.surroundings(random)), shownWhenPlain = 2) }
+            return ShortcutLand(shortcut, way, course).let { made -> (made.shapes(random) + railsBeside(shortcut, way, course, made.origin)).let { Land(made.origin, it, shownWhenPlain = it.size) } }
         }
 
         /** Only one in every picture, or it would stutter. */

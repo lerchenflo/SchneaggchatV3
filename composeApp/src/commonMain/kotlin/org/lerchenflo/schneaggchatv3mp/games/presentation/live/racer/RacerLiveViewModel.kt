@@ -64,6 +64,7 @@ class RacerLiveViewModel(
     init {
         repository.lobby.collectInto { follow(it) }
         repository.connection.collectInto { copy(isReconnecting = it == LiveConnectionState.RECONNECTING) }
+        repository.pingMillis.collectInto { copy(pingMillis = it) }
         viewModelScope.launch { repository.match.collect { onMatch(it as? RacerMatch) } }
         repository.observePlayers(userIdentityRepository) { match -> (match as? RacerMatch).playerIds() }
             .collectInto { copy(users = it) }

@@ -4113,6 +4113,8 @@
     <string name="live_setting_lanes_description">Con una sola sorpassi sulla corsia opposta</string>
     <string name="live_setting_curves">Curve</string>
     <string name="live_setting_curves_description">Troppo veloce in una curva stretta e scivoli verso fuori. Con «Nessuno» la strada è dritta e piana</string>
+    <string name="live_setting_drift">Derapate</string>
+    <string name="live_setting_drift_description">Con il freno a mano, o a tutto gas in una curva stretta e lenta, il posteriore parte. Tieni la derapata controsterzando, riempie il turbo</string>
     <string name="live_option_curves_strong">Forti</string>
     <string name="live_option_curves_extreme">Estreme (passo di montagna)</string>
     <string name="live_setting_impact">Incidenti</string>
@@ -4128,12 +4130,14 @@
     <string name="live_racer_kmh">km/h</string>
     <string name="live_racer_gas">Gas</string>
     <string name="live_racer_brake">Freno</string>
+    <string name="live_racer_handbrake">Freno a mano</string>
     <string name="live_racer_blink_left">Freccia a sinistra</string>
     <string name="live_racer_blink_right">Freccia a destra</string>
     <string name="live_racer_hazard_lights">Quattro frecce</string>
     <string name="live_racer_light_horn">Lampeggia</string>
     <string name="live_racer_more_controls">Altri comandi</string>
     <string name="live_picture_fps">%1$d fps</string>
+    <string name="live_ping">%1$d ms</string>
     <string name="live_racer_quality">Qualità grafica</string>
     <string name="live_racer_quality_automatic">Automatica</string>
     <string name="live_racer_quality_automatic_now">Automatica: %1$s</string>
@@ -4158,9 +4162,9 @@
     <string name="live_racer_rammed">Speronato!</string>
     <string name="live_racer_rammed_you">Ti hanno speronato!</string>
     <string name="live_racer_steer_against">Controsterza!</string>
-    <string name="live_racer_how_to_tilt">Inclina il telefono per sterzare, pedale destro per il gas, sinistro per frenare e fare retromarcia</string>
-    <string name="live_racer_how_to_touch">Trascina a sinistra per sterzare, i pedali sono a destra, continua a frenare per la retromarcia</string>
-    <string name="live_racer_how_to_keys">Frecce per guidare e fare retromarcia, Maiusc per lampeggiare, barra spaziatrice per il turbo, Q ed E per gli indicatori, H per le quattro frecce, B per guardare indietro</string>
+    <string name="live_racer_how_to_tilt">Inclina il telefono per sterzare. Metà destra dello schermo per il gas, metà sinistra per frenare e fare retromarcia</string>
+    <string name="live_racer_how_to_touch">Trascina sulla metà sinistra per sterzare, metà destra per il gas. Continua a frenare per la retromarcia</string>
+    <string name="live_racer_how_to_keys">Frecce per guidare e fare retromarcia, barra spaziatrice per il freno a mano, Maiusc per il turbo, L per lampeggiare, Q ed E per gli indicatori, H per le quattro frecce, B per guardare indietro</string>
     <string name="live_racer_result_detail">%1$d speronate, %2$d sorpassi al pelo</string>
     <string name="live_racer_result_wrecked">Auto distrutta</string>
     <string name="live_racer_result_caught">Preso dalla linea</string>

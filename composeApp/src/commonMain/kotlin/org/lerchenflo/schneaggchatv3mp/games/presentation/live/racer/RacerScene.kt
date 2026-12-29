@@ -11,11 +11,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerPicture
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
@@ -80,7 +82,7 @@ internal fun RacerScene(
             input = RacerWorldInput(
                 race = race,
                 serverTimeAt = clock::exactTimeAt,
-                controls = { currentSteering.controls() },
+                controls = { currentSteering.controls(kmh = race.own?.let { (abs(it.state.pace) / KMH).toFloat() } ?: 0f) },
                 looksBack = { currentSteering.looksBack },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },

@@ -34,9 +34,13 @@ private val Hip = Point3(0f, 1.06f, 0.82f)
 private val Lamp = Skin(Finish.HEADLIGHT, Color(0xFFFFF6E3))
 private val Knives = Skin(Finish.DULL, Color(0xFFE3A512))
 
-internal fun tractorAxles(detail: Detail): List<VehicleAxle<MeshShape>> = listOf(FrontWheel to FRONT_AXLE, RearWheel to REAR_AXLE).map { (wheel, at) ->
-    VehicleAxle(axleShape(wheel, TRACTOR_WIDTH - wheel.width, detail), at, wheel.radius)
-}
+/**
+ * The steered front wheels and the big rear ones.
+ * Keywords: tractor, axle, wheels, front, rear, steer
+ */
+internal fun tractorAxles(detail: Detail): List<VehicleAxle<MeshShape>> =
+    steeredWheels(FrontWheel, TRACTOR_WIDTH - FrontWheel.width, FRONT_AXLE, detail) +
+        VehicleAxle(axleShape(RearWheel, TRACTOR_WIDTH - RearWheel.width, detail), REAR_AXLE, RearWheel.radius)
 
 /** Everything but the wheels. White lacquer gets the color that was chosen. */
 internal fun tractorShape(detail: Detail): MeshShape = meshShape {

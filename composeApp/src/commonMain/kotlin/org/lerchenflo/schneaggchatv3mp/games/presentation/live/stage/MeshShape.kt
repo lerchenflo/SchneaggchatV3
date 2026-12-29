@@ -119,9 +119,18 @@ internal class MeshBuilder {
 
     /**
      * A smooth skin over a grid of points. Seen from the front [at] goes from left to right with the column and upwards
-     * with the row. [isClosed]: the last column meets the first one again.
+     * with the row. [isClosed]: the last column meets the first one again. [isLeftOut]: there is a hole between this corner and the next column and row.
+     * Keywords: skin, grid, surface, smooth, mesh, ground, hole
      */
-    fun skin(columns: Int, rows: Int, isClosed: Boolean = false, glow: Float = 0f, color: (Point3) -> Color, at: (column: Int, row: Int) -> Point3) {
+    fun skin(
+        columns: Int,
+        rows: Int,
+        isClosed: Boolean = false,
+        glow: Float = 0f,
+        isLeftOut: (column: Int, row: Int) -> Boolean = { _, _ -> false },
+        color: (Point3) -> Color,
+        at: (column: Int, row: Int) -> Point3,
+    ) {
         val points = List(rows) { row -> List(columns) { column -> at(column, row) } }
         val normals = List(rows) { Array(columns) { Point3.Zero } }
         val steps = if (isClosed) columns else columns - 1
@@ -139,6 +148,7 @@ internal class MeshBuilder {
             corner(point, normals[row][column].normalized(), color(point), glow)
         }
         for (row in 0 until rows - 1) for (column in 0 until steps) {
+            if (isLeftOut(column, row)) continue
             val here = first + row * columns + column
             val next = first + row * columns + (column + 1) % columns
             triangle(here, next, next + columns)

@@ -43,7 +43,7 @@ import kotlin.math.sin
 /** In degrees, clockwise from the right. The dial is open below. */
 private const val DIAL_FROM = 150f
 private const val DIAL_SWEEP = 240f
-private const val DIAL_KMH = 320
+private const val DIAL_KMH = 280
 private const val KMH_PER_TICK = 20
 private const val TICKS_PER_LONG_ONE = 3
 

@@ -15,13 +15,13 @@ private const val ESTATE = 2
 
 /** The index is the `model` in the frames. */
 val CARS: List<CarValues> = listOf(
-    /* sports car  */ CarValues(kmh = 260, length = 4.45, gas = 0.85, steering = 1.10, health = 75, weight = 0.90),
-    /* convertible */ CarValues(kmh = 220, length = 4.01, gas = 1.10, steering = 1.10, health = 90, weight = 0.90),
-    /* estate      */ CarValues(kmh = 252, length = 4.48, gas = 0.90, steering = 0.95, health = 90, weight = 1.00),
-    /* off-roader  */ CarValues(kmh = 222, length = 4.55, gas = 1.05, steering = 0.95, health = 115, weight = 1.10),
-    /* pickup      */ CarValues(kmh = 225, length = 4.95, gas = 1.02, steering = 0.92, health = 105, weight = 1.20),
-    /* big van     */ CarValues(kmh = 218, length = 6.00, gas = 1.03, steering = 0.85, health = 140, weight = 1.35),
-    /* tractor     */ CarValues(kmh = 192, length = 3.50, gas = 1.40, steering = 1.15, health = 85, weight = 0.70),
+    /* sports car  */ CarValues(kmh = 221, length = 4.45, gas = 0.85, steering = 1.10, health = 75, weight = 0.90),
+    /* convertible */ CarValues(kmh = 187, length = 4.01, gas = 1.10, steering = 1.10, health = 90, weight = 0.90),
+    /* estate      */ CarValues(kmh = 214, length = 4.48, gas = 0.90, steering = 0.95, health = 90, weight = 1.00),
+    /* off-roader  */ CarValues(kmh = 189, length = 4.55, gas = 1.05, steering = 0.95, health = 115, weight = 1.10),
+    /* pickup      */ CarValues(kmh = 191, length = 4.95, gas = 1.02, steering = 0.92, health = 105, weight = 1.20),
+    /* big van     */ CarValues(kmh = 185, length = 6.00, gas = 1.03, steering = 0.85, health = 140, weight = 1.35),
+    /* tractor     */ CarValues(kmh = 163, length = 3.50, gas = 1.40, steering = 1.15, health = 85, weight = 0.70),
 )
 
 fun carOf(model: Int): CarValues = CARS.getOrElse(model) { CARS[ESTATE] }

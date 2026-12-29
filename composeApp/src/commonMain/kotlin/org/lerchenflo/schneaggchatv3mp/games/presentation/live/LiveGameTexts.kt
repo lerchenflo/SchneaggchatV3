@@ -117,6 +117,7 @@ internal const val TRACK_LANES_SETTING = "trackLanes"
 internal const val PUSHING_SETTING = "pushing"
 private const val CRASH_IMPACT_SETTING = "impact"
 private const val CURVES_SETTING = "curves"
+private const val DRIFT_SETTING = "drift"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds", "drawSeconds")
@@ -209,6 +210,7 @@ internal fun settingTitle(key: String): String = when (key) {
     PUSHING_SETTING -> stringResource(Res.string.live_setting_pushing)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves)
+    DRIFT_SETTING -> stringResource(Res.string.live_setting_drift)
     "items" -> stringResource(Res.string.live_setting_items)
     "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
@@ -250,6 +252,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes_description)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact_description)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves_description)
+    DRIFT_SETTING -> stringResource(Res.string.live_setting_drift_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)

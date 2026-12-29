@@ -48,6 +48,8 @@ sealed interface RacerFrame {
         /** The number that all bends and hills come from. */
         val road: Long = 0,
         val curves: RoadCurves = RoadCurves.NONE,
+        /** Whether there is a handbrake to drift with. */
+        val drift: Boolean = false,
         val chaser: RacerChaserDto? = null,
         /** Null until somebody has finished, or without an end. */
         val endsAt: Long? = null,
@@ -80,6 +82,9 @@ sealed interface RacerFrame {
         /** From the direction of the road to that of the nose, see [CarState]. */
         val turn: Double = 0.0,
         val turnSpeed: Double = 0.0,
+        val handbrake: Boolean = false,
+        /** 1 to the right, -1 to the left, 0: none. */
+        val drift: Int = 0,
     ) : RacerFrame
 
     @Serializable
@@ -148,6 +153,7 @@ sealed interface RacerFrame {
         val speed: Double,
         val turn: Double = 0.0,
         val turnSpeed: Double = 0.0,
+        val drift: Int = 0,
     ) : RacerFrame
 
     /** [place] is the rank. After the first one [endsAt] is when the race is over for everybody. */
@@ -191,6 +197,8 @@ sealed interface RacerFrame {
         /** The number that all bends and hills come from. */
         val road: Long = 0,
         val curves: RoadCurves = RoadCurves.NONE,
+        /** Whether there is a handbrake to drift with. */
+        val drift: Boolean = false,
         val chaser: RacerChaserDto? = null,
         /** Null until somebody has finished, or without an end. */
         val endsAt: Long? = null,
@@ -228,6 +236,7 @@ data class RacerDriverDto(
     val lastNumber: Int = 0,
     val turn: Double = 0.0,
     val turnSpeed: Double = 0.0,
+    val drift: Int = 0,
 )
 
 /** Its times count from the start of the race. */
@@ -292,6 +301,9 @@ sealed interface RacerInput {
         val brake: Boolean,
         val turn: Double,
         val turnSpeed: Double,
+        val handbrake: Boolean,
+        /** 1 to the right, -1 to the left, 0: none. */
+        val drift: Int,
     ) : RacerInput
 
     @Serializable
@@ -342,6 +354,8 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
     brake = controls.hasBrake,
     turn = state.turn,
     turnSpeed = state.turnSpeed,
+    handbrake = controls.hasHandbrake,
+    drift = state.drift,
 )
 
 /** [now]: the server's clock, a snapshot doesn't tell from when it is. */
@@ -377,9 +391,9 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
     }
 }
 
-private fun RacerFrame.Start.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, chaser, endsAt)
+private fun RacerFrame.Start.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, drift, chaser, endsAt)
 
-private fun RacerFrame.Snapshot.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, chaser, endsAt)
+private fun RacerFrame.Snapshot.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, drift, chaser, endsAt)
 
 /**
  * What the start and the snapshot tell about the race itself, without its drivers.
@@ -393,9 +407,10 @@ private fun overviewOf(
     impact: CrashImpact,
     road: Long,
     curves: RoadCurves,
+    hasDrift: Boolean,
     chaser: RacerChaserDto?,
     endsAt: Long?,
-) = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, chaser?.run { RacerChaser(place, speed, gain) }, endsAt)
+) = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, hasDrift, chaser?.run { RacerChaser(place, speed, gain) }, endsAt)
 
 /**
  * A new match. [reportedAt]: from when the places of the [drivers] are, on the server's clock.
@@ -403,7 +418,7 @@ private fun overviewOf(
  */
 private fun matchOf(overview: RacerOverview, drivers: List<RacerDriverDto>, vehicles: List<RacerVehicleDto>, reportedAt: Long) = RacerMatch(
     overview = overview.copy(drivers = drivers.map { it.toStatus() }),
-    reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways, it.turn, it.turnSpeed)) },
+    reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways, it.turn, it.turnSpeed, it.drift)) },
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },
 )
@@ -432,9 +447,9 @@ private fun RacerMatch.withStatus(userId: String, change: (DriverStatus) -> Driv
 private fun DriverStatus.damaged(health: Int?, outAt: Long? = null, wreckId: Int? = null) =
     copy(health = health ?: this.health, outAt = outAt ?: this.outAt, wreckId = wreckId ?: this.wreckId)
 
-private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed), Controls(steer, hasGas = gas, hasBrake = brake))
+private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed, drift), Controls(steer, hasGas = gas, hasBrake = brake, hasHandbrake = handbrake))
 
-private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0, turn, turnSpeed))
+private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0, turn, turnSpeed, drift))
 
 private fun RacerDriverDto.toStatus() = DriverStatus(
     userId = userId,

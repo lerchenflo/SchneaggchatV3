@@ -30,7 +30,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_steering
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_toughness
 
 // A bar from its very beginning would look nearly the same for every car, so each starts below the weakest one
-private val SpeedRange = 160 * KMH..260 * KMH
+private val SpeedRange = 136 * KMH..221 * KMH
 private val AccelerationRange = 0.6..1.4
 private val SteeringRange = 0.7..1.15
 private val HealthRange = 40.0..140.0

@@ -198,15 +198,37 @@ private fun MeshBuilder.lines(lanes: Int, step: Float = STEP) {
     }
 }
 
-/** With the folded profile of a real one, so it catches the light in stripes. */
+/** Where a rail stands on the ground. [inwards] points to who drives along it, one meter long. */
+internal class RailFoot(val at: Point3, val inwards: Point3)
+
+/** Of a rail, from its lower edge up: how far it reaches inwards and how high. Folded as a real one, so it catches the light in stripes. */
+private val RailProfile = listOf(0f to 0.42f, 0.07f to 0.47f, 0.07f to 0.53f, 0.015f to 0.58f, 0.07f to 0.63f, 0.07f to 0.69f, 0f to 0.74f)
+
+/**
+ * The steel of a rail past all [feet], those go from left to right for somebody on the road.
+ * Keywords: rail, guard, steel, mesh, edge, barrier
+ */
+private fun MeshBuilder.railPast(feet: List<RailFoot>) = skin(columns = feet.size, rows = RailProfile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
+    val (inwards, height) = RailProfile[row]
+    feet[column].at + feet[column].inwards * inwards + Point3(0f, height, 0f)
+}
+
+/**
+ * A rail of its own beside a way, with a post at every second one of the [feet]. They go from left to right for somebody on the way.
+ * Keywords: rail, guard, posts, way, shortcut, edge, barrier
+ */
+internal fun MeshBuilder.wayRail(feet: List<RailFoot>) {
+    if (feet.size < 2) return
+    railPast(feet)
+    // Down into the ground, that is a bit lower beside a way
+    feet.filterIndexed { index, _ -> index % 2 == 0 }.forEach { box(it.at - it.inwards * 0.08f - Point3(0f, 0.5f, 0f), 0.1f, 1.2f, 0.08f, SteelPost) }
+}
+
 private fun MeshBuilder.guardRail(side: Float, along: ClosedFloatingPointRange<Float> = 0f..PIECE_LENGTH, steps: Int = STEPS) {
-    val profile = listOf(0f to 0.42f, 0.07f to 0.47f, 0.07f to 0.53f, 0.015f to 0.58f, 0.07f to 0.63f, 0.07f to 0.69f, 0f to 0.74f)
-    skin(columns = steps + 1, rows = profile.size, glow = Finish.CHROME.mark, color = { Steel }) { column, row ->
-        val (inwards, height) = profile[row]
-        // From left to right for somebody on the road
-        val share = column / steps.toFloat()
-        Point3(side * (RAIL_AT - inwards), height, -mix(along.start, along.endInclusive, if (side > 0) 1f - share else share))
-    }
+    railPast(List(steps + 1) { step ->
+        val share = step / steps.toFloat()
+        RailFoot(Point3(side * RAIL_AT, 0f, -mix(along.start, along.endInclusive, if (side > 0) 1f - share else share)), inwards = Point3(-side, 0f, 0f))
+    })
     repeat((PIECE_LENGTH / RAIL_POST_EVERY).toInt()) { number ->
         val at = (number + 0.5f) * RAIL_POST_EVERY
         if (at in along) box(Point3(side * (RAIL_AT + 0.08f), 0f, -at), 0.1f, 0.7f, 0.08f, SteelPost)

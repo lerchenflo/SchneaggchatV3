@@ -23,7 +23,7 @@ internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMes
     val brakeGlow: StageMesh = upload(brakeGlowShape())
     val lamps: LampPlaces = shape.lamps
     val axles: List<VehicleAxle<StageMesh>> = shape.axles.map { it.mesh }.distinct().associateWith(upload).let { meshes ->
-        shape.axles.map { VehicleAxle(meshes.getValue(it.mesh), it.at, it.radius) }
+        shape.axles.map { VehicleAxle(meshes.getValue(it.mesh), it.at, it.radius, it.x, it.isSteered) }
     }
 
     val trailer: Towed<VehicleModel>? = shape.trailer?.let { Towed(VehicleModel(it.vehicle, upload), it.hitch) }
@@ -123,14 +123,14 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     }
 
     /** [turn] 0 drives towards -z. [driven]: meters since the last picture. [trailerTurn]: only for those with a trailer. */
-    fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f, trailerTurn: Float = turn) {
+    fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f, steered: Float = 0f, trailerTurn: Float = turn) {
         this.x = x
         this.z = z
         this.turn = turn
         body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
         shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn, scaleX = (1f - y / SHADOW_UNTIL_HEIGHT).coerceAtLeast(0f))
         rolled = (rolled + driven) % ROLLED_AT_MOST
-        model.axles.forEachIndexed { index, axle -> axles[index].moveTo(0f, axle.radius, axle.at, pitch = -(rolled / axle.radius) % FULL_TURN) }
+        model.axles.forEachIndexed { index, axle -> axles[index].moveTo(axle.x, axle.radius, axle.at, turn = if (axle.isSteered) steered else 0f, pitch = -(rolled / axle.radius) % FULL_TURN) }
         trailer?.run { vehicle.moveTo(x + sin(turn) * hitch, z + cos(turn) * hitch, turn = trailerTurn, driven = driven) }
     }
 

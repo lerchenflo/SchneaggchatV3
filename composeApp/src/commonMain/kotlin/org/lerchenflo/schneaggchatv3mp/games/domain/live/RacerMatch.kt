@@ -138,6 +138,8 @@ data class RacerOverview(
     /** The number that all bends and hills come from. */
     val road: Long = 0,
     val curves: RoadCurves = RoadCurves.NONE,
+    /** Whether there is a handbrake to drift with. */
+    val hasDrift: Boolean = false,
     /** Only in [RacerMode.LAST_DRIVER]: whoever this line reaches is out. */
     val chaser: RacerChaser? = null,
     /** Then the race is over for everybody. Null: not known yet. */

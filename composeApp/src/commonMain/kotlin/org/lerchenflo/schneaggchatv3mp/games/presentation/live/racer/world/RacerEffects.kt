@@ -56,6 +56,14 @@ internal class RacerEffects(stage: RunnerStage) {
 
     fun smokeFromTires(car: DriverFigure, speed: Float) = car.placeOn(aside = 0f, ahead = -car.length / 4).let { smokeFromTires(it.x, it.z, speed) }
 
+    /**
+     * Both rear wheels smoke in a drift.
+     * Keywords: drift, smoke, tires, rear, wheels
+     */
+    fun smokeFromDrift(car: DriverFigure, speed: Float) {
+        for (side in listOf(-1, 1)) car.placeOn(aside = side * HALF_WIDTH, ahead = -car.length / 3).let { smokeFromTires(it.x, it.z, speed) }
+    }
+
     fun smokeFromTires(x: Float, z: Float, speed: Float) = smoke.burst(1, x, 0.1f, z, speed * 0.4f)
 
     fun smokeFromEngine(car: DriverFigure, speed: Float) =

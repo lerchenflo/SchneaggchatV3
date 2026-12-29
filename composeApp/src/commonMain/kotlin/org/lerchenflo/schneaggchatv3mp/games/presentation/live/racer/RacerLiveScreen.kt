@@ -63,6 +63,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.overWholeWindow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.CRASH_FILM_MILLIS
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.rememberIsEndDue
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRate
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.FrameRateCorner
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.GameMeter
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_game_racer_title
@@ -81,8 +83,6 @@ private const val RACE_END_MILLIS = 4_500L
 /** The own crash or the way over the line is seen before the picture goes to somebody else. */
 private const val OWN_FINISH_MILLIS = 1_900L
 
-/** The hands are where they will stay by then. */
-private const val HOLDS_STRAIGHT_BEFORE_START_MILLIS = 300L
 
 /** Right below the block with the own rank. */
 private val BELOW_TOP_BAR = 76.dp
@@ -173,7 +173,6 @@ private fun RunningRace(
     if (!isShown) GiveUpAfterLongStart(race, onFailed)
     HideSystemBars()
     KeepOrientation()
-    HoldStraightAtStart(steering, startsAt = overview.startsAt, serverNow = serverNow)
     LifecycleResumeEffect(steering) {
         onPauseOrDispose {
             steering.releaseAll()
@@ -228,15 +227,6 @@ private fun howToDrive(isDesktop: Boolean, way: SteeringWay): String = stringRes
     },
 )
 
-/** However the phone is held when it begins, that is straight on. */
-@Composable
-private fun HoldStraightAtStart(steering: RacerSteering, startsAt: Long, serverNow: () -> Long) {
-    LaunchedEffect(steering) {
-        delay(startsAt - HOLDS_STRAIGHT_BEFORE_START_MILLIS - serverNow())
-        steering.holdStraight()
-    }
-}
-
 /** Everything that lies on the 3D picture. */
 @Composable
 private fun RaceControls(
@@ -269,7 +259,9 @@ private fun RaceControls(
     val needle = rememberNeedle(race, followedId)
     val rankChange = rememberRankChange(numbers.rank, followedId, isSorting = { serverNow() < overview.startsAt + RANKS_SORT_MILLIS })
     var isPictureOpen by rememberSaveable { mutableStateOf(false) }
-    BoxWithConstraints(modifier = modifier) {
+    // While the card with the picture quality is open its slider must not give gas
+    val halves = if (isDesktop || state.isWatching || isPictureOpen) Modifier else Modifier.driveWithHalves(steering)
+    BoxWithConstraints(modifier = halves.then(modifier)) {
         val isWide = maxWidth > maxHeight
         val isLow = maxHeight < LOW_SCREEN
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
@@ -281,6 +273,7 @@ private fun RaceControls(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = if (isWide) Modifier.align(Alignment.TopEnd).padding(8.dp) else Modifier.align(Alignment.TopCenter).padding(top = BELOW_TOP_BAR),
         ) {
+            if (isWide) GameMeter(frameRate, state.pingMillis)
             // First, or it would jump away from the finger when the mirror appears
             if (isPictureOpen) PictureQualityCard(state.picture, frameRate.perSecond, onAction, onClose = { isPictureOpen = false })
             // Nobody behind: the picture stays free
@@ -299,9 +292,11 @@ private fun RaceControls(
                     modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 )
             }
-            isDesktop -> KeyboardControls(steering = steering, onPictureClick = { isPictureOpen = !isPictureOpen }, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
-            else -> DrivingControls(steering = steering, onPictureClick = { isPictureOpen = !isPictureOpen }, numbers = numbers, needle = needle, isWide = isWide, onAction = onAction)
+            isDesktop -> KeyboardControls(steering = steering, onPictureClick = { isPictureOpen = !isPictureOpen }, numbers = numbers, needle = needle, isWide = isWide, hasDrift = overview.hasDrift, onAction = onAction)
+            else -> DrivingControls(steering = steering, onPictureClick = { isPictureOpen = !isPictureOpen }, numbers = numbers, needle = needle, isWide = isWide, hasDrift = overview.hasDrift, onAction = onAction)
         }
+        // Upright the mirror needs the middle
+        if (!isWide) FrameRateCorner(frameRate, modifier = Modifier.overWholeWindow(), pingMillis = state.pingMillis)
         StartCountdown(startsAt = overview.startsAt, howTo = howTo.takeUnless { state.isWatching }, serverNow = serverNow, modifier = Modifier.align(CountdownPlace))
         if (call != null) RaceCallText(call = call, modifier = Modifier.align(placeOf(call, isLow)))
     }

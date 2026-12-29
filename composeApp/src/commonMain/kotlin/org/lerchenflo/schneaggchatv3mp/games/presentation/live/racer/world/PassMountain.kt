@@ -29,6 +29,10 @@ private const val ROWS = 15
 /** How much of the mountain one [PassMountain.Slope] has, on the way up. */
 internal const val SLOPE_DEPTH = CELL * ROWS
 
+/** Around a tunnel a cell is cut into so many parts in both directions, so that only those inside of it are missing. */
+private const val PARTS_OF_CELL = 8
+private const val HALF_CELL = CELL / 2
+
 private const val ROAD_EVERY = 5
 private const val ROAD_BEFORE_START = 300
 private const val ROAD_AFTER_FINISH = 420
@@ -89,6 +93,9 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
     private val ends: List<RoadPoint>
     private val shifts: List<ShiftedPoint> = ways.flatMap { it.groundShifts() }.map { ShiftedPoint(upOf(it.at), acrossOf(it.at), it) }
 
+    /** Inside of the tunnels, see [PassWayLand.tunnelPoints]. */
+    private val tunnels: List<RoadPoint> = ways.flatMap { pointsOf(it.tunnelPoints()) }
+
     /** The numbers of all slopes, the lowest one first. */
     val slopes: IntRange
 
@@ -100,16 +107,16 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
             val length = hypot(way.x, way.z)
             RoadPoint(upOf(at), acrossOf(at), at.y, (way.x * upX + way.z * upZ) / length, (way.z * upX - way.x * upZ) / length, way.y / length, halfRoad)
         }
-        slopeOfPoint = (points + ways.flatMap(::pointsOf)).groupBy { numberOf(it.up) }
+        slopeOfPoint = (points + ways.flatMap { pointsOf(it.groundPoints()) }).groupBy { numberOf(it.up) }
         ends = listOf(points.minBy { it.up }, points.maxBy { it.up })
         slopes = slopeOfPoint.keys.min() - MORE_SLOPES..slopeOfPoint.keys.max() + MORE_SLOPES
     }
 
     /**
-     * The ground of a [way] in the numbers of the mountain.
+     * The [ground] of a way in the numbers of the mountain.
      * Keywords: way, shortcut, points, ground, mountain
      */
-    private fun pointsOf(way: PassWayLand): List<RoadPoint> = way.groundPoints().map { point ->
+    private fun pointsOf(ground: List<GroundPoint>): List<RoadPoint> = ground.map { point ->
         RoadPoint(upOf(point.at), acrossOf(point.at), point.at.y, point.ahead.x * upX + point.ahead.z * upZ, point.ahead.z * upX - point.ahead.x * upZ, point.rise, point.half)
     }
 
@@ -146,8 +153,62 @@ internal class PassMountain(road: RacerRoad, private val halfRoad: Float, course
                 inWorld(number * SLOPE_DEPTH + row * CELL, (first + column) * CELL, height).also { colors[it] = colorOf(height, steepness, first + column + number * ROWS + row) }
             }
         }
-        skin(columns, ROWS + 1, glow = Finish.GRASS.mark, color = colors::getValue) { column, row -> corners[row][column] }
+        val tunnelsHere = tunnels.filter { it.up in (number - 1) * SLOPE_DEPTH..(number + 2) * SLOPE_DEPTH }
+        val opened = HashMap<Pair<Int, Int>, List<Point3>>()
+        if (tunnelsHere.isNotEmpty()) for (row in 0 until ROWS) for (column in 0 until columns - 1) {
+            val cell = listOf(corners[row][column], corners[row][column + 1], corners[row + 1][column + 1], corners[row + 1][column])
+            if (tunnelsHere.any { it.touches(cell) }) opened[column to row] = cell
+        }
+        skin(columns, ROWS + 1, glow = Finish.GRASS.mark, isLeftOut = { column, row -> column to row in opened }, color = colors::getValue) { column, row -> corners[row][column] }
+        opened.values.forEach { cell -> aroundTunnel(cell, cell.map(colors::getValue), tunnelsHere) }
     }
+
+    /**
+     * A [cell] of the ground without what is inside of a tunnel, else the slope would close the tunnel where it rises over it.
+     * Keywords: tunnel, hole, cut, ground, cell, opening
+     */
+    private fun MeshBuilder.aroundTunnel(cell: List<Point3>, colors: List<Color>, tunnels: List<RoadPoint>) {
+        fun spot(column: Int, row: Int): Point3 {
+            val across = column / PARTS_OF_CELL.toFloat()
+            val low = cell[0] + (cell[1] - cell[0]) * across
+            val high = cell[3] + (cell[2] - cell[3]) * across
+            return low + (high - low) * (row / PARTS_OF_CELL.toFloat())
+        }
+        for (row in 0 until PARTS_OF_CELL) for (column in 0 until PARTS_OF_CELL) {
+            val part = listOf(spot(column, row), spot(column + 1, row), spot(column + 1, row + 1), spot(column, row + 1))
+            if (tunnels.any { it.isAround(part) }) continue
+            val share = (column + 0.5f) / PARTS_OF_CELL
+            val color = lerp(lerp(colors[0], colors[1], share), lerp(colors[3], colors[2], share), (row + 0.5f) / PARTS_OF_CELL)
+            quad(part[0], part[1], part[2], part[3], color, Finish.GRASS.mark)
+        }
+    }
+
+    /**
+     * Whether a whole [cell] of the ground is so near and so low that some of it may be inside of the tunnel at this point.
+     * Keywords: tunnel, near, cell, ground
+     */
+    private fun RoadPoint.touches(cell: List<Point3>): Boolean {
+        val middle = (cell[0] + cell[2]) * 0.5f
+        val reach = half + HALF_CELL
+        return abs(upOf(middle) - up) <= reach && abs(acrossOf(middle) - across) <= reach && isAsHighAs(cell)
+    }
+
+    /**
+     * Whether the middle of a small [part] of the ground is inside of the tunnel at this point.
+     * Keywords: tunnel, inside, part, ground, hole
+     */
+    private fun RoadPoint.isAround(part: List<Point3>): Boolean {
+        val middle = (part[0] + part[2]) * 0.5f
+        val further = upOf(middle) - up
+        val beside = acrossOf(middle) - across
+        return abs(further * aheadUp + beside * aheadAcross) <= TUNNEL_CUT_WITHIN && abs(further * aheadAcross - beside * aheadUp) <= half && isAsHighAs(part)
+    }
+
+    /**
+     * Whether some of [ground] is between the floor and the roof of the tunnel at this point.
+     * Keywords: tunnel, height, floor, roof, ground
+     */
+    private fun RoadPoint.isAsHighAs(ground: List<Point3>): Boolean = ground.maxOf { it.y } > height && ground.minOf { it.y } < height + TUNNEL_HEIGHT
 
     private fun colorOf(height: Float, steepness: Float, number: Int): Color {
         val grass = lerp(Meadow, HighMeadow, shareBetween(height, 40f, 260f))

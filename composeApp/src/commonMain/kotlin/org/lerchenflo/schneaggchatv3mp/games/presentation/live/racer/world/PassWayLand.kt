@@ -50,11 +50,18 @@ private const val TUNNEL_FROM = 5.0
 private const val TUNNEL_HALF = 2.8f
 private const val TUNNEL_SHELL = 0.8f
 private const val TUNNEL_SHELL_HEIGHT = 5.7f
+
+/** How finely the ground is cut out around the tunnel, and how far along it one of its points counts. In a bend they are farther apart at the outside. */
+private const val TUNNEL_CUT_EVERY = 0.5
+internal const val TUNNEL_CUT_WITHIN = 0.35
+
+/** From the floor to the middle of the roof. */
+internal const val TUNNEL_HEIGHT = 4.9f
 private const val REFLECTOR_EVERY = 5.0
 private const val DAY_REACHES = 4.0
 
 /** Of the walls from the floor to the middle of the roof: how far from the middle, and how high. */
-private val HalfTunnel = listOf(TUNNEL_HALF to 0f, TUNNEL_HALF to 2.6f, 2.2f to 3.9f, 1.1f to 4.7f, 0f to 4.9f)
+private val HalfTunnel = listOf(TUNNEL_HALF to 0f, TUNNEL_HALF to 2.6f, 2.2f to 3.9f, 1.1f to 4.7f, 0f to TUNNEL_HEIGHT)
 private val WholeTunnel = HalfTunnel.map { (aside, height) -> -aside to height } + HalfTunnel.dropLast(1).reversed()
 
 /** In meters along the way. Outside of the mountain its walls stand free at both ends. */
@@ -148,6 +155,17 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
             val middle = (gap.from + gap.to) / 2
             edgesAt(middle).let { edges -> steps(edges.start.toDouble()..edges.endInclusive.toDouble(), 2.5) }.map { GroundShift(onWay(middle, it.toFloat(), -HOLE_DEPTH), fullWithin = 1.5f, endsAt = 5.5f) }
         }.orEmpty()
+    }
+
+    /**
+     * Along the floor of the tunnel, one every [TUNNEL_CUT_EVERY] meters: there no ground may be. As wide as the middle of its thick walls, they hide the edge.
+     * Keywords: tunnel, hole, cut, floor, ground, points, mountain
+     */
+    fun tunnelPoints(): List<GroundPoint> {
+        if (shortcut.kind != ShortcutKind.DARK_TUNNEL) return emptyList()
+        return steps(shortcut.inDarkTunnel.run { start + TUNNEL_CUT_WITHIN..endInclusive - TUNNEL_CUT_WITHIN }, TUNNEL_CUT_EVERY).map { along ->
+            GroundPoint(onWay(along, 0f), course.directionOn(sideWay, along, right = 0f, ahead = 1f), rise = 0f, half = TUNNEL_HALF + TUNNEL_SHELL / 2)
+        }
     }
 
     // ── Drawing ──

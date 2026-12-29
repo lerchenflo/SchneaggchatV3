@@ -43,10 +43,22 @@ internal class WheelForm(
 /** Two wheels [track] apart, around the middle between them, so that they can turn as one thing. */
 internal fun axleShape(form: WheelForm, track: Float, detail: Detail = Detail.FULL): MeshShape = meshShape { axle(form, track, detail) }
 
-internal fun MeshBuilder.axle(form: WheelForm, track: Float, detail: Detail) = Sides.forEach { side ->
-    val x = side * track / 2
-    if (detail == Detail.SIMPLE) simpleWheel(form, x, side, detail.sides) else wheel(form, x, side, detail)
+internal fun MeshBuilder.axle(form: WheelForm, track: Float, detail: Detail) = Sides.forEach { side -> wheelAt(form, side * track / 2, side, detail) }
+
+/**
+ * The two wheels of a front axle [track] apart, [at] is where they are along the vehicle. Each is a thing of its own, so that it can be steered.
+ * Keywords: wheel, front, steer, axle, mesh, turn
+ */
+internal fun steeredWheels(form: WheelForm, track: Float, at: Float, detail: Detail): List<VehicleAxle<MeshShape>> = Sides.map { side ->
+    VehicleAxle(meshShape { wheelAt(form, x = 0f, side, detail) }, at, form.radius, x = side * track / 2, isSteered = true)
 }
+
+/**
+ * One wheel with its middle at [x], [side] is where its outer side is: 1 to the right.
+ * Keywords: wheel, mesh, side, detail, tire
+ */
+private fun MeshBuilder.wheelAt(form: WheelForm, x: Float, side: Float, detail: Detail) =
+    if (detail == Detail.SIMPLE) simpleWheel(form, x, side, detail.sides) else wheel(form, x, side, detail)
 
 private fun MeshBuilder.simpleWheel(form: WheelForm, x: Float, side: Float, sides: Int) {
     val half = form.width / 2

@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.data.live
 
 import kotlin.concurrent.Volatile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 
 /** Old answers go, so a clock that was set anew or a slower network is noticed after a while. */
@@ -21,12 +24,17 @@ class ServerClock(private val deviceNow: () -> Long = ::getCurrentTimeMillisLong
     private val askedAt = mutableMapOf<Int, Long>()
     private var lastQuestionId = 0
 
+    private val _pingMillis = MutableStateFlow<Int?>(null)
+    /** How long the last answer took, there and back. Null until the first one of a connection. */
+    val pingMillis: StateFlow<Int?> = _pingMillis.asStateFlow()
+
     fun now(): Long = deviceNow() + offset
 
     /** A new connection: a first rough guess until the answers come, too late by the way of the greeting. */
     fun restart(serverTime: Long) {
         answers.clear()
         askedAt.clear()
+        _pingMillis.value = null
         offset = serverTime - deviceNow()
     }
 
@@ -40,6 +48,7 @@ class ServerClock(private val deviceNow: () -> Long = ::getCurrentTimeMillisLong
     fun onAnswer(questionId: Int, serverTime: Long) {
         val sentAt = askedAt.remove(questionId) ?: return
         val receivedAt = deviceNow()
+        _pingMillis.value = (receivedAt - sentAt).toInt().coerceAtLeast(0)
         // The answer was written about halfway between the two
         answers.addLast(Answer(roundTripMillis = receivedAt - sentAt, offset = serverTime - (sentAt + receivedAt) / 2))
         if (answers.size > ANSWERS_KEPT) answers.removeFirst()

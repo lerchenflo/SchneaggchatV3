@@ -96,6 +96,9 @@ interface LiveGamesRepository {
     /** Now on the server's clock, which all times in [lobby] and [match] use. */
     fun serverNow(): Long
 
+    /** How long the server took for its last answer, there and back. Null until it is measured. */
+    val pingMillis: StateFlow<Int?>
+
     /** The server refused something the user sent, so an answer to it will not come any more. */
     val refusals: Flow<Unit>
 

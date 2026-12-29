@@ -4,7 +4,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.KMH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.REVERSE_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoomAcross
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.START_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.wrapped
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -18,6 +17,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sin
 
 private const val BEHIND = 5.7f
@@ -32,7 +32,11 @@ private const val UPRIGHT_BELOW_ASPECT = 0.7f
 private const val SIDEWAYS_FROM_ASPECT = 1.4f
 
 /** The same for every car, however fast it can go. */
-private const val FULL_EFFECT_SPEED = 240 * KMH
+private const val EFFECT_FROM_SPEED = 10 * KMH
+private const val FULL_EFFECT_SPEED = 205 * KMH
+
+/** Below 1: most of the effect comes early, or driving slowly around a bend would feel like walking. */
+private const val EFFECT_CURVE = 0.6f
 
 /** With the speed the view gets wider, so everything beside the road rushes past. A bit closer the car stays big. */
 private const val CLOSER_AT_TOP_SPEED = 1.3f
@@ -73,6 +77,10 @@ private const val OVER_HILL_SHARE = 0.5f
 /** How fast it turns after the car, and never faster than this in radians per second. */
 private const val TURNS_WITHIN_SECONDS = 0.2f
 private const val TURNS_AT_MOST = 3.2f
+
+/** In a drift it looks between where the car goes and where its nose points, by this share of the angle, so one sees the car from the side and still the bend. */
+private const val LOOKS_WITH_DRIFT = 0.5
+private const val BEHIND_IN_DRIFT = 1.1f
 
 /** In meters per second. Slower a car that slides has no direction it goes to. */
 private const val SLIDES_SOMEWHERE_FROM = 5.0
@@ -118,6 +126,7 @@ internal class RacerCamera(private val course: StageCourse?) {
     private val speedShare = Follower(seconds = 0.35f)
     private val boost = Follower(seconds = 0.25f)
     private val narrow = Follower(seconds = 0.2f)
+    private val drift = Follower(seconds = 0.35f)
     private val punch = Spring(swings = 2.4f, damping = 0.5f)
     private var shakeStrength = 0f
     private var passed = 0f
@@ -138,13 +147,18 @@ internal class RacerCamera(private val course: StageCourse?) {
     }
 
     /**
-     * Turns to where the car goes. In a slide that is not where its nose points, and in the reverse gear it still looks along the nose.
-     * Keywords: camera, turn, direction, follow, slide, heading, radians
+     * Turns to where the car goes. In a slide and in a drift that is not where its nose points, and in the reverse gear it still looks along the nose.
+     * Keywords: camera, turn, direction, follow, slide, drift, heading, radians
      */
     fun aim(car: CarState, looksBack: Boolean, seconds: Float) {
         this.looksBack = looksBack
         val slidesSomewhere = car.isSliding && abs(car.pace) > SLIDES_SOMEWHERE_FROM || car.pace < -REVERSE_SPEED
-        val goal = (car.turn - if (slidesSomewhere) car.offCourse else 0.0).toFloat()
+        val fromNose = when {
+            slidesSomewhere -> car.offCourse
+            car.isDrifting -> car.offCourse * (1 - LOOKS_WITH_DRIFT)
+            else -> 0.0
+        }
+        val goal = (car.turn - fromNose).toFloat()
         val road = course?.headingAt(car.place, car.x.toFloat()) ?: 0f
         if (!isPlaced) {
             roadHeading = road
@@ -168,15 +182,16 @@ internal class RacerCamera(private val course: StageCourse?) {
     fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera) {
         passed += seconds
         sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat(), seconds)
-        speedShare.follow(shareBetween(abs(state.pace).toFloat(), START_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
+        speedShare.follow(shareBetween(abs(state.pace).toFloat(), EFFECT_FROM_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
         boost.follow(if (isBoosting) 1f else 0f, seconds)
         narrow.follow(if (isInTunnel) 1f else 0f, seconds)
+        drift.follow(if (state.isDrifting) 1f else 0f, seconds)
         punch.follow(0f, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)
 
-        val fast = speedShare.value * speedShare.value
+        val fast = speedShare.value.coerceAtLeast(0f).pow(EFFECT_CURVE)
         val upright = 1f - shareBetween(camera.aspect, UPRIGHT_BELOW_ASPECT, SIDEWAYS_FROM_ASPECT)
-        val usual = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
+        val usual = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast + BEHIND_IN_DRIFT * drift.value - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
         val behind = mix(usual, minOf(usual, car.length / 2 + BEHIND_IN_TUNNEL), narrow.value)
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)

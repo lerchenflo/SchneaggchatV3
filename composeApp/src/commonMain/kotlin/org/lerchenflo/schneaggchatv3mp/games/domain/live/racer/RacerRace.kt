@@ -20,7 +20,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val finish: Double? = match.overview.finish
 
     val road = RacerRoad(match.overview.road, match.overview.curves, finish, match.overview.lanes)
-    val rules = RaceRules(match.overview.lanes, match.overview.impact, road)
+    val rules = RaceRules(match.overview.lanes, match.overview.impact, road, match.overview.hasDrift)
 
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt

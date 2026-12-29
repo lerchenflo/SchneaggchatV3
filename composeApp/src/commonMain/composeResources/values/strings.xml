@@ -4124,6 +4124,8 @@
     <string name="live_setting_lanes_description">With only one you overtake on the oncoming lane</string>
     <string name="live_setting_curves">Curves</string>
     <string name="live_setting_curves_description">Too fast in a tight one and you drift outwards. With "None" the road is straight and flat</string>
+    <string name="live_setting_drift">Drifting</string>
+    <string name="live_setting_drift_description">With the e-brake, or full gas in a sharp slow turn, the rear breaks loose. Hold the drift by steering against it, it fills the boost</string>
     <string name="live_option_curves_strong">Strong</string>
     <string name="live_option_curves_extreme">Extreme (mountain pass)</string>
     <string name="live_setting_impact">Crashes</string>
@@ -4139,12 +4141,14 @@
     <string name="live_racer_kmh">km/h</string>
     <string name="live_racer_gas">Gas</string>
     <string name="live_racer_brake">Brake</string>
+    <string name="live_racer_handbrake">E-brake</string>
     <string name="live_racer_blink_left">Blink left</string>
     <string name="live_racer_blink_right">Blink right</string>
     <string name="live_racer_hazard_lights">Hazard lights</string>
     <string name="live_racer_light_horn">Flash the lights</string>
     <string name="live_racer_more_controls">More controls</string>
     <string name="live_picture_fps">%1$d fps</string>
+    <string name="live_ping">%1$d ms</string>
     <string name="live_racer_quality">Picture quality</string>
     <string name="live_racer_quality_automatic">Automatic</string>
     <string name="live_racer_quality_automatic_now">Automatic: %1$s</string>
@@ -4169,9 +4173,9 @@
     <string name="live_racer_rammed">Rammed!</string>
     <string name="live_racer_rammed_you">You got rammed!</string>
     <string name="live_racer_steer_against">Steer against it!</string>
-    <string name="live_racer_how_to_tilt">Tilt the phone to steer, right pedal for gas, left pedal to brake and reverse</string>
-    <string name="live_racer_how_to_touch">Drag on the left to steer, the pedals are on the right, keep braking to reverse</string>
-    <string name="live_racer_how_to_keys">Arrow keys to drive and reverse, Shift to flash the lights, space for the boost, Q and E to blink, H for the hazard lights, B to look back</string>
+    <string name="live_racer_how_to_tilt">Tilt the phone to steer. Right half of the screen for gas, left half to brake and reverse</string>
+    <string name="live_racer_how_to_touch">Drag on the left half to steer, right half for gas. Keep braking to reverse</string>
+    <string name="live_racer_how_to_keys">Arrow keys to drive and reverse, space for the e-brake, Shift for the boost, L to flash the lights, Q and E to blink, H for the hazard lights, B to look back</string>
     <string name="live_racer_result_detail">%1$d rams, %2$d close passes</string>
     <string name="live_racer_result_wrecked">Wrecked</string>
     <string name="live_racer_result_caught">Caught by the line</string>

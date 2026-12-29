@@ -4,8 +4,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 
-/** Both wheels of an axle, [at] is where they are along the vehicle. */
-internal class VehicleAxle<Mesh>(val mesh: Mesh, val at: Float, val radius: Float)
+/** Both wheels of an axle, or only one of a front axle that [isSteered]. [at] is where they are along the vehicle, [x] across it. */
+internal class VehicleAxle<Mesh>(val mesh: Mesh, val at: Float, val radius: Float, val x: Float = 0f, val isSteered: Boolean = false)
 
 /** Hangs on another vehicle, [hitch] is where along it. There is also its own zero. */
 internal class Towed<Vehicle>(val vehicle: Vehicle, val hitch: Float)
@@ -21,12 +21,17 @@ internal class VehicleShape(
     val lamps = LampPlaces(body)
 
     companion object {
-        fun car(form: CarForm, detail: Detail = Detail.FULL): VehicleShape {
+        /**
+         * A car of the traffic, or with [isSteered] one whose front wheels turn with the steering.
+         * Keywords: car, shape, mesh, wheels, front, steer
+         */
+        fun car(form: CarForm, detail: Detail = Detail.FULL, isSteered: Boolean = false): VehicleShape {
             val meshes = carMeshes(form, detail)
             return VehicleShape(
                 body = meshes.body,
                 shadow = contactShadow(form.width, form.length),
-                axles = axles(form.wheel, form.track(), listOf(form.frontAxle, form.rearAxle), detail),
+                axles = if (isSteered) steeredWheels(form.wheel, form.track(), form.frontAxle, detail) + axles(form.wheel, form.track(), listOf(form.rearAxle), detail)
+                else axles(form.wheel, form.track(), listOf(form.frontAxle, form.rearAxle), detail),
                 glass = meshes.glass,
             )
         }

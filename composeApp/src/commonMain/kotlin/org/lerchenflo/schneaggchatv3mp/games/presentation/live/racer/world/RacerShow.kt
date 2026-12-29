@@ -50,8 +50,8 @@ private const val ON_CAR_AHEAD = 0.06f
 private const val WIND_WITHIN = 0.6f
 
 /** In meters per second: from here on streaks of wind rush past, with a boost all of them and without one only this share. */
-private const val STREAKS_FROM = 150f / 3.6f
-private const val STREAKS_FULL = 240f / 3.6f
+private const val STREAKS_FROM = 60f / 3.6f
+private const val STREAKS_FULL = 205f / 3.6f
 private const val STREAKS_WITHOUT_BOOST = 0.45f
 
 /** In meters per second. */
@@ -280,7 +280,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             if (Random.nextFloat() < smokeOf(drive, figure) * ENGINE_SMOKE) effects.smokeFromEngine(figure, if (drive.outAt == null) speed else 0f)
             if (drive.outAt != null) return@forEach
             if (leansOnRail(drive)) effects.scrape(figure, side = sign(drive.controls.steer).toFloat(), count = 2, speed)
-            if (figure.isSliding) effects.smokeFromTires(figure, speed)
+            if (drive.state.isDrifting) effects.smokeFromDrift(figure, speed) else if (figure.isSliding) effects.smokeFromTires(figure, speed)
             if (drive.isBoosting(race.now)) effects.boost(figure, speed)
         }
         traffic.forEachSliding(race, effects::smokeFromTires)

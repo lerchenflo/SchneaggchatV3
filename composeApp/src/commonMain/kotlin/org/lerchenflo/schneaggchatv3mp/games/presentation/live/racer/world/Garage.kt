@@ -36,7 +36,7 @@ internal val DriverCars: List<DriverCar> = listOf(
 /** [paint]: as long as nobody picks another one, a number of [DriverPaints]. */
 internal class DriverCar(val paint: Int, val hasAirbag: Boolean, val shapeWith: (Detail) -> VehicleShape)
 
-private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint, hasAirbag = !form.cabin.isOpen) { detail -> VehicleShape.car(form, detail) }
+private fun car(form: CarForm, paint: Int = BLACK) = DriverCar(paint, hasAirbag = !form.cabin.isOpen) { detail -> VehicleShape.car(form, detail, isSteered = true) }
 
 private const val RED = 0
 private const val BLACK = 6

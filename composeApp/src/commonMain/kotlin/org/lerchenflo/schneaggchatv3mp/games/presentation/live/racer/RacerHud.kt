@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Landscape
+import androidx.compose.material.icons.filled.LocalParking
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SwapHoriz
@@ -58,6 +59,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_right
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_handbrake
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_hazard_lights
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_chaser
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_ends_in
@@ -73,12 +75,14 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_touch
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
+import kotlin.time.Duration.Companion.milliseconds
 
 private val DIAL_SIZE = 132.dp
 
 /** On the screen of a computer it is farther away from the eyes. */
 private val LARGE_DIAL_SIZE = 190.dp
 private val BUTTON_SIZE = 68.dp
+private val HANDBRAKE_SIZE = 80.dp
 private val PAD_HEIGHT = 120.dp
 
 private val BLINKER_SIZE = 48.dp
@@ -119,8 +123,9 @@ internal fun RaceWarnings(numbers: RacerNumbers) {
 }
 
 /**
- * Everything for the thumbs. Whoever steers with a finger has both pedals to the right.
- * Keywords: controls, pedals, buttons, dial, brake, gas, horn
+ * Everything for the thumbs. Whoever steers with a finger has both pedals to the right. Beside the buttons the whole screen is a pedal, see [driveWithHalves].
+ * [hasDrift]: there is a handbrake, always under the thumb that does not give gas.
+ * Keywords: controls, pedals, buttons, dial, brake, gas, horn, handbrake
  */
 @Composable
 internal fun BoxScope.DrivingControls(
@@ -129,21 +134,32 @@ internal fun BoxScope.DrivingControls(
     numbers: RacerNumbers,
     needle: State<Float>,
     isWide: Boolean,
+    hasDrift: Boolean,
     onAction: (RacerLiveAction) -> Unit,
 ) {
     val hasPad = steering.way == SteeringWay.TOUCH
     val brakeWidth = if (isWide) WIDE_BRAKE else if (hasPad) BRAKE_BESIDE_PAD else UPRIGHT_BRAKE
-    val brake = @Composable { BrakePedal(brakeWidth, isPressed = steering.hasBrake, onChange = { steering.hasBrake = it }) }
+    val brake = @Composable { BrakePedal(brakeWidth, isPressed = steering.isBrakePressed, onChange = { steering.hasBrake = it }) }
+    val handbrake = @Composable { if (hasDrift) HandbrakeButton(steering) }
     Column(horizontalAlignment = Alignment.Start, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
         SignalButtons(steering, onPictureClick, numbers, isWide, onAction)
-        if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else brake()
+        if (!hasPad && !isWide) handbrake()
+        if (hasPad) SteeringPad(steering, modifier = Modifier.size(PAD_WIDTH, PAD_HEIGHT)) else {
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                brake()
+                if (isWide) handbrake()
+            }
+        }
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
-        BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (hasPad) handbrake()
+            BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
             if (isWide) Dial(numbers, needle)
             if (hasPad) brake()
-            GasPedal(isPressed = steering.hasGas, onChange = { steering.hasGas = it })
+            GasPedal(isPressed = steering.isGasPressed, onChange = { steering.hasGas = it })
         }
     }
     if (!isWide) {
@@ -155,10 +171,10 @@ internal fun BoxScope.DrivingControls(
 
 /** Everything that has a key too, but the pedals and the wheel. It also shows how full the boost is. The [KeyGuide] is there as long as [isGuideOpen]. */
 @Composable
-internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: () -> Unit, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, onAction: (RacerLiveAction) -> Unit) {
+internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: () -> Unit, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, hasDrift: Boolean, onAction: (RacerLiveAction) -> Unit) {
     var isGuideOpen by rememberSaveable { mutableStateOf(true) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        AnimatedVisibility(visible = isGuideOpen) { KeyGuide() }
+        AnimatedVisibility(visible = isGuideOpen) { KeyGuide(hasDrift) }
         Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SignalButtons(steering, onPictureClick, numbers, isWide, onAction) }
             KeyGuideButton(onPress = { isGuideOpen = !isGuideOpen })
@@ -168,6 +184,21 @@ internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: 
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         Dial(numbers, needle, size = LARGE_DIAL_SIZE)
     }
+}
+
+/**
+ * Locks the rear wheels as long as it is held.
+ * Keywords: handbrake, e-brake, drift, button, hold, rear
+ */
+@Composable
+private fun HandbrakeButton(steering: RacerSteering) = RoundButton(
+    label = stringResource(Res.string.live_racer_handbrake),
+    color = MaterialTheme.colorScheme.tertiaryContainer,
+    size = HANDBRAKE_SIZE,
+    onPress = { steering.hasHandbrake = true },
+    onRelease = { steering.hasHandbrake = false },
+) {
+    Icon(imageVector = Icons.Default.LocalParking, contentDescription = null, modifier = Modifier.size(40.dp))
 }
 
 /** Shows and hides the [KeyGuide]. */
@@ -310,7 +341,7 @@ private fun BlinkerButton(side: BlinkerSide, chosen: BlinkerSide, isLit: Boolean
 private fun rememberBlinking(chosen: BlinkerSide): State<Boolean> = produceState(initialValue = true, chosen) {
     value = true
     while (chosen != BlinkerSide.OFF) {
-        delay(SIGNAL_BLINK_MILLIS)
+        delay(SIGNAL_BLINK_MILLIS.milliseconds)
         value = !value
     }
 }

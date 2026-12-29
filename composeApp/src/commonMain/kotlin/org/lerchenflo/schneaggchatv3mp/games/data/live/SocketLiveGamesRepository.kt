@@ -209,6 +209,8 @@ class SocketLiveGamesRepository(
 
     override fun serverNow(): Long = socket.clock.now()
 
+    override val pingMillis: StateFlow<Int?> get() = socket.clock.pingMillis
+
     // ─── Frames from the server ───────────────────────────────────────────────
 
     private suspend fun onFrame(frame: LiveServerFrame) {

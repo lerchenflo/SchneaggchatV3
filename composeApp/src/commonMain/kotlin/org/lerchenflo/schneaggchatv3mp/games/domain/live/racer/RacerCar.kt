@@ -12,8 +12,9 @@ import kotlin.math.sin
 /**
  * [speed]: along the road, below 0 against the direction of the race. [sideways]: across it, to the right. [turn]: from the direction of the road to where the
  * nose points, from -PI to PI and positive to the right. [turnSpeed]: how fast the nose turns in the world, in a second, without the bend of the road.
+ * [drift]: 1 while its driver drifts to the right, -1 to the left, else 0, see [driftedOn].
  */
-data class CarState(val x: Double, val place: Double, val speed: Double, val sideways: Double, val turn: Double = 0.0, val turnSpeed: Double = 0.0) {
+data class CarState(val x: Double, val place: Double, val speed: Double, val sideways: Double, val turn: Double = 0.0, val turnSpeed: Double = 0.0, val drift: Int = 0) {
     /** Along the nose, below 0 backwards, and across it. */
     val forward: Double get() = speed * cos(turn) + sideways * sin(turn)
     val aside: Double get() = sideways * cos(turn) - speed * sin(turn)
@@ -21,8 +22,11 @@ data class CarState(val x: Double, val place: Double, val speed: Double, val sid
     /** How fast the car is, below 0 when it rolls backwards: for the speed on the screen, the sound and the camera. */
     val pace: Double get() = hypot(speed, sideways) * if (forward < 0) -1 else 1
 
+    /** On purpose and under control, never at the same time as [isSliding]. */
+    val isDrifting: Boolean get() = drift != 0
+
     /** The tires don't hold: after a push, a hit, or turned too far. */
-    val isSliding: Boolean get() = abs(aside) > SLIDES_FROM || abs(turnSpeed) > SLIDES_FROM_TURNING
+    val isSliding: Boolean get() = !isDrifting && (abs(aside) > SLIDES_FROM || abs(turnSpeed) > SLIDES_FROM_TURNING)
 
     /** Its driver could not do anything against the next hit: not even a HEAD_ON counts then, as long as the car is protected. */
     val isThrownAround: Boolean get() = isSliding || abs(turn) > PI / 2
@@ -72,7 +76,7 @@ fun CarState.straightOn(seconds: Double, shortcuts: RacerShortcuts): CarState {
 }
 
 /** What the driver does. [steer] from -1 (left) to 1 (right). */
-data class Controls(val steer: Double = 0.0, val hasGas: Boolean = false, val hasBrake: Boolean = false)
+data class Controls(val steer: Double = 0.0, val hasGas: Boolean = false, val hasBrake: Boolean = false, val hasHandbrake: Boolean = false)
 
 /** What happened while driving on. */
 class DriveEvents {
@@ -84,8 +88,11 @@ class DriveEvents {
         internal set
 }
 
-/** The same for everybody in a race: the [road] with its [shortcuts], the [lanes] for each direction and how much a crash costs. A [RacerCar] drives by them. */
-data class RaceRules(val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD) {
+/**
+ * The same for everybody in a race: the [road] with its [shortcuts], the [lanes] for each direction, how much a crash costs and whether there is a handbrake to
+ * drift with. A [RacerCar] drives by them.
+ */
+data class RaceRules(val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD, val hasDrift: Boolean = true) {
     val shortcuts = RacerShortcuts(road, lanes)
 }
 
@@ -98,6 +105,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     var time = startAt
         private set
     var controls = Controls()
+        set(value) {
+            field = if (rules.hasDrift) value else value.copy(hasHandbrake = false)
+        }
+
+    /** How long the running drift lasts, in seconds. */
+    private var driftedFor = 0.0
+    private var driftPushUntil = 0L
+
+    /** How long the driver has kept the gas and the wheel pressed all the way in a slow turn, in seconds. */
+    private var forcedFor = 0.0
 
     /** A person drives, so the car also reacts at once, see [turnAtOnceFor]. Computer drivers don't need it. */
     var isSteeredByHand = false
@@ -161,6 +178,17 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             boostUntil = time
             protectedUntil = maxOf(protectedUntil, time + PROTECTED_MS)
         }
+        if (turning != 0.0 || isSpinning(time)) breakOffDrift()
+    }
+
+    /**
+     * Somebody or something has taken the car out of its drift: now it slides, and there is no push.
+     * Keywords: drift, end, hit, crash, slide, control
+     */
+    private fun breakOffDrift() {
+        state = state.copy(drift = 0)
+        driftedFor = 0.0
+        driftPushUntil = 0
     }
 
     /**
@@ -173,6 +201,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         this.protectedUntil = protectedUntil
         time = at
         turnedAtOnce = 0.0
+        driftedFor = 0.0
+        driftPushUntil = 0
         touching.clear()
         passing.clear()
         isAtRail = false
@@ -200,18 +230,64 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * One step of the car: the nose turns, the pedals and the tires change the speed, and it goes on. In the air it only goes on.
-     * Keywords: step, drive, physics, gas, brake, tires, seconds
+     * One step of the car: it drifts or its tires hold, and it goes on. In the air it only goes on.
+     * Keywords: step, drive, physics, drift, tires, seconds
      */
     private fun move(seconds: Double) {
         if (rules.shortcuts.isInAir(state.place, state.x)) return goOn(seconds)
+        val side = if (isSpinning(time)) 0 else driftFrom(state, controls, wheel())
+        val isForced = isForcedLoose(seconds)
+        if (side != 0) startDrift(side) else if (isForced) startDrift(sign(controls.steer).toInt())
+        if (state.isDrifting) drift(seconds) else drive(seconds)
+        if (state.isOnWrongSide(rules.lanes) && state.speed >= CLOSE_PASS_SPEED) fill(WRONG_SIDE_FILL * seconds)
+        goOn(seconds)
+    }
+
+    /**
+     * The nose turns with the wheel, and the pedals and the tires change the speed.
+     * Keywords: drive, gas, brake, tires, grip, nose, seconds
+     */
+    private fun drive(seconds: Double) {
         turnNose(seconds)
         turnAtOnce(seconds)
         val slope = rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
         val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, power, slope)
-        state = state.moving(forward, asideAfter(state.aside, seconds))
-        if (state.isOnWrongSide(rules.lanes) && state.speed >= CLOSE_PASS_SPEED) fill(WRONG_SIDE_FILL * seconds)
-        goOn(seconds)
+        val isPushed = time < driftPushUntil && forward > 0 && !controls.hasBrake
+        val pushed = if (isPushed) minOf(forward + DRIFT_PUSH_FORCE * seconds, maxOf(forward, values.topSpeed * power)) else forward
+        state = state.moving(pushed, asideAfter(state.aside, seconds))
+    }
+
+    /**
+     * Whether full gas in a really sharp and slow turn is too much for the rear wheels, without the handbrake.
+     * Keywords: drift, gas, power slide, sharp, turn, slow, loose
+     */
+    private fun isForcedLoose(seconds: Double): Boolean {
+        val isForcing = rules.hasDrift && isSteeredByHand && !isSpinning(time) && !state.isDrifting && !state.isSliding && controls.hasGas && !controls.hasBrake &&
+            abs(controls.steer) >= GAS_SLIDE_STEER && state.forward in GAS_SLIDE_FROM_SPEED..GAS_SLIDE_UNTIL_SPEED
+        forcedFor = if (isForcing) forcedFor + seconds else 0.0
+        return forcedFor >= GAS_SLIDE_AFTER
+    }
+
+    /**
+     * The rear wheels break loose, [side] is 1 to the right and -1 to the left.
+     * Keywords: drift, start, handbrake, side, rear
+     */
+    private fun startDrift(side: Int) {
+        state = state.copy(drift = side)
+        turnedAtOnce = 0.0
+        driftedFor = 0.0
+    }
+
+    /**
+     * A step of a drift. It fills the boost, and a long one ends with a push.
+     * Keywords: drift, step, boost, fill, push, reward, seconds
+     */
+    private fun drift(seconds: Double) {
+        val mostSpeed = if (isBoosting(time)) values.boostSpeed else values.topSpeed * power
+        state = state.driftedOn(controls, wheel(), rules.shortcuts.gripAt(state.place, state.x), mostSpeed, seconds)
+        driftedFor += seconds
+        if (state.speed >= DRIFT_FILL_FROM) fill(DRIFT_FILL * seconds)
+        if (!state.isDrifting && driftedFor >= DRIFT_PUSH_AFTER) driftPushUntil = time + DRIFT_PUSH_MS
     }
 
     /**
@@ -392,6 +468,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun loseControl(millis: Long) {
         boostUntil = time
         spinUntil = maxOf(spinUntil, time + millis)
+        breakOffDrift()
     }
 
     /** [share] is what a HARD crash leaves. */

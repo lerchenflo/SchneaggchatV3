@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 
 import kotlin.math.abs
 import kotlin.math.exp
+import kotlin.math.sign
 import kotlin.math.sin
 
 /** Side by side they stay this far inside of each other as long as one leans on the other. Without it they would touch and part again and again. */
@@ -12,7 +13,7 @@ private const val PARTS_FASTER = 2.0
 
 /** After a touch they come back to each other gently, up to this gap. */
 const val STILL_BESIDE = 0.6
-private const val SAME_SPEED_SECONDS = 0.12
+private const val SAME_SPEED_SECONDS = 0.06
 
 /** More at once would count as a hard ram and take away the control, see [RacerCar.pushed]. */
 private const val MOST_AT_ONCE = SPIN_FROM * RAM_MOST
@@ -21,8 +22,9 @@ private const val MOST_AT_ONCE = SPIN_FROM * RAM_MOST
 private const val AT_RAIL = 0.05
 private const val AT_VEHICLE = 0.02
 
-/** Across the own nose, less than [SLIDES_FROM]. */
+/** Across the own nose, less than [SLIDES_FROM]. The second one is the most right after a push, it fades until the next one. */
 private const val SHOVED_MOST = 2.0
+private const val PUSHED_MOST = 2.7
 
 /** In radians. */
 private const val TURNED_FROM = 0.45
@@ -32,8 +34,8 @@ class LeaningCar(val state: CarState, val values: CarValues, val isBlockedLeft: 
     /** The sideways speed that the driver steers to: where the nose points. */
     val steersTo: Double get() = state.forward * sin(state.turn)
 
-    /** Whoever leans on somebody goes across its own nose too, but a hit turns farther. */
-    val isTurned: Boolean get() = abs(state.turn) > TURNED_FROM || abs(state.turnSpeed) > SLIDES_FROM_TURNING
+    /** Whoever leans on somebody goes across its own nose too, but a hit or a drift turns farther. */
+    val isTurned: Boolean get() = state.isDrifting || abs(state.turn) > TURNED_FROM || abs(state.turnSpeed) > SLIDES_FROM_TURNING
 }
 
 /**
@@ -82,14 +84,35 @@ fun leanOnEachOther(cars: List<LeaningCar>, touching: List<Pair<LeaningCar, Lean
         val fromLeft = touches.filter { it.right === car }
         val fromRight = touches.filter { it.left === car }
         val apart = (fromLeft.sumOf { it.inside - LEANS_INSIDE } - fromRight.sumOf { it.inside - LEANS_INSIDE }) * PARTS_FASTER
-        // What the tires take off by themselves
+        // The tires take something off until the next push, so it is about the speeds right after the last one and this one
         val across = car.state.sideways - car.steersTo
-        val fading = across - asideAfter(across, seconds)
-        val shove = (sideways.getValue(car) + apart - car.state.sideways) * (1 - exp(-seconds / SAME_SPEED_SECONDS)) + fading
+        val before = asideBefore(across, seconds)
+        val wanted = asideForAverage(sideways.getValue(car) + apart - car.steersTo, seconds)
+        val shove = before + (wanted - before) * (1 - exp(-seconds / SAME_SPEED_SECONDS)) - across
         val mostLeft = if (fromRight.isEmpty() || car.isBlockedLeft) 0.0 else MOST_AT_ONCE
         val mostRight = if (fromLeft.isEmpty() || car.isBlockedRight) 0.0 else MOST_AT_ONCE
         shove.coerceIn(-mostLeft, mostRight)
     }
+}
+
+/**
+ * How fast a car was across its nose so many [seconds] ago, if the tires have left [aside] of it: the opposite of [asideAfter]. In meters per second.
+ * Keywords: tires, fade, before, back, sideways, push
+ */
+private fun asideBefore(aside: Double, seconds: Double): Double {
+    val held = aside * exp(seconds / TIRES_SECONDS)
+    return if (abs(held) <= SLIDES_FROM) held else aside + sign(aside) * SLIDE_GRIP * seconds
+}
+
+/**
+ * How fast a car has to be across its nose now, so that it is [average] over the next [seconds] while the tires take something off. In meters per second.
+ * Keywords: tires, fade, average, push, shove, sideways, start
+ */
+private fun asideForAverage(average: Double, seconds: Double): Double {
+    if (seconds <= 0) return average
+    val fades = seconds / TIRES_SECONDS
+    val held = average * fades / (1 - exp(-fades))
+    return if (abs(held) <= PUSHED_MOST) held else sign(average) * (abs(average) + SLIDE_GRIP * seconds / 2).coerceIn(PUSHED_MOST, abs(held))
 }
 
 /** Joins whoever steers into the one beside it, the strongest first, until nobody does any more. */

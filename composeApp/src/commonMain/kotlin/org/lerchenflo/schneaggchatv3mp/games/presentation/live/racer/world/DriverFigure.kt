@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarDamage
@@ -42,6 +43,10 @@ private const val BEAM_ON_VEHICLES = 0.025f
 private const val TILTS_AT_MOST = 0.6f
 private const val TILTS_PER_SECOND = 9f
 
+/** In radians, how far the front wheels turn with the wheel turned fully, and at most in a drift. */
+private const val WHEELS_STEER = 0.4
+private const val WHEELS_AT_MOST = 0.6
+
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
     val motion = CarMotion(model)
@@ -50,6 +55,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private val brakeLights = BrakeLights()
     private val blinker = Blinker()
     private val skid = Skid()
+    private val frontWheels = Follower(seconds = 0.08f)
 
     private var lastCrash: Crash? = null
     private var ending: CarEnding? = null
@@ -122,7 +128,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         turn = points + skid.angle
         // On its nose the front wheels would be in the road
         y = lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
-        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = motion.roll, driven = (state.forward * seconds).toFloat())
+        frontWheels.follow(frontWheelsOf(drive), seconds)
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
@@ -131,6 +138,16 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
         beams?.moveTo(x, z, turn)
         beams?.switch(isOn = true, isFlashing)
+    }
+
+    /**
+     * How far the front wheels are turned to the right, in radians. In a drift they point to where the car goes, as those of a real one.
+     * Keywords: wheels, front, steer, drift, counter steer, angle
+     */
+    private fun frontWheelsOf(drive: Drive): Float {
+        val state = drive.shown
+        val angle = if (state.isDrifting) -state.offCourse else drive.controls.steer * WHEELS_STEER
+        return angle.coerceIn(-WHEELS_AT_MOST, WHEELS_AT_MOST).toFloat()
     }
 
     private var lastLift = 0f

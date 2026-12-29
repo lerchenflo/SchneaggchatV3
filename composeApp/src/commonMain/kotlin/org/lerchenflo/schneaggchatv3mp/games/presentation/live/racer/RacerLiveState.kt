@@ -22,6 +22,8 @@ internal data class RacerLiveState(
     val ownUserId: String = "",
     val lobby: LiveLobby? = null,
     val isReconnecting: Boolean = false,
+    /** To the server and back, null until it is measured. */
+    val pingMillis: Int? = null,
     /** Null until the start is announced. */
     val overview: RacerOverview? = null,
     /** The running match with everything that moves, null without one. */
