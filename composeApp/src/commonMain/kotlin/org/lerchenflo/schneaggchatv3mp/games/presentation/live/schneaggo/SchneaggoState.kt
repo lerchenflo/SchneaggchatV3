@@ -40,6 +40,17 @@ data class SchneaggoState(
 
     val playableCards: Set<SchneaggoCard> get() = options?.playable.orEmpty()
 
+    /**
+     * The last card in the hand when it fits in the own turn, it is played automatically. Null with more cards, because the
+     * player may also draw instead, for a card that needs a color, and while the computer plays for the user.
+     * Keywords: only card, last card, auto play, single, turn, schneaggo
+     */
+    val lastCard: SchneaggoCard?
+        get() = match?.hand
+            ?.takeIf { it.step == table?.step && table?.currentSeat == ownSeat?.seat && ownSeat?.isAway == false }
+            ?.takeIf { it.cards.size == 1 }
+            ?.playable?.singleOrNull()?.takeIf { !it.needsColor }
+
     val throwableCards: Set<SchneaggoCard> get() = options?.throwable.orEmpty()
 
     /** What a tap in the hand does something with. */

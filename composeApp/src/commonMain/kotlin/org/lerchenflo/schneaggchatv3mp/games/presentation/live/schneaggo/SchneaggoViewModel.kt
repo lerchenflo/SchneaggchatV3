@@ -19,6 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoColor
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.SchneaggoMove
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.playOnlyCard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Schneaggo with everyone in the lobby. The server deals and knows the rules, this only shows the table and sends the own moves. */
@@ -38,6 +39,7 @@ class SchneaggoViewModel(
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentStep = null) }
         repository.refusals.collectInto { copy(sentStep = null) }
+        viewModelScope.launch { state.playOnlyCard(SchneaggoState::lastCard) { useCard(it) } }
     }
 
     fun serverNow(): Long = repository.serverNow()

@@ -62,6 +62,17 @@ data class JassLiveState(
     /** Empty while no card can be played. Whoever won the trick may lead the next one while it still lies on the table. */
     val playableCards: Set<JassCard> get() = hand?.takeIf { it.step == table?.step && it.step != sentStep }?.playable.orEmpty()
 
+    /**
+     * The only card the rules allow in the own turn, it is played automatically. Null with a choice, during the pause after
+     * a trick, while the computer plays for the user, and as long as a Weis could still be said, because it would be lost.
+     * Keywords: only card, last card, auto play, forced, weis, turn
+     */
+    val onlyCard: JassCard?
+        get() = hand
+            ?.takeIf { it.step == table?.step && table?.currentSeat == ownSeat?.seat && ownSeat?.isAway == false }
+            ?.takeIf { it.weisPoints == 0 || saysWeis }
+            ?.playable?.singleOrNull()
+
     /** The own turn, or a card can already be played during the pause after a trick. */
     val canMove: Boolean get() = isOwnTurn || playableCards.isNotEmpty()
 

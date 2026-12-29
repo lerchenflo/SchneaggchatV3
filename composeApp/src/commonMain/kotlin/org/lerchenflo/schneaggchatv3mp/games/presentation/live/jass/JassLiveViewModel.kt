@@ -21,6 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.JassTable
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.STEIGERN_MIDDLE_CARDS
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.playOnlyCard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Jass with everyone in the lobby. The server deals and knows the rules, this only shows the table and sends the own moves. */
@@ -42,6 +43,7 @@ class JassLiveViewModel(
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentStep = null) }
         repository.refusals.collectInto { copy(sentStep = null) }
+        viewModelScope.launch { state.playOnlyCard(JassLiveState::onlyCard) { playCard(it) } }
     }
 
     fun serverNow(): Long = repository.serverNow()

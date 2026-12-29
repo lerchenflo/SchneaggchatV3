@@ -58,6 +58,16 @@ data class TarockState(
     /** Whoever won the trick may lead the next one while it still lies on the table. */
     val playableCards: Set<TarockCard> get() = currentHand?.playable.orEmpty()
 
+    /**
+     * The only card the rules allow in the own turn, it is played automatically. Null with a choice, during the pause after
+     * a trick, and while the computer plays for the user.
+     * Keywords: only card, last card, auto play, forced, turn, tarock
+     */
+    val onlyCard: TarockCard?
+        get() = match?.hand
+            ?.takeIf { it.step == table?.step && table?.currentSeat == ownSeat?.seat && ownSeat?.isAway == false }
+            ?.playable?.singleOrNull()
+
     val canLayAway: Boolean get() = isOwnTurn && table?.phase == TarockPhase.LAYING_AWAY
 
     val canMove: Boolean get() = isOwnTurn || playableCards.isNotEmpty()

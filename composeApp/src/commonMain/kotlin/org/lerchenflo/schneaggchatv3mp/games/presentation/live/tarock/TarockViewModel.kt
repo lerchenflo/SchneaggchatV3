@@ -20,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.TarockTarget
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.cards.playOnlyCard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.observePlayers
 
 /** Tarock with everyone in the lobby. The server deals and knows the rules, this only shows the table and sends the own moves. */
@@ -41,6 +42,7 @@ class TarockViewModel(
         // A move sent right before the connection was lost may never have arrived
         repository.connection.filter { it == LiveConnectionState.CONNECTED }.collectInto { copy(sentStep = null) }
         repository.refusals.collectInto { copy(sentStep = null) }
+        viewModelScope.launch { state.playOnlyCard(TarockState::onlyCard) { playCard(it) } }
     }
 
     fun serverNow(): Long = repository.serverNow()
