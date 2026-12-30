@@ -4,9 +4,9 @@ Read this first, then `docs/race-offroad-motorcycles-plan.md`: decisions, design
 
 ## Where it stands (2026-12-30, evening run)
 - App `main`: local commits up to "supermoto and enduro with a rider", nothing pushed. Desktop compile passes; Android and iOS not compiled. Nothing tried on a phone.
-- Done: land of all roads; off-road driving; `rails` setting; cars and camera on the land; back-to-road button; trees solid; shared server functions; free ride (mode, joined/left, no damage, next-car button, parking lot); `surface` setting with dirt and mixed road; two motorcycles (models 7, 8) with rider and lean.
-- Missing: fall off a motorcycle, wheelies and tricks (10, 11); bumps, ramps, jumps (6); `PlayerContacts`/lean using `seenFrom`; leaving or entering a way from its side; vehicle width per model; turning wheels on motorcycles, own enduro shape; light poles and cones on the lot; dirt signs, slow traffic on mixed; houses and fields.
-- Server session: builds `surface`, free ride, progress-holds rule; copies shared files from 1c7612915.
+- Done: land of all roads; off-road driving; `rails` setting; cars and camera on the land; back-to-road button; trees solid; shared server functions; free ride (mode, joined/left, no damage, next-car button, parking lot); `surface` setting with dirt and mixed road; two motorcycles (models 7, 8) with rider, lean, narrow, falls and wheelies. One self-review pass (3 bugs fixed).
+- Missing: tricks in the air (11); bumps, ramps, jumps (6); `PlayerContacts`/lean using `seenFrom`; leaving or entering a way from its side; vehicle width in lean and hits from the side (`RacerLean`, `RacerHits` use `CAR_WIDTH`); turning wheels on motorcycles, own enduro shape; light poles and cones on the lot; dirt signs, slow traffic on mixed; houses and fields.
+- Server session: builds `surface`, free ride, progress-holds rule; copies shared files from the newest commit (told up to 1c7612915).
 - User: do not ask, decide yourself, keep working until the weekly limit.
 
 ## Step 4, what to know
