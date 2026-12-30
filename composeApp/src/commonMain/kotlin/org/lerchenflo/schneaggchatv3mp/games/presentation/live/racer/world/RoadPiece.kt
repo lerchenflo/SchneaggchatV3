@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarSkins
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Skin
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.block
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LOT_HALF
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
@@ -43,6 +46,10 @@ private const val RAIL_POST_EVERY = 4f
 /** The bays of the parking lot, in meters. */
 private const val BAY_EVERY = 3f
 private const val BAY_DEPTH = 5f
+private const val POLE_EVERY = 40f
+private const val POLE_HIGH = 8f
+private const val CONE_EVERY = 24f
+private val ConeSkin = Skin(Finish.DULL, Color(0xFFE8751F))
 
 private val Asphalt = Color(0xFF5A5C60)
 private val Gravel = Color(0xFF7D776B)
@@ -170,6 +177,29 @@ internal fun lotPiece(lanes: Int): MeshShape = meshShape {
             val from = bay * BAY_EVERY
             flat(side * (half - BAY_DEPTH / 2) - BAY_DEPTH / 2..side * (half - BAY_DEPTH / 2) + BAY_DEPTH / 2, from, from + 0.15f, 0.012f, Line)
         }
+        repeat((PIECE_LENGTH / POLE_EVERY).toInt()) { pole ->
+            val z = -(pole + 0.5f) * POLE_EVERY
+            val x = side * (half + 0.6f)
+            block(Point3(x, POLE_HIGH / 2, z), 0.2f, POLE_HIGH, 0.2f, CarSkins.Chrome, divisions = 1)
+            block(Point3(x - side * 0.5f, POLE_HIGH, z), 1.2f, 0.18f, 0.4f, CarSkins.Lacquer, divisions = 1)
+        }
+        // Cones along the edge, only to look at
+        repeat((PIECE_LENGTH / CONE_EVERY).toInt()) { cone ->
+            val at = Point3(side * (half - BAY_DEPTH - 1f), 0f, -(cone + 0.5f) * CONE_EVERY)
+            block(at + Point3(0f, 0.03f, 0f), 0.5f, 0.06f, 0.5f, ConeSkin, divisions = 1)
+            block(at + Point3(0f, 0.3f, 0f), 0.22f, 0.5f, 0.22f, ConeSkin, divisions = 1)
+        }
+    }
+}
+
+/** At both sides of the road where a dirt stretch begins. */
+internal fun dirtSign(lanes: Int): MeshShape = meshShape {
+    for (side in listOf(-1f, 1f)) {
+        val x = side * (pavedHalf(lanes) + 2f)
+        block(Point3(x, 1f, 0f), 0.12f, 2f, 0.12f, CarSkins.Chrome, divisions = 1)
+        block(Point3(x, 2.4f, 0f), 1.1f, 1.1f, 0.08f, ConeSkin, divisions = 1)
+        block(Point3(x, 2.25f, 0.05f), 0.7f, 0.2f, 0.04f, CarSkins.Plastic, divisions = 1)
+        block(Point3(x - 0.15f, 2.5f, 0.05f), 0.25f, 0.25f, 0.04f, CarSkins.Plastic, divisions = 1)
     }
 }
 

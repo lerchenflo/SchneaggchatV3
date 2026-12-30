@@ -121,6 +121,9 @@ internal class RoadView(
     private val cover by lazy { stage.mesh(dirtCover(lanes)) }
     /** Over the pieces that are dirt track, made when the first one is. */
     private val covers = arrayOfNulls<Piece>(count)
+    private val sign by lazy { stage.mesh(dirtSign(lanes)) }
+    /** Where a dirt stretch begins. */
+    private val signs = arrayOfNulls<Piece>(count)
 
     /** The pieces of a pass with an open rail, by their number. */
     private val openPieces = HashMap<Int, StageMesh>()
@@ -150,11 +153,13 @@ internal class RoadView(
             numbers[index] = number
             pieces[index].layDown(number)
             if (isDirt(number)) coverOf(index).layDown(number, cover)
+            if (beginsDirt(number)) signOf(index).layDown(number, sign)
         }
         pieces.forEachIndexed { index, piece ->
             val number = numbers[index]
             piece.thing.isShown = number != null && number in seen
             covers[index]?.thing?.isShown = piece.thing.isShown && number != null && isDirt(number)
+            signs[index]?.thing?.isShown = piece.thing.isShown && number != null && beginsDirt(number)
         }
     }
 
@@ -192,6 +197,10 @@ internal class RoadView(
     private fun isDirt(number: Int): Boolean = !(hasLot && number < 0) && isDirtAt((number + 0.5) * PIECE_LENGTH)
 
     private fun coverOf(index: Int): Piece = covers[index] ?: createPaint().let { Piece(stage.add(cover, it, litAs = LitThings.ROAD), it) }.also { covers[index] = it }
+
+    private fun beginsDirt(number: Int): Boolean = isDirt(number) && !isDirt(number - 1)
+
+    private fun signOf(index: Int): Piece = signs[index] ?: createPaint().let { Piece(stage.add(sign, it, litAs = LitThings.ROAD), it) }.also { signs[index] = it }
 
     private fun Piece.layDown(number: Int, mesh: StageMesh = meshAt(number)) {
         val course = stage.course
