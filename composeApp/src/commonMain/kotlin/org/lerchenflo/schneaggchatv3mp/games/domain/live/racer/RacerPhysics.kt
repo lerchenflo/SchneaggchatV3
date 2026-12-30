@@ -401,10 +401,8 @@ private const val DRIFT_ENDS_TURNING = 1.2
 const val DRIFT_FILL = 0.12
 const val DRIFT_FILL_FROM = 50 * KMH
 
-/** After a drift of so many seconds whoever stays on the gas gets a small push for a moment, never above the top speed. */
-const val DRIFT_PUSH_AFTER = 1.0
-const val DRIFT_PUSH_MS = 600L
-const val DRIFT_PUSH_FORCE = 8.0
+/** With gas a drift gets only so much faster than the car was when it began, in meters per second. */
+const val DRIFT_GAINS = 10 * KMH
 
 /**
  * To which side a drift begins now, 1 to the right and -1 to the left, 0: none. [steer] is what the ground leaves of the wheel.

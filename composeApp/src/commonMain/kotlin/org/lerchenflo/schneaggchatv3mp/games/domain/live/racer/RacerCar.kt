@@ -150,9 +150,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             field = if (rules.hasDrift) value else value.copy(hasHandbrake = false)
         }
 
-    /** How long the running drift lasts, in seconds. */
-    private var driftedFor = 0.0
-    private var driftPushUntil = 0L
+    /** How fast the car was when the running drift began, in meters per second. */
+    private var driftedFrom = 0.0
 
     /** How long the driver has kept the gas and the wheel pressed all the way in a slow turn, in seconds. */
     private var forcedFor = 0.0
@@ -237,13 +236,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * Somebody or something has taken the car out of its drift: now it slides, and there is no push.
+     * Somebody or something has taken the car out of its drift: now it slides.
      * Keywords: drift, end, hit, crash, slide, control
      */
     private fun breakOffDrift() {
         state = state.copy(drift = 0)
-        driftedFor = 0.0
-        driftPushUntil = 0
     }
 
     /**
@@ -256,6 +253,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             airHeight = 0.0
             climb = 0.0
         }
+        if (next.isDrifting && !state.isDrifting) driftedFrom = abs(next.pace)
         state = next
         // Compared with the ground at the old place the car would seem to fall or to climb
         groundBefore = if (isOffRoad || airHeight > 0) groundHeight() else null
@@ -263,8 +261,6 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         this.protectedUntil = protectedUntil
         time = at
         turnedAtOnce = 0.0
-        driftedFor = 0.0
-        driftPushUntil = 0
         touching.clear()
         passing.clear()
         isAtRail = false
@@ -457,10 +453,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val surface = surface()
         val strength = power * values.speedOn(surface)
         val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, strength, slope)
-        val isPushed = time < driftPushUntil && forward > 0 && controls.hasGas && !controls.hasBrake
-        val pushed = if (isPushed) minOf(forward + DRIFT_PUSH_FORCE * seconds, maxOf(forward, values.topSpeed * strength)) else forward
         // Loose ground stops a slide later
-        state = state.moving(pushed, asideAfter(state.aside, seconds * values.gripOn(surface)))
+        state = state.moving(forward, asideAfter(state.aside, seconds * values.gripOn(surface)))
     }
 
     /**
@@ -491,19 +485,17 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun startDrift(side: Int) {
         state = state.copy(drift = side)
         turnedAtOnce = 0.0
-        driftedFor = 0.0
+        driftedFrom = abs(state.pace)
     }
 
     /**
-     * A step of a drift. It fills the boost, and a long one ends with a push.
-     * Keywords: drift, step, boost, fill, push, reward, seconds
+     * A step of a drift. It fills the boost. Without one the car stays about as fast as it came.
+     * Keywords: drift, step, boost, fill, speed, seconds
      */
     private fun drift(seconds: Double) {
-        val mostSpeed = if (isBoosting(time)) values.boostSpeed else values.topSpeed * power * values.speedOn(surface())
+        val mostSpeed = if (isBoosting(time)) values.boostSpeed else minOf(values.topSpeed * power * values.speedOn(surface()), driftedFrom + DRIFT_GAINS)
         state = state.driftedOn(controls, wheel(), grip(), mostSpeed, values, seconds)
-        driftedFor += seconds
         if (state.speed >= DRIFT_FILL_FROM) fill(DRIFT_FILL * seconds)
-        if (!state.isDrifting && driftedFor >= DRIFT_PUSH_AFTER) driftPushUntil = time + DRIFT_PUSH_MS
     }
 
     /**
