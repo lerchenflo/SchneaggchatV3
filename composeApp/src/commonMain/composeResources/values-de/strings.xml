@@ -4161,6 +4161,7 @@
     <string name="live_racer_quality_proposal">Das Spiel läuft langsam. Bildqualität auf %1$s stellen?</string>
     <string name="live_racer_quality_switched">Das Spiel lief langsam. Bildqualität ist jetzt: %1$s</string>
     <string name="live_racer_look_back">Zurückschauen</string>
+    <string name="live_racer_back_on_road">Zurück auf die Straße</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost bereit!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>

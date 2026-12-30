@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Keyboard
@@ -56,6 +57,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RoundButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.SIGNAL_BLINK_MILLIS
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_back_on_road
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_left
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_blink_right
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost
@@ -154,6 +156,7 @@ internal fun BoxScope.DrivingControls(
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             if (hasPad) handbrake()
+            if (numbers.isStuck) BackOnRoadButton(onClick = { onAction(RacerLiveAction.OnBackOnRoad) })
             BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.Bottom) {
@@ -181,6 +184,7 @@ internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: 
         }
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+        if (numbers.isStuck) BackOnRoadButton(onClick = { onAction(RacerLiveAction.OnBackOnRoad) })
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         Dial(numbers, needle, size = LARGE_DIAL_SIZE)
     }
@@ -375,6 +379,14 @@ private fun BoostButton(fill: Float, isBoosting: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Only while the car is stuck off the road. */
+@Composable
+private fun BackOnRoadButton(onClick: () -> Unit) {
+    ProgressButton(stringResource(Res.string.live_racer_back_on_road), MaterialTheme.colorScheme.primary, progress = 0f, onClick) {
+        Icon(imageVector = Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(36.dp))
+    }
+}
+
 /** [progress]: a ring from 0 to 1 along its edge. */
 @Composable
 private fun ProgressButton(label: String, color: Color, progress: Float, onClick: () -> Unit, icon: @Composable () -> Unit) {
@@ -388,6 +400,12 @@ private fun ProgressButton(label: String, color: Color, progress: Float, onClick
         )
         icon()
     }
+}
+
+@Preview
+@Composable
+private fun BackOnRoadButtonPreview() {
+    SchneaggchatTheme { BackOnRoadButton(onClick = {}) }
 }
 
 @Preview

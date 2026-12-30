@@ -158,6 +158,7 @@ sealed interface RacerFrame {
         val turn: Double = 0.0,
         val turnSpeed: Double = 0.0,
         val drift: Int = 0,
+        val protectedUntil: Long? = null,
     ) : RacerFrame
 
     /** [place] is the rank. After the first one [endsAt] is when the race is over for everybody. */
@@ -323,6 +324,10 @@ sealed interface RacerInput {
     data class Fell(val epoch: Int, val at: Long) : RacerInput
 
     @Serializable
+    @SerialName("backOnRoad")
+    data class BackOnRoad(val epoch: Int, val at: Long) : RacerInput
+
+    @Serializable
     @SerialName("horn")
     data class Horn(val at: Long, val isOn: Boolean) : RacerInput
 
@@ -343,6 +348,7 @@ fun RacerMove.toInput(): RacerInput = when (this) {
     is RacerMove.Drive -> report.toInput(number, epoch)
     is RacerMove.Hit -> RacerInput.Hit(epoch, at, kind, id)
     is RacerMove.Fall -> RacerInput.Fell(epoch, at)
+    is RacerMove.BackOnRoad -> RacerInput.BackOnRoad(epoch, at)
     is RacerMove.LightHorn -> RacerInput.Horn(at, isOn)
     is RacerMove.Boost -> RacerInput.Boost(at)
     is RacerMove.Blink -> RacerInput.Blinker(side)
@@ -387,7 +393,7 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
         is RacerFrame.Boost -> before.withStatus(frame.userId) { it.copy(boostUntil = frame.until) }.afterEvent(RacerEvent.Boost(frame.userId))
         is RacerFrame.Blinker -> before.withStatus(frame.userId) { it.copy(blinker = frame.side) }
         is RacerFrame.Jam -> before.copy(jams = before.jams + TrafficJam(frame.from, frame.to, frame.isOncoming))
-        is RacerFrame.Corrected -> before.copy(epoch = frame.epoch).afterEvent(RacerEvent.Corrected(frame.epoch, frame.toReport()))
+        is RacerFrame.Corrected -> before.copy(epoch = frame.epoch).afterEvent(RacerEvent.Corrected(frame.epoch, frame.toReport(), frame.protectedUntil))
         is RacerFrame.Finished -> before
             .withStatus(frame.userId) { it.copy(finishedAt = frame.at, finishPlace = frame.place) }
             .endingAt(frame.endsAt)

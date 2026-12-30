@@ -121,7 +121,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             is RacerEvent.Finished -> showFinish(event)
             is RacerEvent.Caught -> destroy(event.userId, event.at - startsAt, isCaught = true)
             is RacerEvent.Fell -> showFall(event)
-            is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now)
+            is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now, event.protectedUntil)
             RacerEvent.Renewed -> renew()
         }
     }
@@ -239,6 +239,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     fun holdLightHorn(isHeld: Boolean) {
         own?.holdLightHorn(isHeld && drivable != null, now)
+    }
+
+    /** The own car is stuck off the road and wants back. */
+    fun backOnRoad() {
+        own?.backOnRoad(now)
     }
 
     fun boost() {

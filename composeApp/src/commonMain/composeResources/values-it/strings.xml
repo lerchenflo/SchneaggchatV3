@@ -4155,6 +4155,7 @@
     <string name="live_racer_quality_proposal">Il gioco è lento. Impostare la qualità grafica su %1$s?</string>
     <string name="live_racer_quality_switched">Il gioco era lento. Ora la qualità grafica è: %1$s</string>
     <string name="live_racer_look_back">Guarda indietro</string>
+    <string name="live_racer_back_on_road">Torna sulla strada</string>
     <string name="live_racer_boost">Turbo</string>
     <string name="live_racer_boost_ready">Turbo pronto!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>

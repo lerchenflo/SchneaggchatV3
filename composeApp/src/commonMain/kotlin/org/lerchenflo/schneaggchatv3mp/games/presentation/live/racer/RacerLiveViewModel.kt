@@ -88,6 +88,7 @@ class RacerLiveViewModel(
             is RacerLiveAction.OnCarChoose -> chooseForNextRace(action.car)
             is RacerLiveAction.OnLightHornHold -> _state.value.race?.holdLightHorn(action.isHeld)
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
+            RacerLiveAction.OnBackOnRoad -> _state.value.race?.backOnRoad()
             is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
             is RacerLiveAction.OnPictureQualityChoose -> choosePicture(_state.value.picture.copy(chosen = action.quality))
             is RacerLiveAction.OnPictureMeasured -> onPictureMeasured(action.measurement)

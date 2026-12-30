@@ -46,6 +46,8 @@ internal data class RacerNumbers(
     /** From 0 to 1. */
     val boostFill: Float = 0f,
     val isBoosting: Boolean = false,
+    /** Off the road and hardly moving: there is a button to get back. */
+    val isStuck: Boolean = false,
     /** Switched on by hand. */
     val blinker: BlinkerSide = BlinkerSide.OFF,
     val isJamAhead: Boolean = false,
@@ -112,6 +114,7 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         metres = (finish?.let { it - place } ?: place).toInt().coerceAtLeast(0),
         boostFill = own?.boostFill?.toFloat() ?: 0f,
         isBoosting = drive.isBoosting(now),
+        isStuck = own?.isStuck == true,
         blinker = drive.blinker,
         isJamAhead = isJamAheadOf(drive),
         chaserMetres = chaserGapOf(drive)?.takeIf { now > 0 && it < CHASER_TOLD_WITHIN }?.let { (it / 10).toInt().coerceAtLeast(0) * 10 },

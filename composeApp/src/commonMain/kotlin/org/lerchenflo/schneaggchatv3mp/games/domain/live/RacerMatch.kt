@@ -120,7 +120,7 @@ sealed interface RacerEvent {
     data class Fell(val userId: String, val epoch: Int, val report: CarReport, val isOut: Boolean) : RacerEvent
 
     /** The own car is where the server says, reports with an older [epoch] don't count. */
-    data class Corrected(val epoch: Int, val report: CarReport) : RacerEvent
+    data class Corrected(val epoch: Int, val report: CarReport, val protectedUntil: Long? = null) : RacerEvent
 
     /** The whole state came anew: this phone was away. */
     data object Renewed : RacerEvent

@@ -4,6 +4,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.BlinkerSide
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarReport
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.DriverStatus
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
+import kotlin.math.hypot
 
 /** The server and the others hear of the own car this often. */
 private const val REPORT_INTERVAL_MILLIS = 80L
@@ -19,6 +20,10 @@ private const val BLINKER_PAUSE_MILLIS = 200L
 
 /** The answer to a fall never takes this long, unless the server saw none. */
 private const val LONGEST_FALL_MILLIS = 3_000L
+
+/** Whoever stays this close to one spot off the road for so long is stuck. */
+private const val STUCK_WITHIN = 3.0
+private const val STUCK_AFTER_MILLIS = 3_000L
 
 /** No vehicle farther away can be touched before the next picture. */
 private const val NEAR_METERS = 120.0
@@ -54,6 +59,14 @@ class OwnDrive(
     override val chosenBlinker: BlinkerSide get() = blinkerSwitch.chosen
     private var toldBlinker = status.blinker
     private var blinkerToldAt: Long? = null
+
+    /** Where the car has been since [stuckSince], null: not off the road. */
+    private var stuckAt: CarState? = null
+    private var stuckSince = 0L
+
+    /** Off the road and hardly moving for a while: then the driver can ask to be put back. */
+    var isStuck = false
+        private set
 
     /** From 0 to 1. */
     val boostFill: Double get() = car.boostFill
@@ -119,6 +132,7 @@ class OwnDrive(
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
         val events = car.advance(now, near)
         blinkerSwitch.follow(state.x)
+        followStuck(now)
         tellBlinker(now)
         tellHorn(now)
         events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
@@ -127,6 +141,28 @@ class OwnDrive(
         events.hits.forEach(::meet)
         events.fellAt?.let(::fall)
         if (finish != null && state.place >= finish && isDriving) crossLine()
+    }
+
+    /**
+     * Watches whether the car has stayed near one spot off the road.
+     * Keywords: stuck, offroad, land, standing, button
+     */
+    private fun followStuck(now: Long) {
+        val before = stuckAt
+        val isOnLand = isDriving && rules.groundOf(state) == CarGround.LAND
+        if (!isOnLand || before == null || hypot(state.place - before.place, state.x - before.x) > STUCK_WITHIN) {
+            stuckAt = state.takeIf { isOnLand }
+            stuckSince = now
+        }
+        isStuck = isOnLand && now - stuckSince >= STUCK_AFTER_MILLIS
+    }
+
+    /** The server puts the car onto the road and tells where with a correction. */
+    fun backOnRoad(now: Long) {
+        if (!isStuck) return
+        stuckSince = now
+        isStuck = false
+        send(RacerMove.BackOnRoad(epoch, startsAt + now))
     }
 
     /**
@@ -229,12 +265,14 @@ class OwnDrive(
         if (outAt == null) getOut(at, isCaught)
     }
 
-    fun putTo(report: CarReport, epoch: Int, lastNumber: Int, now: Long) {
+    fun putTo(report: CarReport, epoch: Int, lastNumber: Int, now: Long, protectedUntil: Long? = null) {
         this.epoch = epoch
         number = maxOf(number, lastNumber)
         wayBack = null
         fellAt = null
         // A boost that the server refused, after a lost connection, ends here: with it the car would soon be wrong again
-        car.putTo(report.state, minOf(report.millis(), now), boostUntil = status.boostUntil - startsAt)
+        val at = minOf(report.millis(), now)
+        if (protectedUntil == null) car.putTo(report.state, at, boostUntil = status.boostUntil - startsAt)
+        else car.putTo(report.state, at, boostUntil = status.boostUntil - startsAt, protectedUntil = protectedUntil - startsAt)
     }
 }

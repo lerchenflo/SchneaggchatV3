@@ -104,6 +104,8 @@ internal sealed interface RacerLiveAction {
     data class OnLightHornHold(val isHeld: Boolean) : RacerLiveAction
     data object OnBoost : RacerLiveAction
 
+    data object OnBackOnRoad : RacerLiveAction
+
     /** [button]: LEFT, RIGHT or HAZARD. */
     data class OnBlinkerPress(val button: BlinkerSide) : RacerLiveAction
     /** Null: automatic. */

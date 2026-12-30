@@ -13,6 +13,9 @@ sealed interface RacerMove : LiveMove {
     /** Off a shortcut, see [RacerShortcuts.isFallen]. */
     data class Fall(val epoch: Int, val at: Long) : RacerMove
 
+    /** Stuck off the road: back to the nearest road. */
+    data class BackOnRoad(val epoch: Int, val at: Long) : RacerMove
+
     /** [isOn] comes again and again while the button is held, false once when it is let go. */
     data class LightHorn(val at: Long, val isOn: Boolean) : RacerMove
 
