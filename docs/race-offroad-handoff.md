@@ -3,10 +3,10 @@
 Read this first, then `docs/race-offroad-motorcycles-plan.md`: decisions, design, contract with the server, steps. The plan is approved. Delete this file when step 4 is done.
 
 ## Where it stands (2026-12-30, evening run)
-- App `main`: local commits up to "app side of the free ride", nothing pushed. Desktop compile passes; Android and iOS not compiled. Nothing tried on a phone.
-- Done: land of all roads; off-road driving (map, slope, fence, ways from 1000, slow and slippery per car, solid trees, barrier behind start); `rails` setting with texts; cars and camera on the land; back-to-road button; shared functions for the server (`groundOf`, `metresBetween`, `seenFrom`, `treesNear`); app side of mode FREE (`joined`, `left`, no damage) and texts of `surface`.
-- Missing: `PlayerContacts`/lean using `seenFrom`; leaving or entering a way from its side; bumps, ramps, jumps (step 6); changing the car while driving in a free ride (button); parking lot (13); dirt and mixed road, picture and physics (14); motorcycles (8 to 11); houses and fields (step 3 rest).
-- Server session: builds `surface`, free ride and "counted progress holds off the road"; copies shared files from b4e48898b.
+- App `main`: local commits up to "supermoto and enduro with a rider", nothing pushed. Desktop compile passes; Android and iOS not compiled. Nothing tried on a phone.
+- Done: land of all roads; off-road driving; `rails` setting; cars and camera on the land; back-to-road button; trees solid; shared server functions; free ride (mode, joined/left, no damage, next-car button, parking lot); `surface` setting with dirt and mixed road; two motorcycles (models 7, 8) with rider and lean.
+- Missing: fall off a motorcycle, wheelies and tricks (10, 11); bumps, ramps, jumps (6); `PlayerContacts`/lean using `seenFrom`; leaving or entering a way from its side; vehicle width per model; turning wheels on motorcycles, own enduro shape; light poles and cones on the lot; dirt signs, slow traffic on mixed; houses and fields.
+- Server session: builds `surface`, free ride, progress-holds rule; copies shared files from 1c7612915.
 - User: do not ask, decide yourself, keep working until the weekly limit.
 
 ## Step 4, what to know
