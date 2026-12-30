@@ -15,6 +15,17 @@ const val WOOD_WIDTH = 22.0
 /** Between the rail and the inner edge of the way. */
 private const val BEHIND_RAIL = 0.5
 
+/** With the land open the numbers of a way begin so far behind the rail, or x would mean the way and the land beside it. */
+private const val WAY_NUMBERS_APART = 1000.0
+
+/** So far beyond its outer edge somebody is still in the mouth of a way. */
+private const val MOUTH_SPARE = 1.0
+
+/** Along the way through a hill, where it goes straight on: after it has left the road, and before it comes back. A dark tunnel is this far from both ends of its way. */
+private const val TUNNEL_BEGINS = 125.0
+private const val TUNNEL_ENDS_BEFORE = 190.0
+private const val DARK_TUNNEL_WITHIN = 5.0
+
 /** So long a wood takes to get wide, and narrow again. */
 private const val WIDENS = 90.0
 private const val WIDENS_AFTER = 20.0
@@ -190,7 +201,10 @@ class RoomAcross(val left: Double, val right: Double)
  * Until [leaves] the way has not left the road yet: a car is still measured on the road, whose rail is open there. From there to [joins] somebody beyond the
  * rail is measured on the way instead, x goes on from the rail and place is shared out evenly. Then the road has the car again.
  */
-class Shortcut internal constructor(val from: Double, val to: Double, val side: Int, val kind: ShortcutKind, val rail: Double, private val shape: WayShape, private val climb: WayClimb? = null) {
+class Shortcut internal constructor(val from: Double, val to: Double, val side: Int, val kind: ShortcutKind, val rail: Double, private val shape: WayShape, private val climb: WayClimb? = null, private val isOpen: Boolean = false) {
+    /** From here on x counts on the way. With the rails that is the rail. */
+    private val wayFrom: Double = if (isOpen) rail + WAY_NUMBERS_APART else rail
+
     val leaves: Double get() = from + shape.leaves
     val joins: Double get() = to - shape.joins
 
@@ -204,8 +218,45 @@ class Shortcut internal constructor(val from: Double, val to: Double, val side: 
     val angle: Double get() = shape.angle
     val angleAtEnd: Double get() = shape.angleAtEnd
 
-    /** The middle of the entry, in the numbers of a car. */
-    val middle: Double get() = side * (rail + BEHIND_RAIL + ENTRY_WIDTH / 2)
+    /** The middle of the entry, in the numbers of a car on the way. */
+    val middle: Double get() = side * (wayFrom + BEHIND_RAIL + ENTRY_WIDTH / 2)
+
+    /** The same in the numbers of the road, where the entry really is. */
+    val roadMiddle: Double get() = side * (rail + BEHIND_RAIL + ENTRY_WIDTH / 2)
+
+    /**
+     * The x of something [across] meters behind the rail beside the way, in the numbers of a car.
+     * Keywords: across, way, x, number, obstacle
+     */
+    internal fun xOnWay(across: Double): Double = side * (wayFrom + BEHIND_RAIL + across)
+
+    /**
+     * Whether x is where the way leaves the road or joins it, in the numbers of the road.
+     * Keywords: mouth, entry, way, road, beside
+     */
+    private fun isAtEntry(place: Double, x: Double): Boolean =
+        x * side > rail && (!isOpen || x * side <= outerEdgeAt(place) + MOUTH_SPARE)
+
+    /**
+     * The x of a car that gets from the place [before] to [after]: the numbers change where the way has left the road and where it joins it again.
+     * Keywords: x, numbers, change, leave, join, convert
+     */
+    internal fun xAfter(before: Double, after: Double, x: Double): Double {
+        if (!isOpen) return x
+        val wasOn = before >= leaves && before < joins
+        val isOn = after >= leaves && after < joins
+        return when {
+            !wasOn && isOn && isAtEntry(if (before < leaves) leaves else joins, x) -> x + side * WAY_NUMBERS_APART
+            wasOn && !isOn && x * side > wayFrom -> x - side * WAY_NUMBERS_APART
+            else -> x
+        }
+    }
+
+    /**
+     * Whether a car at [x] that passes where the way has left the road goes along the way.
+     * Keywords: takes, way, turn, entry, car
+     */
+    internal fun takes(place: Double, x: Double): Boolean = x * side > wayFrom || isAtEntry(place, x)
 
     /** Chosen by [RacerShortcuts]. */
     var obstacles: List<Obstacle> = emptyList()
@@ -224,7 +275,14 @@ class Shortcut internal constructor(val from: Double, val to: Double, val side: 
     /** Where the way is a bridge, in meters along it. There is ground at both ends. */
     val bridge: ClosedFloatingPointRange<Double>? = if (kind.canFall) BRIDGE_BEGINS..length - BRIDGE_BEGINS else null
 
-    fun isOnWay(place: Double, x: Double): Boolean = place >= leaves && place < joins && x * side > rail
+    /** Between the ends of its tunnel, in meters along the way. */
+    val tunnel: ClosedFloatingPointRange<Double>? = when (kind) {
+        ShortcutKind.TUNNEL -> TUNNEL_BEGINS..length - TUNNEL_ENDS_BEFORE
+        ShortcutKind.DARK_TUNNEL -> DARK_TUNNEL_WITHIN..length - DARK_TUNNEL_WITHIN
+        else -> null
+    }
+
+    fun isOnWay(place: Double, x: Double): Boolean = place >= leaves && place < joins && x * side > wayFrom
 
     /** One by the radius [along] the way from [leaves], positive to the right. */
     fun wayBendAt(along: Double): Double = shape.bendAt(along) * side
@@ -249,7 +307,7 @@ class Shortcut internal constructor(val from: Double, val to: Double, val side: 
 
     fun roomAt(place: Double, x: Double): RoomAcross? = when {
         place <= from || place >= to -> null
-        isOnWay(place, x) -> alongAt(place).let { along -> (rail + BEHIND_RAIL + innerEdgeAt(along)).let { across(it, it + widthAt(along)) } }
+        isOnWay(place, x) -> alongAt(place).let { along -> (wayFrom + BEHIND_RAIL + innerEdgeAt(along)).let { across(it, it + widthAt(along)) } }
         place < leaves || place > joins -> across(-rail, maxOf(rail, outerEdgeAt(place)))
         else -> null
     }
@@ -391,22 +449,23 @@ internal class DetourWayShape(rail: Double, kind: ShortcutKind, private val size
 }
 
 /** All shortcuts of a race with their obstacles, chosen from the seed of its [road] as the bends are. */
-class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
+class RacerShortcuts(private val road: RacerRoad, lanes: Int, private val isOpen: Boolean = false) {
     private val rail = railX(lanes)
+    private val fence = rail + FENCE_AT
 
     val all: List<Shortcut> = road.detours.mapIndexed(::pastDetour) + road.passWays.mapIndexed(::onPass)
 
     private fun pastDetour(number: Int, detour: Detour): Shortcut {
         val kind = if (detour.size == DetourSize.ONE_HILL && draw(number, Choice.VARIANT, 100) < TUNNEL_CHANCE) ShortcutKind.TUNNEL else ShortcutKind.WOOD
         val shape = DetourWayShape(rail, kind, detour.size)
-        return Shortcut(detour.from.toDouble(), detour.to.toDouble(), side = -detour.side, kind, rail, shape).also { if (kind == ShortcutKind.WOOD) it.obstacles = obstaclesOf(number, it) }
+        return Shortcut(detour.from.toDouble(), detour.to.toDouble(), side = -detour.side, kind, rail, shape, isOpen = isOpen).also { if (kind == ShortcutKind.WOOD) it.obstacles = obstaclesOf(number, it) }
     }
 
     private fun onPass(number: Int, way: PassWay): Shortcut {
         val shape = PassWayShape(rail, way, road)
         val leaves = way.from + shape.leaves
         val climb = WayClimb(shape.length, rise = road.heightAt(way.to - shape.joins) - road.heightAt(leaves), slopeAtEnds = road.slopeAt(leaves) * cos(shape.angle))
-        return Shortcut(way.from, way.to, way.hairpin.side, way.kind, rail, shape, climb).also {
+        return Shortcut(way.from, way.to, way.hairpin.side, way.kind, rail, shape, climb, isOpen).also {
             if (way.kind.hasJumps && draw(number, Choice.VARIANT, 100) < JUMP_CHANCE) it.jump = WayJump(it.length / 2)
             it.obstacles = obstaclesOnPass(number, it)
         }
@@ -421,7 +480,7 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
         fun obstacle(index: Int, kind: ObstacleKind, further: Double, share: Double): Obstacle {
             val along = shortcut.length / 2 + further
             val across = shortcut.innerEdgeAt(along) + shortcut.widthAt(along) * if (isMirrored) 1 - share else share
-            return Obstacle(number * MOST_ROWS * MOST_IN_ROW + index, kind, shortcut.leaves + along * shortcut.gain, shortcut.side * (rail + BEHIND_RAIL + across))
+            return Obstacle(number * MOST_ROWS * MOST_IN_ROW + index, kind, shortcut.leaves + along * shortcut.gain, shortcut.xOnWay(across))
         }
         return when {
             shortcut.kind == ShortcutKind.GRAVEL -> listOf(obstacle(0, ObstacleKind.LOG, further = 0.0, share = 0.24))
@@ -429,6 +488,18 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
             else -> FOREST_TREES.mapIndexed { index, (further, share) -> obstacle(index, ObstacleKind.TREE, further, share) }
         }
     }
+
+    /**
+     * Whether a way and not the road or the land has a car at [x].
+     * Keywords: way, holds, car, position
+     */
+    fun holds(place: Double, x: Double): Boolean = wayOf(place, x) != null
+
+    /**
+     * As [Shortcut.xAfter], for the way beside these places.
+     * Keywords: x, numbers, change, shortcut, convert
+     */
+    fun xAfter(before: Double, after: Double, x: Double): Double = (at(after) ?: at(before))?.xAfter(before, after, x) ?: x
 
     /** The one beside this [place] of the road. */
     fun at(place: Double): Shortcut? = all.firstOrNull { place > it.from && place < it.to }
@@ -443,6 +514,8 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
      * Keywords: rail, wall, press, bend, outside, force, state
      */
     fun railPressureOn(state: CarState, values: CarValues): Double {
+        // The bends of the road are far from the fence
+        if (isLand(state.place, state.x)) return 0.0
         val bend = bendAt(state.place, state.x)
         val room = roomAt(state.place, state.x)
         val isAtRight = state.x > (room.left + room.right) / 2
@@ -491,8 +564,14 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
         return way.bridge?.contains(along) == true && (state.x < room.left || state.x > room.right)
     }
 
-    /** Between which edges a car at [x] is held. */
-    fun roomAt(place: Double, x: Double): RoomAcross = at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
+    /**
+     * Between which edges a car at [x] is held. With the land open and no way that has the car it is the fence.
+     * Keywords: room, rail, fence, edge, held
+     */
+    fun roomAt(place: Double, x: Double): RoomAcross =
+        if (isLand(place, x)) RoomAcross(-fence, fence) else at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
+
+    private fun isLand(place: Double, x: Double): Boolean = isOpen && !holds(place, x)
 
     /**
      * So many meters of the road pass for every meter on the way at [x], 1 on the road itself. Between two cars or to a tree there are fewer meters than their places say.
@@ -531,7 +610,7 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
      */
     fun turnBetween(from: Double, to: Double, x: Double): Double {
         val shortcut = at(to) ?: at(from) ?: return 0.0
-        if (x * shortcut.side <= rail) return 0.0
+        if (!shortcut.takes(to, x)) return 0.0
         fun passes(place: Double) = if (from < place && to >= place) 1 else if (from >= place && to < place) -1 else 0
         return -shortcut.side * (passes(shortcut.leaves) * shortcut.angle + passes(shortcut.joins) * shortcut.angleAtEnd)
     }
@@ -545,7 +624,7 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int) {
             fun obstacle(place: Int, kind: ObstacleKind, across: Double, further: Double): Obstacle? {
                 val along = FREE_BEFORE_TREES + row * ROW_EVERY + further
                 if (across + kind.halfWidth > shortcut.widthAt(along)) return null
-                return Obstacle(id = index * MOST_IN_ROW + place, kind, shortcut.leaves + along * shortcut.gain, x = shortcut.side * (rail + BEHIND_RAIL + across))
+                return Obstacle(id = index * MOST_IN_ROW + place, kind, shortcut.leaves + along * shortcut.gain, x = shortcut.xOnWay(across))
             }
             val trees = (1 until WAYS).map { tree ->
                 val aside = (draw(index * WAYS + tree, Choice.ASIDE, 2 * TREE_ASIDE + 1) - TREE_ASIDE) / 10.0

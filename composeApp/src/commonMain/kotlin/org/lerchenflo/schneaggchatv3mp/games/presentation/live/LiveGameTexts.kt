@@ -92,6 +92,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_rails
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_rails_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
@@ -121,6 +123,7 @@ private const val CRASH_IMPACT_SETTING = "impact"
 private const val CURVES_SETTING = "curves"
 private const val TRAFFIC_SETTING = "traffic"
 private const val DRIFT_SETTING = "drift"
+private const val RAILS_SETTING = "rails"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds", "drawSeconds")
@@ -214,6 +217,7 @@ internal fun settingTitle(key: String): String = when (key) {
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves)
     DRIFT_SETTING -> stringResource(Res.string.live_setting_drift)
+    RAILS_SETTING -> stringResource(Res.string.live_setting_rails)
     "items" -> stringResource(Res.string.live_setting_items)
     "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
@@ -257,6 +261,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves_description)
     TRAFFIC_SETTING -> stringResource(Res.string.live_setting_traffic_description)
     DRIFT_SETTING -> stringResource(Res.string.live_setting_drift_description)
+    RAILS_SETTING -> stringResource(Res.string.live_setting_rails_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)

@@ -31,10 +31,10 @@ private const val FRAME_HEIGHT = 8.6f
 /** [along] the way, [across] it from its inner edge, both in meters. */
 private class Spot(val along: Double, val across: Float, val height: Float)
 
-private fun ShortcutLand.pointAt(spot: Spot): Point3 = onWay(spot.along, spot.across, spot.height)
+private fun PassWayLand.pointAt(spot: Spot): Point3 = acrossWay(spot.along, spot.across, spot.height)
 
 /** Its walls with a lamp every few meters, the floor, and a frame of concrete around both ends. [range]: from where to where, along the way of [land]. */
-internal fun MeshBuilder.tunnel(land: ShortcutLand, range: ClosedFloatingPointRange<Double>) {
+internal fun MeshBuilder.tunnel(land: PassWayLand, range: ClosedFloatingPointRange<Double>) {
     val light = TunnelLight(range)
     val rings = ((range.endInclusive - range.start) / RING_EVERY).toInt()
     val places = (0..rings).map { range.start + (range.endInclusive - range.start) * it / rings }
@@ -64,15 +64,15 @@ private class TunnelLight(private val range: ClosedFloatingPointRange<Double>) {
     fun onLine(spot: Spot): Color = lerp(EdgeLine, Daylight, dayAt(spot.along))
 }
 
-private fun MeshBuilder.floor(land: ShortcutLand, from: Double, to: Double, across: ClosedFloatingPointRange<Float>, height: Float, color: (Spot) -> Color) =
+private fun MeshBuilder.floor(land: PassWayLand, from: Double, to: Double, across: ClosedFloatingPointRange<Float>, height: Float, color: (Spot) -> Color) =
     inside(land, listOf(Spot(from, across.start, height), Spot(from, across.endInclusive, height), Spot(to, across.endInclusive, height), Spot(to, across.start, height)), color = color)
 
-private fun MeshBuilder.lamp(land: ShortcutLand, along: Double, across: Float) =
+private fun MeshBuilder.lamp(land: PassWayLand, along: Double, across: Float) =
     inside(land, listOf(Spot(along - 1.3, across, 5.3f), Spot(along - 1.3, across + 0.4f, 5.3f), Spot(along + 1.3, across + 0.4f, 5.3f), Spot(along + 1.3, across, 5.3f)), Finish.REAR_LIGHT) { Lamp }
 
 /** Seen from inside, whichever side of the road the way is on. */
-private fun MeshBuilder.inside(land: ShortcutLand, spots: List<Spot>, finish: Finish = Finish.INSIDE, color: (Spot) -> Color) =
-    facing(spots.map(land::pointAt), spots.map(color), towards = land.onWay(spots.first().along, WIDTH / 2, 2.6f), finish)
+private fun MeshBuilder.inside(land: PassWayLand, spots: List<Spot>, finish: Finish = Finish.INSIDE, color: (Spot) -> Color) =
+    facing(spots.map(land::pointAt), spots.map(color), towards = land.acrossWay(spots.first().along, WIDTH / 2, 2.6f), finish)
 
 /** Four corners around, seen from [towards]. */
 internal fun MeshBuilder.facing(points: List<Point3>, colors: List<Color>, towards: Point3, finish: Finish) {
@@ -89,9 +89,9 @@ internal fun MeshBuilder.facing(points: List<Point3>, colors: List<Color>, towar
 }
 
 /** From the hole outwards to a big rectangle. [looksBack]: towards somebody who drives in. */
-private fun MeshBuilder.frame(land: ShortcutLand, along: Double, looksBack: Boolean) {
+private fun MeshBuilder.frame(land: PassWayLand, along: Double, looksBack: Boolean) {
     val out = along + if (looksBack) -0.25 else 0.25
-    val viewer = land.onWay(along + if (looksBack) -20.0 else 20.0, WIDTH / 2, 2f)
+    val viewer = land.acrossWay(along + if (looksBack) -20.0 else 20.0, WIDTH / 2, 2f)
     fun edgeOf(spot: Pair<Float, Float>): Pair<Float, Float> {
         val (across, height) = spot
         if (height <= 3.2f) return (if (across < WIDTH / 2) -FRAME_ASIDE else WIDTH + FRAME_ASIDE) to height * FRAME_HEIGHT / 3.2f
@@ -99,12 +99,12 @@ private fun MeshBuilder.frame(land: ShortcutLand, along: Double, looksBack: Bool
     }
     for ((one, next) in WholeProfile.zipWithNext()) {
         val spots = listOf(one, next, edgeOf(next), edgeOf(one))
-        facing(spots.map { (across, height) -> land.onWay(out, across, height) }, List(4) { Frame }, viewer, Finish.DULL)
+        facing(spots.map { (across, height) -> land.acrossWay(out, across, height) }, List(4) { Frame }, viewer, Finish.DULL)
         // How thick the frame is, inside of the hole
-        val thick = listOf(out to one, out to next, along to next, along to one).map { (at, spot) -> land.onWay(at, spot.first, spot.second) }
-        facing(thick, List(4) { Frame }, land.onWay(along, WIDTH / 2, 2.6f), Finish.DULL)
+        val thick = listOf(out to one, out to next, along to next, along to one).map { (at, spot) -> land.acrossWay(at, spot.first, spot.second) }
+        facing(thick, List(4) { Frame }, land.acrossWay(along, WIDTH / 2, 2.6f), Finish.DULL)
     }
     // On top of it, up to the hill
-    val top = listOf(out to -FRAME_ASIDE, out to WIDTH + FRAME_ASIDE, along to WIDTH + FRAME_ASIDE, along to -FRAME_ASIDE).map { (at, across) -> land.onWay(at, across, FRAME_HEIGHT) }
+    val top = listOf(out to -FRAME_ASIDE, out to WIDTH + FRAME_ASIDE, along to WIDTH + FRAME_ASIDE, along to -FRAME_ASIDE).map { (at, across) -> land.acrossWay(at, across, FRAME_HEIGHT) }
     facing(top, List(4) { Frame }, viewer + Point3(0f, 60f, 0f), Finish.DULL)
 }

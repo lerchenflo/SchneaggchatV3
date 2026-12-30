@@ -7,8 +7,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import kotlin.math.PI
 import kotlin.random.Random
 
-private val Crops = listOf(Color(0xFFB59B58), Color(0xFF75803F), Color(0xFF8A7355), Color(0xFF9AA35C), Color(0xFF5E7040))
-private val Straw = Color(0xFFB9A062)
 private val Walls = listOf(Color(0xFFE4DDCF), Color(0xFFD9C9A8), Color(0xFF8A6A4C), Color(0xFFC9CDC9), Color(0xFFB98F6E))
 private val Roofs = listOf(Color(0xFF7A4334), Color(0xFF5B4A44), Color(0xFF8A5140), Color(0xFF4E5358))
 private val Pane = Color(0xFF14191F)
@@ -16,54 +14,8 @@ private val LitPane = Color(0xFF6B4A22)
 private const val AT_HOME = 0.4f
 private val Frame = Color(0xFFE8E6E0)
 private val Stone = Color(0xFFD8D3C6)
-private const val FIELD_LIFT = 0.12f
-private const val FIELDS = 4
 
-/** Strips in different colors, with a few round bales on them. */
-internal fun MeshBuilder.fields(side: Float, random: Random) {
-    val length = PIECE_LENGTH / FIELDS
-    repeat(FIELDS) { number ->
-        val from = 9f + random.between(0f, 3f)
-        val middle = random.between(34f, 48f)
-        val z = -number * length - 1.5f
-        field(side, from..middle - 1.5f, z, length - 3f, Crops.random(random))
-        field(side, middle..95f, z, length - 3f, Crops.random(random))
-    }
-    repeat(5) { bale(onLand(side, random.between(12f, 40f), -random.between(4f, PIECE_LENGTH - 4f)), random) }
-    farm(side, random)
-}
-
-private fun MeshBuilder.field(side: Float, outwards: ClosedFloatingPointRange<Float>, z: Float, length: Float, color: Color) {
-    val columns = 5
-    val rows = 8
-    skin(columns, rows, glow = Finish.GRASS.mark, color = { color }) { column, row ->
-        val along = length * column / (columns - 1f)
-        val out = outwards.start + (outwards.endInclusive - outwards.start) * row / (rows - 1f)
-        onLand(side, out, z - if (side > 0) length - along else along) + Point3(0f, FIELD_LIFT, 0f)
-    }
-}
-
-private fun MeshBuilder.bale(at: Point3, random: Random) = standing(at, turn = random.between(0f, 3f)) {
-    tube(Point3(-0.65f, 0.72f, 0f), Point3(0.65f, 0.72f, 0f), 0.78f, 0.78f, Straw, sides = 14)
-}
-
-private fun MeshBuilder.farm(side: Float, random: Random) {
-    val z = -random.between(30f, 90f)
-    standing(onLand(side, 40f, z), turn = random.between(-0.5f, 0.5f)) { house(random, width = 9f, depth = 8f, height = 5.2f) }
-    standing(onLand(side, 54f, z - 8f), turn = random.between(-0.5f, 0.5f)) { house(random, width = 20f, depth = 11f, height = 5f) }
-}
-
-/** A few houses along the road, on one side with a church. */
-internal fun MeshBuilder.houses(side: Float, random: Random) {
-    repeat(4) { number ->
-        val z = -(number + random.between(0.35f, 0.65f)) * PIECE_LENGTH / 4
-        standing(onLand(side, random.between(15f, 22f), z), turn = random.between(-0.35f, 0.35f)) { house(random, random.between(8f, 12f), random.between(7f, 9f), random.between(4.6f, 6.4f)) }
-        standing(onLand(side, random.between(38f, 60f), z - 9f), turn = random.between(-0.8f, 0.8f)) { house(random, random.between(8f, 13f), 8f, random.between(4.6f, 7f)) }
-    }
-    if (side > 0) standing(onLand(side, 48f, -PIECE_LENGTH * 0.55f)) { church() }
-}
-
-private fun MeshBuilder.house(random: Random, width: Float, depth: Float, height: Float) {
+internal fun MeshBuilder.house(random: Random, width: Float, depth: Float, height: Float) {
     val wall = Walls.random(random)
     // Also where the ground falls away
     box(Point3(0f, -1.5f, 0f), width, height + 1.5f, depth, wall)
@@ -101,7 +53,7 @@ private fun MeshBuilder.gable(width: Float, depth: Float, height: Float, rise: F
     }
 }
 
-private fun MeshBuilder.church() {
+internal fun MeshBuilder.church() {
     box(Point3(0f, -2f, 0f), 18f, 9f, 9f, Stone)
     gable(18f, 9f, 7f, rise = 5.5f, overhang = 0.5f, Stone, Roofs.first())
     standing(Point3(-11f, 0f, 0f)) {

@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 import androidx.compose.ui.graphics.Color
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.STRAIGHT_ROAD
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -11,8 +13,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCamera
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageShow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.VehicleFigure
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -87,6 +89,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
     // From the side that the camera sees
     private val mood = Daytime.DAY.mood.copy(sunDirection = Point3(0.62f, -0.64f, -0.16f).normalized())
     private val garage = Garage(stage, workshop)
+    private val land = LandView(stage, STRAIGHT_ROAD, ways = emptyList(), NORMAL_LANES, workshop)
     private val cars = HashMap<Int, Parked>()
     private var coming: Parked? = null
     private var leaving: Parked? = null
@@ -112,6 +115,7 @@ internal class GarageShow(stage: RunnerStage, workshop: CoroutineScope, private 
         val seconds = lastNanos?.let { ((nanos - it) / 1e9f).coerceIn(0f, LONGEST_PICTURE_SECONDS) } ?: 0f
         lastNanos = nanos
         sinceChange = minOf(sinceChange + seconds, CHANGE_SECONDS)
+        land.show(place = 0.0, x = 0.0)
         val look = chosen()
         val car = cars.getOrPut(look.model) { Parked(look.model, garage.driverCar(look).apply { switch(Daytime.DAY.lights()) }) }
         if (car !== coming) change(to = car)

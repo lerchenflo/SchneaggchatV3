@@ -1,0 +1,354 @@
+package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
+
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.hypot
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** Between two corners of the ground, in meters. */
+const val LAND_CELL = 4
+
+/** From the edge of the road: there stands the fence, and there the ground ends. */
+const val FENCE_AT = 150.0
+const val LAND_ENDS = 165.0
+
+/** Everything of a road within this many meters decides about the height of a place, the less the further it is. */
+private const val FELT_WITHIN = 180.0
+
+/** The points of the road and of the ways are kept in squares of this size. */
+private const val SQUARE = 60
+private const val POINT_EVERY = 5
+private const val BEFORE_START = 300
+private const val AFTER_FINISH = 420
+private const val LONGEST_ROAD = 40_000
+
+/** From the edge of the road: level so far that no triangle of the ground cuts into the road, then it slowly becomes the land. */
+private const val LEVEL_ASIDE = 7.0
+private const val BLENDS_WITHIN = 9.0
+private const val BELOW_ROAD = 0.35
+
+/** From the edge of the road, in meters, and how high the verge is there. */
+val VERGE = listOf(0.0 to 0.0, 1.5 to -0.02, 2.3 to -0.25)
+
+/** The hills beside an ordinary road, higher where it goes around one. */
+private const val HILLS_RISE = 11.0
+private const val HILLS_IN_DETOUR = 2.0
+private const val DETOUR_HILLS_WITHIN = 90.0
+
+private const val STEP_ON_WAY = 2.0
+private const val GORGE_FROM = 14.0
+private const val GORGE_DEPTH = 13.0
+private const val HOLE_DEPTH = 5.0
+private const val HILL_FROM = 9.0
+private const val HILL_HEIGHT = 9.0
+
+/** Of the hill over the tunnel of an ordinary road: its lowest height, how much it rises, and within how many meters from the ends. */
+private const val OVER_TUNNEL = 8.4
+private const val OVER_TUNNEL_RISES = 26.0
+private const val OVER_TUNNEL_WITHIN = 140.0
+private const val HILL_REACHES = 48.0
+private const val HILL_KEEPS_FROM_ROAD = 10.0
+
+/** The dirt track beside the road, in meters from its edge. It swings to both sides. */
+private const val TRACK_MIDDLE = 15.0
+private const val TRACK_SWINGS = 3.0
+private const val TRACK_REPEATS = 170.0
+private const val TRACK_HALF = 2.6
+
+/** The land is split into squares of so many meters, each with its own trees and a picture of its own. */
+const val LAND_TILE = 120
+private const val TREES_TRIED = 60
+private const val FIRST_TREE = 1_000_000
+private const val TILES_ACROSS = 1024
+private const val TREE_FROM_ROAD = 24.0
+private const val TREE_FROM_ROAD_ON_PASS = 9.0
+private const val STEEPEST_WITH_TREES = 0.9
+
+/** For the slope: the height is compared so many meters before and behind, about the length of a car. */
+private const val SLOPE_STEP = 1.5
+
+/** What is under a vehicle. It takes [grip] and [speed] away from one that is made for the street, as shares of what it has on asphalt. */
+enum class Surface(val grip: Double, val speed: Double) {
+    ASPHALT(grip = 0.0, speed = 0.0),
+    DIRT(grip = 0.45, speed = 0.40),
+    GRASS(grip = 0.60, speed = 0.55),
+}
+
+/**
+ * The land around a [road] with its [ways], in the numbers of a map as [RacerCourse] has them. [edge]: from the middle of the road to where it ends. A car drives on
+ * it as the picture shows it, because both ask here. Everybody who asks needs one of their own: it keeps what it has worked out.
+ */
+class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, private val edge: Double) {
+
+    /** The middle of the road or of a way. [aheadEast] and [aheadNorth]: its direction, 0 where it does not count. [half] its width, [hills]: how high the land beside it gets. */
+    private class Point(
+        val east: Double, val north: Double, val height: Double, val aheadEast: Double, val aheadNorth: Double, val rise: Double, val half: Double, val place: Double, val hills: Double, val isRoad: Boolean,
+    )
+
+    /** Here the ground is as high as [height], also so many meters around it, and farther away it becomes the usual one until [endsAt]. */
+    private class Shift(val east: Double, val north: Double, val height: Double, val fullWithin: Double, val endsAt: Double)
+
+    /** Of the ground. [fromRoad]: to the edge of the nearest road or way, endless where there is none near. [place]: of the nearest road. */
+    class Corner(val height: Double, val fromRoad: Double, val place: Double)
+
+    private val isPass = road.curves == RoadCurves.EXTREME
+    private val course = RacerCourse(road)
+    private val points = HashMap<Long, MutableList<Point>>()
+    private val shifts = HashMap<Long, MutableList<Shift>>()
+    private val corners = HashMap<Long, Corner>()
+    private val trees = HashMap<Long, List<Obstacle>>()
+
+    init {
+        val end = (road.finish?.toInt() ?: LONGEST_ROAD) + AFTER_FINISH
+        for (place in -BEFORE_START..end step POINT_EVERY) addRoad(place.toDouble())
+        ways.filter { it.from < end }.forEach(::addWay)
+    }
+
+    // ── Where road and ways are ──
+
+    private fun keyOf(east: Int, north: Int): Long = (east.toLong() shl 32) or (north.toLong() and 0xffffffffL)
+
+    private fun squareOf(meters: Double): Int = floor(meters / SQUARE).toInt()
+
+    private fun add(point: Point) {
+        points.getOrPut(keyOf(squareOf(point.east), squareOf(point.north))) { mutableListOf() } += point
+    }
+
+    private fun add(shift: Shift) {
+        shifts.getOrPut(keyOf(squareOf(shift.east), squareOf(shift.north))) { mutableListOf() } += shift
+    }
+
+    private fun addRoad(place: Double) {
+        course.goTo(place, x = 0.0)
+        add(Point(course.east, course.north, course.height, course.aheadEast, course.aheadNorth, course.slope, edge, place, hillsAt(place), isRoad = true))
+    }
+
+    private fun hillsAt(place: Double): Double {
+        if (isPass) return 0.0
+        val inDetour = ways.maxOfOrNull { smooth(minOf(place - it.from, it.to - place) / DETOUR_HILLS_WITHIN) } ?: 0.0
+        return 1 + (HILLS_IN_DETOUR - 1) * inDetour
+    }
+
+    /**
+     * All of [from] to [to] in steps of at most [step], with both ends.
+     * Keywords: steps, range, along, split
+     */
+    private fun steps(from: Double, to: Double, step: Double): List<Double> {
+        val count = ceil((to - from) / step).toInt().coerceAtLeast(1)
+        return (0..count).map { from + (to - from) * it / count }
+    }
+
+    /** The middle of a [way] as it is wide there, from the middle between its rails. */
+    private fun asideOn(way: Shortcut, along: Double): Double = way.side * (way.innerEdgeAt(along) + (way.widthAt(along) - ENTRY_WIDTH) / 2)
+
+    private fun addWay(way: Shortcut) {
+        for (place in steps(way.from, way.leaves, 4.0) + steps(way.joins, way.to, 4.0)) {
+            course.goTo(place, x = 0.0)
+            val aside = way.side * (way.outerEdgeAt(place) - ENTRY_WIDTH / 2)
+            add(Point(course.east + course.aheadNorth * aside, course.north - course.aheadEast * aside, course.height, 0.0, 0.0, 0.0, ENTRY_WIDTH / 2, place, hillsAt(place), isRoad = false))
+        }
+        for (along in steps(0.0, way.length, STEP_ON_WAY)) {
+            val aside = asideOn(way, along)
+            val place = way.leaves + along * way.gain
+            course.goAlongWay(way, along)
+            add(
+                Point(
+                    course.east + course.aheadNorth * aside, course.north - course.aheadEast * aside, course.height, course.aheadEast, course.aheadNorth, way.slopeAt(along) ?: 0.0,
+                    way.widthAt(along) / 2, place, hillsAt(place), isRoad = false,
+                ),
+            )
+        }
+        addShifts(way)
+    }
+
+    /**
+     * Where the ground is not as high as the [way]: a gorge below a bridge, a hole at a jump, and the hill over a tunnel.
+     * Keywords: gorge, hole, hill, bridge, jump, tunnel, ground
+     */
+    private fun addShifts(way: Shortcut) {
+        fun shift(along: Double, higher: Double, fullWithin: Double, endsAt: Double, aside: Double = 0.0) {
+            course.goAlongWay(way, along)
+            add(Shift(course.east + course.aheadNorth * aside, course.north - course.aheadEast * aside, course.height + higher, fullWithin, endsAt))
+        }
+        when (way.kind) {
+            ShortcutKind.BRIDGE -> steps(GORGE_FROM, way.length - GORGE_FROM, 3.0).forEach { shift(it, -GORGE_DEPTH, fullWithin = 3.0, endsAt = 11.0) }
+            ShortcutKind.DARK_TUNNEL -> way.tunnel?.let { tunnel -> steps(tunnel.start + HILL_FROM, tunnel.endInclusive - HILL_FROM, 2.0).forEach { shift(it, HILL_HEIGHT, fullWithin = 3.5, endsAt = 9.0) } }
+            ShortcutKind.TUNNEL -> way.tunnel?.let { tunnel ->
+                steps(tunnel.start + HILL_FROM, tunnel.endInclusive - HILL_FROM, 4.0).forEach { along ->
+                    val inside = minOf(along - tunnel.start, tunnel.endInclusive - along)
+                    // Never wider than the way out of it is long, or the hill would bury that
+                    shift(along, OVER_TUNNEL + OVER_TUNNEL_RISES * smooth(inside / OVER_TUNNEL_WITHIN), fullWithin = minOf(inside / 2 - LAND_CELL, ENTRY_WIDTH), endsAt = minOf(inside - LAND_CELL, HILL_REACHES))
+                }
+            }
+            else -> way.jump?.let { gap ->
+                val middle = (gap.from + gap.to) / 2
+                val half = way.widthAt(middle) / 2
+                steps(-half, half, 2.5).forEach { shift(middle, -HOLE_DEPTH, fullWithin = 1.5, endsAt = 5.5, aside = asideOn(way, middle) + it) }
+            }
+        }
+    }
+
+    // ── How high it is ──
+
+    private inline fun <Kept> forEachNear(kept: HashMap<Long, MutableList<Kept>>, east: Double, north: Double, within: Double, use: (Kept) -> Unit) {
+        for (column in squareOf(east - within)..squareOf(east + within)) for (row in squareOf(north - within)..squareOf(north + within)) kept[keyOf(column, row)]?.forEach(use)
+    }
+
+    /**
+     * The corner of the ground after so many times [LAND_CELL] meters to the east and to the north.
+     * Keywords: corner, ground, height, grid, land
+     */
+    fun corner(east: Int, north: Int): Corner = corners.getOrPut(keyOf(east, north)) { cornerAt(east.toDouble() * LAND_CELL, north.toDouble() * LAND_CELL) }
+
+    /** Next to a road it is as high as that one, in between it goes from one leg to the other. */
+    private fun cornerAt(east: Double, north: Double): Corner {
+        var fromAny = Double.MAX_VALUE
+        var fromRoad = Double.MAX_VALUE
+        var beside = 0.0
+        var place = 0.0
+        var weights = 0.0
+        var sum = 0.0
+        var hills = 0.0
+        forEachNear(points, east, north, FELT_WITHIN) { point ->
+            val further = east - point.east
+            val onwards = north - point.north
+            val distance = hypot(further, onwards)
+            if (distance >= FELT_WITHIN) return@forEachNear
+            val height = point.height + point.rise * (further * point.aheadEast + onwards * point.aheadNorth).coerceIn(-POINT_EVERY.toDouble(), POINT_EVERY.toDouble())
+            if (distance - point.half < fromAny) {
+                fromAny = distance - point.half
+                beside = height
+            }
+            if (point.isRoad && distance - point.half < fromRoad) {
+                fromRoad = distance - point.half
+                place = point.place
+            }
+            val weight = minOf(1.0, 1 / (distance * distance * distance)) * (1 - smooth(distance / FELT_WITHIN))
+            weights += weight
+            sum += height * weight
+            hills += point.hills * weight
+        }
+        if (weights == 0.0) return Corner(beside, fromAny, place)
+        val wild = smooth((fromAny - LEVEL_ASIDE) / BLENDS_WITHIN)
+        val land = sum / weights + if (isPass) passCrags(east, north, fromAny) else hillsAt(east, north, fromAny) * hills / weights + crags(east, north, fromAny)
+        val height = (beside - BELOW_ROAD) * (1 - wild) + land * wild
+        return Corner(shifted(height, east, north, fromRoad), fromAny, place)
+    }
+
+    private fun hillsAt(east: Double, north: Double, fromRoad: Double): Double {
+        val rise = ((fromRoad - 5) / 90).coerceIn(0.0, 1.6)
+        return HILLS_RISE * rise * rise * (1 + 0.45 * sin(north * 0.052 + east * 0.017) + 0.25 * sin(east * 0.071 - north * 0.043))
+    }
+
+    private fun crags(east: Double, north: Double, fromRoad: Double): Double =
+        ((fromRoad - 90) / 60).coerceIn(0.0, 1.0) * (4 * sin(north * 0.045 + east * 0.03) + 1.5 * sin(north * 0.08 - east * 0.07))
+
+    private fun passCrags(east: Double, north: Double, fromRoad: Double): Double =
+        ((fromRoad - 14) / 46).coerceIn(0.0, 1.0) * (4 * sin(north * 0.05 + east * 0.03) + 1.5 * sin(east * 0.09 - north * 0.04))
+
+    /**
+     * The [height] of the ground with a gorge below a bridge or a gap, or with a hill over a tunnel. A hill never gets onto the road.
+     * Keywords: gorge, hill, pit, bridge, tunnel, ground, height
+     */
+    private fun shifted(height: Double, east: Double, north: Double, fromRoad: Double): Double {
+        var lowest = height
+        var highest = height
+        forEachNear(shifts, east, north, HILL_REACHES) { shift ->
+            val distance = hypot(east - shift.east, north - shift.north)
+            val share = smooth(1 - (distance - shift.fullWithin) / (shift.endsAt - shift.fullWithin))
+            val moved = height + (shift.height - height) * if (shift.height > height) share * smooth(fromRoad / HILL_KEEPS_FROM_ROAD) else share
+            lowest = minOf(lowest, moved)
+            highest = maxOf(highest, moved)
+        }
+        return if (height - lowest > highest - height) lowest else highest
+    }
+
+    /**
+     * How high the ground is, in meters above the start of the road. Between the corners it is the same two triangles that the picture has.
+     * Keywords: height, ground, land, map, terrain
+     */
+    fun heightAt(east: Double, north: Double): Double {
+        val column = floor(east / LAND_CELL).toInt()
+        val row = floor(north / LAND_CELL).toInt()
+        val further = east / LAND_CELL - column
+        val onwards = north / LAND_CELL - row
+        val here = corner(column, row).height
+        val across = corner(column + 1, row + 1).height
+        return if (further >= onwards) corner(column + 1, row).height.let { here + (it - here) * further + (across - it) * onwards }
+        else corner(column, row + 1).height.let { here + (it - here) * onwards + (across - it) * further }
+    }
+
+    /**
+     * The trees on the tile after so many times [LAND_TILE] meters to the east and to the north. They are the same for everybody. Their place is that to the north and
+     * their x that to the east, as for a car on a straight road to the north.
+     * Keywords: trees, forest, tile, land, obstacles, seed
+     */
+    fun treesOn(east: Int, north: Int): List<Obstacle> = trees.getOrPut(keyOf(east, north)) {
+        val first = FIRST_TREE + ((east + TILES_ACROSS / 2) * TILES_ACROSS + north + TILES_ACROSS / 2) * TREES_TRIED
+        (0 until TREES_TRIED).mapNotNull { index ->
+            fun chosen(choice: Int, below: Int) = chosenFrom(road.seed.inv(), (first + index) * 3L + choice, below)
+            val x = (east + chosen(0, 10_000) / 10_000.0) * LAND_TILE
+            val place = (north + chosen(1, 10_000) / 10_000.0) * LAND_TILE
+            Obstacle(first + index, ObstacleKind.TREE, place, x).takeIf { hasRoomForTree(x, place) && chosen(2, 100) < 55 + 45 * sin(x * 0.021) * sin(place * 0.017) }
+        }
+    }
+
+    private fun hasRoomForTree(east: Double, north: Double): Boolean {
+        val here = corner((east / LAND_CELL).roundToInt(), (north / LAND_CELL).roundToInt())
+        if (here.fromRoad < if (isPass) TREE_FROM_ROAD_ON_PASS else TREE_FROM_ROAD) return false
+        val spot = MapSpot(east, north)
+        return here.fromRoad < FENCE_AT && hypot(slopeTowards(spot, heading = 0.0), slopeTowards(spot, heading = PI / 2)) < STEEPEST_WITH_TREES
+    }
+
+    // ── For a car ──
+
+    /**
+     * How high a car at [x] stands above the road next to it, in meters. 0 on the road, then comes the verge and then the ground.
+     * Keywords: lift, height, verge, ground, land, car, offroad
+     */
+    fun liftAt(place: Double, x: Double): Double {
+        val outwards = abs(x) - edge
+        if (outwards <= 0) return 0.0
+        val spot = course.toMap(place, x)
+        val ground = heightAt(spot.east, spot.north) - course.height
+        return if (outwards >= VERGE.last().first) ground else maxOf(ground, vergeAt(outwards))
+    }
+
+    private fun vergeAt(outwards: Double): Double {
+        val (from, to) = VERGE.zipWithNext().first { outwards <= it.second.first }
+        return from.second + (to.second - from.second) * (outwards - from.first) / (to.first - from.first)
+    }
+
+    /**
+     * How much the ground rises at a spot of the map for every meter towards a [heading], in radians to the right of the north.
+     * Keywords: slope, steep, ground, uphill, land, heading
+     */
+    fun slopeTowards(spot: MapSpot, heading: Double): Double {
+        val east = SLOPE_STEP * sin(heading)
+        val north = SLOPE_STEP * cos(heading)
+        return (heightAt(spot.east + east, spot.north + north) - heightAt(spot.east - east, spot.north - north)) / (2 * SLOPE_STEP)
+    }
+
+    /**
+     * What is under a car at [x]. On a pass the slopes are too steep for a dirt track.
+     * Keywords: surface, ground, dirt, grass, asphalt, offroad, track
+     */
+    fun surfaceAt(place: Double, x: Double): Surface {
+        val outwards = abs(x) - edge
+        return when {
+            outwards <= 0 -> Surface.ASPHALT
+            outwards <= VERGE.last().first || !isPass && abs(outwards - trackMiddleAt(place)) <= TRACK_HALF -> Surface.DIRT
+            else -> Surface.GRASS
+        }
+    }
+
+    /**
+     * How far the middle of the dirt track is from the edge of the road, in meters.
+     * Keywords: dirt, track, path, middle, offroad, beside
+     */
+    private fun trackMiddleAt(place: Double): Double = TRACK_MIDDLE + TRACK_SWINGS * sin(place / TRACK_REPEATS * 2 * PI)
+}

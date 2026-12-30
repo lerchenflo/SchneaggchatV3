@@ -16,7 +16,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.VehicleLights
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.switchLights
 import kotlin.math.floor
-import kotlin.random.Random
 
 private const val PIECES = 7
 private const val PIECES_NEAR = 1
@@ -32,16 +31,15 @@ private val Journey = listOf(0, 1, 2, 4, 3, 5, 5, 2, 0, 1, 0, 3, 2, 1)
 internal class RoadShapes(lanes: Int) {
     val pieces: List<MeshShape> =
         listOf(Countryside.WOODS, Countryside.WOODS, Countryside.FIELDS, Countryside.FIELDS, Countryside.BRIDGE, Countryside.VILLAGE)
-            .mapIndexed { number, countryside -> roadPiece(countryside, lanes, Random(number + 3)) }
+            .map { roadPiece(it, lanes) }
     val detours: Map<DetourLook, MeshShape> = DetourLooks
-        .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, Random(it.piece.ordinal + 20)) }
-    val bare = plainRoad(lanes, Surroundings.NONE)
-    val hilly = plainRoad(lanes, Surroundings.HILLS)
+        .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes) }
+    val plain = plainRoad(lanes)
     val passPiece: MeshShape = passPiece(lanes)
     val finish: MeshShape = finishGate(lanes)
 }
 
-/** The same road for slow devices, with less [Surroundings] than [RoadShapes] has. */
+/** The same road for slow devices, with less beside it than [RoadShapes] has. */
 internal class PlainRoad<Shape>(val piece: Shape, val detours: Map<DetourLook, Shape>) {
     /**
      * With other shapes, for example the uploaded ones.
@@ -51,12 +49,12 @@ internal class PlainRoad<Shape>(val piece: Shape, val detours: Map<DetourLook, S
 }
 
 /**
- * Works out the shapes with these [surroundings].
+ * Works out the shapes with only the rails beside the road.
  * Keywords: road, plain, build, shapes, surroundings
  */
-private fun plainRoad(lanes: Int, surroundings: Surroundings): PlainRoad<MeshShape> = PlainRoad(
-    piece = plainRoadPiece(lanes, hasHills = surroundings == Surroundings.HILLS),
-    detours = DetourLooks.associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, Random(0), surroundings) },
+private fun plainRoad(lanes: Int): PlainRoad<MeshShape> = PlainRoad(
+    piece = plainRoadPiece(lanes),
+    detours = DetourLooks.associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, hasPosts = false) },
 )
 
 private val DetourLooks = DetourPiece.entries.flatMap { piece -> listOf(-1, 1).map { DetourLook(piece, it) } }
@@ -67,8 +65,7 @@ internal data class DetourLook(val piece: DetourPiece, val side: Int)
 internal class RoadMeshes(
     val pieces: List<StageMesh>,
     val detours: Map<DetourLook, StageMesh>,
-    val bare: PlainRoad<StageMesh>,
-    val hilly: PlainRoad<StageMesh>,
+    val plain: PlainRoad<StageMesh>,
     val passPiece: StageMesh,
     val finish: StageMesh,
 )
@@ -78,8 +75,7 @@ private val LastingRoads = (1..MOST_LANES).map { lanes ->
         RoadMeshes(
             pieces = shapes.pieces.map(uploadOne),
             detours = shapes.detours.mapValues { uploadOne(it.value) },
-            bare = shapes.bare.map(uploadOne),
-            hilly = shapes.hilly.map(uploadOne),
+            plain = shapes.plain.map(uploadOne),
             passPiece = uploadOne(shapes.passPiece),
             finish = uploadOne(shapes.finish),
         )
@@ -169,11 +165,7 @@ internal class RoadView(
     private fun meshAt(number: Int): StageMesh {
         if (isPass) return passPieceAt(number)
         val detour = detourAt(number)
-        val plain = when (surroundings) {
-            Surroundings.NONE -> meshes.bare
-            Surroundings.HILLS -> meshes.hilly
-            Surroundings.EVERYTHING -> null
-        }
+        val plain = meshes.plain.takeIf { surroundings != Surroundings.EVERYTHING }
         if (detour != null) return (plain?.detours ?: meshes.detours).getValue(detour)
         return plain?.piece ?: meshes.pieces[Journey[(journeyFrom + number).mod(Journey.size)]]
     }

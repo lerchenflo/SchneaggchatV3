@@ -2,7 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
 
-/** What there is beside the road, less on slow devices. [RoadView] and [PassView] show it. */
+/** What there is beside the road, less on slow devices. [RoadView] shows it. */
 internal enum class Surroundings {
     /** Only the rails. */
     NONE,

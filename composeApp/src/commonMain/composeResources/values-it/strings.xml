@@ -4105,6 +4105,8 @@
     <string name="live_option_finish">Fino al traguardo</string>
     <string name="live_option_last_driver">Ultimo in strada</string>
     <string name="live_setting_kilometers">Distanza</string>
+    <string name="live_setting_rails">Guardrail</string>
+    <string name="live_setting_rails_description">Disattivato: guida ovunque sul terreno accanto alla strada, fino al recinto</string>
     <string name="live_setting_traffic">Traffico</string>
     <string name="live_setting_traffic_description">Con «Nessuno» sulla strada ci sono solo i piloti, e il turbo si riempie da solo</string>
     <string name="live_setting_lanes">Corsie per direzione</string>

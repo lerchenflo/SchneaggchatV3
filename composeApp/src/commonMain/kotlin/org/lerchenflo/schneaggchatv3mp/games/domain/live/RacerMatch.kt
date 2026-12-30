@@ -150,6 +150,8 @@ data class RacerOverview(
     val drivers: List<DriverStatus> = emptyList(),
     /** Set when the match is over. */
     val end: RacerEnd? = null,
+    /** False: the land beside the road is open. */
+    val hasRails: Boolean = true,
 ) {
     /** By user id. Two cars with the same paint would be hard to tell apart, so the later one gets the next free paint. People come before computer players, they chose theirs. */
     val looks: Map<String, CarLook> by lazy {

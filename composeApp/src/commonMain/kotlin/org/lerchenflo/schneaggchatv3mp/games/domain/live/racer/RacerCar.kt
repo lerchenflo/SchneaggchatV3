@@ -72,7 +72,23 @@ fun CarState.straightOn(seconds: Double, shortcuts: RacerShortcuts): CarState {
     val way = speed * seconds
     val to = place + way * shortcuts.gainAt(place, x)
     val turnsAway = way * shortcuts.turnsFor(place, x)
-    return copy(x = x + sideways * seconds, place = to).turnedBy(shortcuts.turnBetween(place, to, x) - turnsAway)
+    return copy(x = shortcuts.xAfter(place, to, x + sideways * seconds), place = to).turnedBy(shortcuts.turnBetween(place, to, x) - turnsAway)
+}
+
+/**
+ * As [straightOn], for a car off the road: straight on over the map of the [course] and back to the nearest place of the road. x may be far out then.
+ * Keywords: move, offroad, map, land, straight, step, seconds
+ */
+fun CarState.straightOnMap(seconds: Double, course: RacerCourse, shortcuts: RacerShortcuts): CarState {
+    val from = course.toMap(place, x)
+    val heading = course.heading
+    val east = from.east + (course.aheadEast * speed + course.aheadNorth * sideways) * seconds
+    val north = from.north + (course.aheadNorth * speed - course.aheadEast * sideways) * seconds
+    val to = course.toRoad(east, north, around = place)
+    // The last search has left the course at the new place
+    // Also from the land one can get onto a way, where it leaves the road
+    val turned = wrapped(heading - course.heading) + shortcuts.turnBetween(place, to.place, to.x)
+    return copy(x = shortcuts.xAfter(place, to.place, to.x), place = to.place).turnedBy(turned)
 }
 
 /** What the driver does. [steer] from -1 (left) to 1 (right). */
@@ -90,18 +106,27 @@ class DriveEvents {
 
 /**
  * The same for everybody in a race: the [road] with its [shortcuts], the [lanes] for each direction, how much a crash costs, whether there is a handbrake to
- * drift with and whether there is any traffic. A [RacerCar] drives by them.
+ * drift with and whether there is any traffic. Without [hasRails] the land beside the road is open, see [RacerLand]. A [RacerCar] drives by them.
  */
 data class RaceRules(
     val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD, val hasDrift: Boolean = true, val hasTraffic: Boolean = true,
+    val hasRails: Boolean = true,
 ) {
-    val shortcuts = RacerShortcuts(road, lanes)
+    val shortcuts = RacerShortcuts(road, lanes, isOpen = !hasRails)
 }
 
 /** One car: the own one on a phone, or one of a computer driver on the server. */
 class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0, private val rules: RaceRules = RaceRules()) {
     var state = start
         private set
+
+    /** Only without rails. Both keep what was asked for, so every car has its own. */
+    private val course by lazy { RacerCourse(rules.road) }
+    private val land by lazy { RacerLand(rules.road, rules.shortcuts.all, railX(rules.lanes)) }
+
+    /** There are no rails here and no way has the car. The ways keep their rails for now. */
+    private val isOpen: Boolean get() = !rules.hasRails && !rules.shortcuts.holds(state.place, state.x)
+    private val isOffRoad: Boolean get() = isOpen && !state.isOnRoad(rules.lanes)
 
     /** [advance] has come this far. */
     var time = startAt
@@ -252,11 +277,21 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun drive(seconds: Double) {
         turnNose(seconds)
         turnAtOnce(seconds)
-        val slope = rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
+        val slope = slopeAhead()
         val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, power, slope)
         val isPushed = time < driftPushUntil && forward > 0 && controls.hasGas && !controls.hasBrake
         val pushed = if (isPushed) minOf(forward + DRIFT_PUSH_FORCE * seconds, maxOf(forward, values.topSpeed * power)) else forward
         state = state.moving(pushed, asideAfter(state.aside, seconds))
+    }
+
+    /**
+     * How much it goes up where the nose points, off the road that of the land.
+     * Keywords: slope, steep, uphill, nose, land, road
+     */
+    private fun slopeAhead(): Double {
+        if (!isOffRoad) return rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
+        val spot = course.toMap(state.place, state.x)
+        return land.slopeTowards(spot, course.heading + state.turn)
     }
 
     /**
@@ -327,12 +362,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: move, straight, place, barrier, start, seconds
      */
     private fun goOn(seconds: Double) {
-        state = state.straightOn(seconds, rules.shortcuts)
+        state = if (isOffRoad) state.straightOnMap(seconds, course, rules.shortcuts) else state.straightOn(seconds, rules.shortcuts)
         if (state.place < BEHIND_START) state = state.copy(place = BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
     }
 
     /**
      * Nobody gets through a rail: what goes into it is lost, along it the car goes on. Unless it hits nearly straight on, the rail turns the nose along itself.
+     * Where the land is open, the fence at its end is the rail.
      * Keywords: rail, wall, hit, friction, slow, edge, side
      */
     private fun meetRail(events: DriveEvents) {

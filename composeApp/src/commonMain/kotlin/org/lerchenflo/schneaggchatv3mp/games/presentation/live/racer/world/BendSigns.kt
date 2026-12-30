@@ -66,7 +66,7 @@ internal class BendSigns(stage: RunnerStage, private val road: RacerRoad, privat
         val every = if (bend.isSharp) SHARP_SIGN_EVERY else SIGN_EVERY
         val count = ((bend.to - bend.from) / every).toInt()
         return (1 until count).map { bend.from + it * every }
-            .filter { place -> shortcuts.roomAt(place, x = 0.0).let { if (bend.side > 0) it.left >= -rail else it.right <= rail } }
+            .filter { place -> shortcuts.at(place)?.roomAt(place, x = 0.0).let { it == null || if (bend.side > 0) it.left >= -rail else it.right <= rail } }
             .map { Sign(it, bend.side, if (bend.isSharp) SHARP_SIGN_SIZE else 1f) }
     }
 

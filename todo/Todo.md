@@ -17,6 +17,11 @@ Topic files: `chat.md` (Chat, messages, media), `notifications.md` (Notification
 
 When the user says "pick next todo", never start on your own: interview the user first (which item, commit first?), offering the open items of this section first, top to bottom. Items keep their effort tag; their priority section is where they came from (P2).
 
+**Next** (user, 2026-12-30):
+
+- `game-113` · L · Brennerautobahn: off-road land, two motorcycles, free ride with parking lot, kinds of road (games.md, `docs/race-offroad-motorcycles-plan.md`)
+- `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
+
 **In work here, not for the session on the other PC** (user, 2026-12-28): leave all files of Snail Rush alone.
 
 - `game-109` · L · Snail Rush: better look and feel, setting for the lanes, app and server (games.md)

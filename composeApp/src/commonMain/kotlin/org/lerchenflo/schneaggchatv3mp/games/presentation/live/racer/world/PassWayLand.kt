@@ -10,7 +10,6 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.SideWay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageCourse
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import kotlin.math.PI
@@ -46,14 +45,10 @@ private const val MOUTH_WIDER = 1.0
 private const val THICK = 1.2f
 private const val BRIDGE_THICK = 0.45f
 
-private const val TUNNEL_FROM = 5.0
 private const val TUNNEL_HALF = 2.8f
 private const val TUNNEL_SHELL = 0.8f
 private const val TUNNEL_SHELL_HEIGHT = 5.7f
 
-/** How finely the ground is cut out around the tunnel, and how far along it one of its points counts. In a bend they are farther apart at the outside. */
-private const val TUNNEL_CUT_EVERY = 0.5
-internal const val TUNNEL_CUT_WITHIN = 0.35
 
 /** From the floor to the middle of the roof. */
 internal const val TUNNEL_HEIGHT = 4.9f
@@ -65,19 +60,13 @@ private val HalfTunnel = listOf(TUNNEL_HALF to 0f, TUNNEL_HALF to 2.6f, 2.2f to 
 private val WholeTunnel = HalfTunnel.map { (aside, height) -> -aside to height } + HalfTunnel.dropLast(1).reversed()
 
 /** In meters along the way. Outside of the mountain its walls stand free at both ends. */
-internal val Shortcut.inDarkTunnel: ClosedFloatingPointRange<Double> get() = TUNNEL_FROM..length - TUNNEL_FROM
-
-/** Where the ground below a way is, for the [PassMountain]: [ahead] is the direction of the way, [half] its width from the middle, [rise] in a meter. */
-internal class GroundPoint(val at: Point3, val ahead: Point3, val rise: Float, val half: Float)
-
-/** Here the ground is as high as [at], also so many meters around it, and farther away it becomes the usual one until [endsAt]. */
-internal class GroundShift(val at: Point3, val fullWithin: Float, val endsAt: Float)
+internal val Shortcut.inDarkTunnel: ClosedFloatingPointRange<Double> get() = checkNotNull(tunnel)
 
 /**
- * The picture of a [shortcut] on a pass: gravel road, forest, bridge or dark tunnel, all of it in the world itself. The [PassMountain] makes the ground around it from
- * [groundPoints] and [groundShifts]. Works on a [course] of its own, away from the main thread.
+ * The picture of a [shortcut]: gravel road, wood, bridge or tunnel, all of it in the world itself. The ground around it comes
+ * from [LandShape]. Works on a [course] of its own, away from the main thread.
  */
-internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: SideWay, private val course: StageCourse) {
+internal class PassWayLand(private val shortcut: Shortcut, private val course: StageCourse) {
     val origin: Point3 = course.carry(Point3(0f, 0f, toWorldZ(shortcut.from)))
     private val side = shortcut.side
     private val jump = shortcut.jump
@@ -91,7 +80,13 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
     // ── Places ──
 
     /** In the world, [right] of the middle of the way. */
-    private fun onWay(along: Double, right: Float, y: Float = 0f): Point3 = course.beside(sideWay, along, right) + Point3(0f, y, 0f)
+    private fun onWay(along: Double, right: Float, y: Float = 0f): Point3 = course.beside(shortcut, along, right) + Point3(0f, y, 0f)
+
+    /**
+     * Seen from [origin], [across] the way from its edge next to the road.
+     * Keywords: way, place, across, inner, edge, tunnel
+     */
+    fun acrossWay(along: Double, across: Float, y: Float = 0f): Point3 = onWay(along, side * (across - (ENTRY_WIDTH / 2).toFloat()), y) - origin
 
     /** [aside] from the middle of the road, to the side of the way. */
     private fun atRoad(place: Double, aside: Double): Point3 = course.carry(Point3((side * aside).toFloat(), SURFACE, toWorldZ(place)), aside = 0f)
@@ -128,46 +123,6 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
         listOf(into + steps(0.0..jump.rampFrom, step).map { cutOnWay(it) } + ramp, steps(jump.to..shortcut.length, step).map { cutOnWay(it) } + out)
     }
 
-    // ── For the mountain ──
-
-    /**
-     * Where the way lies on the mountain, in the world.
-     * Keywords: ground, points, way, mountain, height
-     */
-    fun groundPoints(): List<GroundPoint> {
-        val besideRoad = (steps(shortcut.from..shortcut.leaves, 4.0) + steps(shortcut.joins..shortcut.to, 4.0)).map { place ->
-            GroundPoint(atRoad(place, shortcut.outerEdgeAt(place) - ENTRY_WIDTH / 2), ahead = Point3(0f, 0f, 0f), rise = 0f, half = (ENTRY_WIDTH / 2).toFloat())
-        }
-        return besideRoad + steps(0.0..shortcut.length, STEP_ON_WAY).map { along ->
-            val edges = edgesAt(along)
-            GroundPoint(onWay(along, (edges.start + edges.endInclusive) / 2), course.directionOn(sideWay, along, right = 0f, ahead = 1f), (shortcut.slopeAt(along) ?: 0.0).toFloat(), (edges.endInclusive - edges.start) / 2)
-        }
-    }
-
-    /**
-     * Where the ground is not as high as the way: a gorge below a bridge, a hole at a jump, and the hill over a tunnel.
-     * Keywords: gorge, hole, hill, bridge, jump, tunnel, ground
-     */
-    fun groundShifts(): List<GroundShift> = when (shortcut.kind) {
-        ShortcutKind.BRIDGE -> steps(GORGE_FROM..shortcut.length - GORGE_FROM, 3.0).map { GroundShift(onWay(it, 0f, -GORGE_DEPTH), fullWithin = 3f, endsAt = 11f) }
-        ShortcutKind.DARK_TUNNEL -> steps(shortcut.inDarkTunnel.run { start + HILL_FROM..endInclusive - HILL_FROM }, 2.0).map { GroundShift(onWay(it, 0f, HILL_HEIGHT), fullWithin = 3.5f, endsAt = 9f) }
-        else -> jump?.let { gap ->
-            val middle = (gap.from + gap.to) / 2
-            edgesAt(middle).let { edges -> steps(edges.start.toDouble()..edges.endInclusive.toDouble(), 2.5) }.map { GroundShift(onWay(middle, it.toFloat(), -HOLE_DEPTH), fullWithin = 1.5f, endsAt = 5.5f) }
-        }.orEmpty()
-    }
-
-    /**
-     * Along the floor of the tunnel, one every [TUNNEL_CUT_EVERY] meters: there no ground may be. As wide as the middle of its thick walls, they hide the edge.
-     * Keywords: tunnel, hole, cut, floor, ground, points, mountain
-     */
-    fun tunnelPoints(): List<GroundPoint> {
-        if (shortcut.kind != ShortcutKind.DARK_TUNNEL) return emptyList()
-        return steps(shortcut.inDarkTunnel.run { start + TUNNEL_CUT_WITHIN..endInclusive - TUNNEL_CUT_WITHIN }, TUNNEL_CUT_EVERY).map { along ->
-            GroundPoint(onWay(along, 0f), course.directionOn(sideWay, along, right = 0f, ahead = 1f), rise = 0f, half = TUNNEL_HALF + TUNNEL_SHELL / 2)
-        }
-    }
-
     // ── Drawing ──
 
     /**
@@ -176,8 +131,11 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
      */
     fun way(): MeshShape = meshShape {
         pieces.forEach { piece ->
-            piece.zipWithNext().forEachIndexed { index, (from, to) -> surface(from, to, index) }
-            piece.zipWithNext().forEach { (from, to) -> sides(from, to) }
+            piece.zipWithNext().forEachIndexed { index, (from, to) ->
+                if (hasOwnFloor(from, to)) return@forEachIndexed
+                surface(from, to, index)
+                sides(from, to)
+            }
         }
         jump?.let {
             gapEnd(pieces.first().last(), pieces.first()[pieces.first().size - 2])
@@ -185,19 +143,29 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
         }
         if (isBridge) beams()
         if (shortcut.kind == ShortcutKind.DARK_TUNNEL) darkTunnel()
+        if (shortcut.kind == ShortcutKind.TUNNEL) shortcut.tunnel?.let { range ->
+            tunnel(this@PassWayLand, range)
+            steps(range, WIDE_SHELL_EVERY).zipWithNext().forEach { (from, to) -> shell(from, to, half = WIDE_SHELL_HALF, high = WIDE_SHELL_HEIGHT) }
+        }
     }
+
+    /** Inside of a wide tunnel, that has a floor with lines. */
+    private fun hasOwnFloor(from: Cut, to: Cut): Boolean =
+        shortcut.kind == ShortcutKind.TUNNEL && shortcut.tunnel?.let { from.along != null && to.along != null && from.along >= it.start && to.along <= it.endInclusive } == true
 
     /**
      * What only stands beside the way.
      * Keywords: draw, trees, forest, beside, way
      */
     fun surroundings(random: Random): MeshShape = meshShape {
+        // A long way leaves the road slowly
+        val treesFrom = if (shortcut.kind.isOnPass) TREES_FROM else TREES_FROM_ON_LONG_WAY
         val perSide = when (shortcut.kind) {
             ShortcutKind.FOREST -> 3
-            ShortcutKind.GRAVEL -> 1
+            ShortcutKind.GRAVEL, ShortcutKind.WOOD -> 1
             else -> return@meshShape
         }
-        for (along in steps(TREES_FROM..shortcut.length - TREES_FROM, TREES_EVERY)) for (isRight in listOf(false, true)) repeat(perSide) { tree(random, along, isRight) }
+        for (along in steps(treesFrom..shortcut.length - treesFrom, TREES_EVERY)) for (isRight in listOf(false, true)) repeat(perSide) { tree(random, along, isRight) }
     }
 
     private fun MeshBuilder.tree(random: Random, along: Double, isRight: Boolean) {
@@ -228,7 +196,7 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
 
     private fun MeshBuilder.withRuts(from: Cut, to: Cut) {
         val (usual, rut) = when (shortcut.kind) {
-            ShortcutKind.FOREST -> Dirt to DirtRut
+            ShortcutKind.FOREST, ShortcutKind.WOOD -> Dirt to DirtRut
             ShortcutKind.DARK_TUNNEL -> (if (from.along != null && from.along in shortcut.inDarkTunnel) TunnelFloor else Gravel).let { it to it }
             else -> Gravel to GravelRut
         }
@@ -282,9 +250,8 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
     private fun dayAt(along: Double): Float = 0.7f * exp(-shortcut.inDarkTunnel.let { minOf(along - it.start, it.endInclusive - along) } / DAY_REACHES).toFloat()
 
     /** What is seen of the tunnel from outside, where the mountain does not cover it yet. */
-    private fun MeshBuilder.shell(from: Double, to: Double) {
-        val half = TUNNEL_HALF + TUNNEL_SHELL
-        val outline = listOf(-half to -THICK, -half to TUNNEL_SHELL_HEIGHT, half to TUNNEL_SHELL_HEIGHT, half to -THICK)
+    private fun MeshBuilder.shell(from: Double, to: Double, half: Float = TUNNEL_HALF + TUNNEL_SHELL, high: Float = TUNNEL_SHELL_HEIGHT) {
+        val outline = listOf(-half to -THICK, -half to high, half to high, half to -THICK)
         for ((one, next) in outline.zipWithNext()) {
             val outside = onWay((from + to) / 2, (one.first + next.first) * 2, if (one.second == next.second) 20f else 1f) - origin
             facing(listOf(from to one, from to next, to to next, to to one).map { (along, spot) -> inTunnel(along, spot) }, List(4) { Concrete }, outside, Finish.DULL)
@@ -309,12 +276,13 @@ internal class PassWayLand(private val shortcut: Shortcut, private val sideWay: 
     }
 
     private companion object {
+        const val TREES_FROM_ON_LONG_WAY = 110.0
+        const val WIDE_SHELL_EVERY = 6.0
+        const val WIDE_SHELL_HALF = 5.9f
+        const val WIDE_SHELL_HEIGHT = 8.6f
         /** In meters along the way from both ends, near a road the ground stays as it is. */
-        const val GORGE_FROM = 14.0
         const val GORGE_DEPTH = 13f
         const val HOLE_DEPTH = 5f
-        const val HILL_FROM = 9.0
-        const val HILL_HEIGHT = 9f
         const val BEAMS_FROM = 9.0
         const val BEAMS_EVERY = 4.5
         const val TREES_FROM = 9.0

@@ -67,7 +67,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val course = race.road.takeIf { it.curves != RoadCurves.NONE }?.toCourse(race.rules.shortcuts).also { stage.course = it }
     private val garage = Garage(stage, workshop)
     private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty())
-    private val mountain = if (race.road.hairpins.isEmpty()) null else PassView(stage, race.road, race.rules.shortcuts, race.rules.lanes, workshop)
+    private val land = LandView(stage, race.road, race.rules.shortcuts.all, race.rules.lanes, workshop)
     private val shortcuts = ShortcutView(stage, race, workshop, daytime)
     private val bendSigns = BendSigns(stage, race.road, race.rules.shortcuts, race.rules.lanes)
     private val chaser = race.chaser?.let { ChaserLine(stage, it, race.rules.lanes) }
@@ -117,7 +117,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         // Around the winner and in the film it looks everywhere
         val reach = if (isOver || film.isRunning) ViewReach.BOTH else this.camera.reach
         road.show(place, reach)
-        mountain?.show(place)
+        land.show(place, followed.shown.x)
         shortcuts.show(place, reach, pictureSeconds)
         bendSigns.show(place, reach)
         chaser?.show(place, race.now)

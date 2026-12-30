@@ -4111,6 +4111,8 @@
     <string name="live_option_finish">Bis ins Ziel</string>
     <string name="live_option_last_driver">Wer am längsten fährt</string>
     <string name="live_setting_kilometers">Strecke</string>
+    <string name="live_setting_rails">Leitplanken</string>
+    <string name="live_setting_rails_description">Aus: überall übers Land neben der Straße fahren, bis zum Zaun</string>
     <string name="live_setting_traffic">Verkehr</string>
     <string name="live_setting_traffic_description">Bei „Keiner“ sind nur die Fahrer auf der Straße, und der Boost füllt sich von selbst</string>
     <string name="live_setting_lanes">Spuren pro Richtung</string>

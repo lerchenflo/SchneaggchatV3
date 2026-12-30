@@ -49,6 +49,14 @@ internal class RunnerStage(private val stageEngine: StageEngine, private val sce
 
     fun mesh(shape: MeshShape, bendRoom: Float = 0f): StageMesh = shape.upload(engine, bendRoom).also(meshes::add)
 
+    /**
+     * Gives back a [mesh] that no shown thing has any more. A thing that had it needs another one before it is shown again.
+     * Keywords: release, destroy, free, mesh, memory
+     */
+    fun release(mesh: StageMesh) {
+        if (meshes.remove(mesh)) mesh.destroy(engine)
+    }
+
     fun <Meshes : Any> meshes(lasting: LastingMeshes<*, Meshes>): Meshes = lasting.on(stageEngine)
 
     /** An own paint, for things that light up on their own (see [flash]). */

@@ -4116,6 +4116,8 @@
     <string name="live_option_finish">To the finish</string>
     <string name="live_option_last_driver">Last one driving</string>
     <string name="live_setting_kilometers">Distance</string>
+    <string name="live_setting_rails">Guard rails</string>
+    <string name="live_setting_rails_description">Off: drive anywhere over the land beside the road, up to the fence</string>
     <string name="live_setting_traffic">Traffic</string>
     <string name="live_setting_traffic_description">With "None" only the drivers are on the road, and the boost fills by itself</string>
     <string name="live_setting_lanes">Lanes per direction</string>
