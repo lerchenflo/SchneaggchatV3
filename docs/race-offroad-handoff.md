@@ -2,13 +2,12 @@
 
 Read this first, then `docs/race-offroad-motorcycles-plan.md`: decisions, design, contract with the server, steps. The plan is approved. Delete this file when step 4 is done.
 
-## Where it stands (2026-12-30, weekly limit reached about here)
-- App: local commit `755941279` (not pushed): steps 1 to 3 and most of step 4. Desktop compile passes; Android and iOS not compiled. Nobody has looked at the picture or driven off the road on a phone.
-- Done in step 4: `hasRails` from start/snapshot to `RaceRules`, setting texts (en, de, it), `straightOnMap`, land slope, fence, ways count x from rail+1000 without rails, their mouths are open land. Headless drive test without errors.
-- Left of step 4: the four shared functions for the server (plan, "Contract"), leaving a way over its edge and entering it from beside (not only where it leaves the road), `OtherDrive` comparing on the map. Then step 5 (tilt, camera, others on the land). Step 7: progress holds on jumps of the nearest place.
-- Known: a snap of about 6 m at the barrier behind the start, far off the road.
-- Server session: has the commit to copy, `beta` had parts 1 and 2 (`2ef4468f`), it builds `surface` and free ride in parallel (contract agreed: FREE mode, `joined`/`left` frames, `joinRunning`).
-- User: do not ask, decide yourself, keep working.
+## Where it stands (2026-12-30, evening run)
+- App `main`: local commits up to "app side of the free ride", nothing pushed. Desktop compile passes; Android and iOS not compiled. Nothing tried on a phone.
+- Done: land of all roads; off-road driving (map, slope, fence, ways from 1000, slow and slippery per car, solid trees, barrier behind start); `rails` setting with texts; cars and camera on the land; back-to-road button; shared functions for the server (`groundOf`, `metresBetween`, `seenFrom`, `treesNear`); app side of mode FREE (`joined`, `left`, no damage) and texts of `surface`.
+- Missing: `PlayerContacts`/lean using `seenFrom`; leaving or entering a way from its side; bumps, ramps, jumps (step 6); changing the car while driving in a free ride (button); parking lot (13); dirt and mixed road, picture and physics (14); motorcycles (8 to 11); houses and fields (step 3 rest).
+- Server session: builds `surface`, free ride and "counted progress holds off the road"; copies shared files from b4e48898b.
+- User: do not ask, decide yourself, keep working until the weekly limit.
 
 ## Step 4, what to know
 - The car keeps `place` and `x` off the road. Only `CarState.straightOn` goes over the map: `toMap`, straight on, `toRoad(around = place)`, then `turnedBy` the difference of the headings.
