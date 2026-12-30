@@ -8,6 +8,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerEvent
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMode
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadSurface
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerOverview
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
@@ -54,6 +55,7 @@ sealed interface RacerFrame {
         val hasTraffic: Boolean = true,
         /** False: the land beside the road is open. */
         val hasRails: Boolean = true,
+        val surface: RoadSurface = RoadSurface.ASPHALT,
         val chaser: RacerChaserDto? = null,
         /** Null until somebody has finished, or without an end. */
         val endsAt: Long? = null,
@@ -217,6 +219,7 @@ sealed interface RacerFrame {
         val hasTraffic: Boolean = true,
         /** False: the land beside the road is open. */
         val hasRails: Boolean = true,
+        val surface: RoadSurface = RoadSurface.ASPHALT,
         val chaser: RacerChaserDto? = null,
         /** Null until somebody has finished, or without an end. */
         val endsAt: Long? = null,
@@ -416,9 +419,9 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
     }
 }
 
-private fun RacerFrame.Start.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, drift, hasTraffic, hasRails, chaser, endsAt)
+private fun RacerFrame.Start.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, drift, hasTraffic, hasRails, chaser, endsAt, surface)
 
-private fun RacerFrame.Snapshot.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, drift, hasTraffic, hasRails, chaser, endsAt)
+private fun RacerFrame.Snapshot.overview() = overviewOf(startsAt, mode, finish, lanes, impact, road, curves, drift, hasTraffic, hasRails, chaser, endsAt, surface)
 
 /**
  * What the start and the snapshot tell about the race itself, without its drivers.
@@ -437,7 +440,8 @@ private fun overviewOf(
     hasRails: Boolean,
     chaser: RacerChaserDto?,
     endsAt: Long?,
-) = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, hasDrift, hasTraffic, chaser?.run { RacerChaser(place, speed, gain) }, endsAt, hasRails = hasRails)
+    surface: RoadSurface,
+) = RacerOverview(startsAt, mode, finish, lanes.coerceIn(1, MOST_LANES), impact, road, curves, hasDrift, hasTraffic, chaser?.run { RacerChaser(place, speed, gain) }, endsAt, hasRails = hasRails, surface = surface)
 
 /**
  * A new match. [reportedAt]: from when the places of the [drivers] are, on the server's clock.

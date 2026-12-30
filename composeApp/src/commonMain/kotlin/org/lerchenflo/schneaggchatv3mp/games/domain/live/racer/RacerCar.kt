@@ -111,7 +111,7 @@ class DriveEvents {
  */
 data class RaceRules(
     val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD, val hasDrift: Boolean = true, val hasTraffic: Boolean = true,
-    val hasRails: Boolean = true,
+    val hasRails: Boolean = true, val surface: RoadSurface = RoadSurface.ASPHALT,
 ) {
     val shortcuts = RacerShortcuts(road, lanes, isOpen = !hasRails)
 }
@@ -356,8 +356,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         state = state.turnedBy(turning)
     }
 
-    /** Beside the road dirt or grass, on the road and on a way asphalt: a way has its own [RacerShortcuts.gripAt]. */
-    private fun surface(): Surface = if (isOffRoad) land.surfaceAt(state.place, state.x) else Surface.ASPHALT
+    /** A way counts as asphalt here: it has its own [RacerShortcuts.gripAt]. */
+    private fun surface(): Surface = when {
+        isOffRoad -> land.surfaceAt(state.place, state.x)
+        rules.isDirtAt(state.place) && !rules.shortcuts.holds(state.place, state.x) -> Surface.DIRT
+        else -> Surface.ASPHALT
+    }
 
     private fun grip(): Double = rules.shortcuts.gripAt(state.place, state.x) * values.gripOn(surface())
 
@@ -623,4 +627,26 @@ fun RaceRules.seenFrom(own: CarState, other: CarState, course: RacerCourse): Car
     val onwards = there.north - here.north
     val moved = other.copy(place = own.place + course.aheadEast * further + course.aheadNorth * onwards, x = own.x + course.aheadNorth * further - course.aheadEast * onwards)
     return moved.turnedBy(wrapped(otherHeading - course.heading))
+}
+
+/** What the road is made of. MIXED: asphalt with long stretches of dirt in between. */
+enum class RoadSurface { ASPHALT, MIXED, DIRT }
+
+/** A mixed road is cut into blocks of so many pieces, each but the first has one dirt stretch of at least [LEAST_DIRT_PIECES]. */
+private const val BLOCK_PIECES = 8
+private const val LEAST_DIRT_PIECES = 3
+private const val DIRT_PIECE = 120.0
+
+/**
+ * Whether the road is a dirt track at this [place]. The same for everybody in a race.
+ * Keywords: dirt, road, surface, mixed, stretch, place
+ */
+fun RaceRules.isDirtAt(place: Double): Boolean {
+    if (surface != RoadSurface.MIXED) return surface == RoadSurface.DIRT
+    val piece = floor(place / DIRT_PIECE).toInt()
+    val block = piece.floorDiv(BLOCK_PIECES)
+    if (block <= 0) return false
+    val length = LEAST_DIRT_PIECES + chosenFrom(road.seed xor 0x5A5A, block * 2L, 3)
+    val first = chosenFrom(road.seed xor 0x5A5A, block * 2L + 1, BLOCK_PIECES - length + 1)
+    return piece.mod(BLOCK_PIECES) - first in 0..<length
 }

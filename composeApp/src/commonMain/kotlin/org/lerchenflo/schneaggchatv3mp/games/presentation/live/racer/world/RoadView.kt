@@ -105,6 +105,7 @@ internal class RoadView(
     private val lanes: Int = NORMAL_LANES,
     private val shortcuts: RacerShortcuts = RacerShortcuts(STRAIGHT_ROAD, lanes),
     private val isPass: Boolean = false,
+    private val isDirtAt: (Double) -> Boolean = { false },
 ) {
     /** Every one has its own paint, that is what knows how it bends. */
     private class Piece(val thing: StageThing, val paint: MaterialInstance)
@@ -114,6 +115,9 @@ internal class RoadView(
     private val pieces = List(count) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(count)
     private var surroundings = Surroundings.EVERYTHING
+    private val cover by lazy { stage.mesh(dirtCover(lanes)) }
+    /** Over the pieces that are dirt track, made when the first one is. */
+    private val covers = arrayOfNulls<Piece>(count)
 
     /** The pieces of a pass with an open rail, by their number. */
     private val openPieces = HashMap<Int, StageMesh>()
@@ -142,8 +146,13 @@ internal class RoadView(
             if (numbers[index] == number) continue
             numbers[index] = number
             pieces[index].layDown(number)
+            if (isDirt(number)) coverOf(index).layDown(number, cover)
         }
-        pieces.forEachIndexed { index, piece -> piece.thing.isShown = numbers[index].let { it != null && it in seen } }
+        pieces.forEachIndexed { index, piece ->
+            val number = numbers[index]
+            piece.thing.isShown = number != null && number in seen
+            covers[index]?.thing?.isShown = piece.thing.isShown && number != null && isDirt(number)
+        }
     }
 
     private fun piecesOnPass(place: Double): IntRange = (pieceAt(place) - PASS_PIECES_BEHIND).let { it until it + PASS_PIECES }
@@ -175,8 +184,11 @@ internal class RoadView(
         return if (gaps.isEmpty()) meshes.passPiece else openPieces.getOrPut(number) { stage.mesh(passPiece(lanes, gaps)) }
     }
 
-    private fun Piece.layDown(number: Int) {
-        val mesh = meshAt(number)
+    private fun isDirt(number: Int): Boolean = isDirtAt((number + 0.5) * PIECE_LENGTH)
+
+    private fun coverOf(index: Int): Piece = covers[index] ?: createPaint().let { Piece(stage.add(cover, it, litAs = LitThings.ROAD), it) }.also { covers[index] = it }
+
+    private fun Piece.layDown(number: Int, mesh: StageMesh = meshAt(number)) {
         val course = stage.course
         if (course != null) {
             course.lay(thing, mesh, paint, from = number * COURSE_PIECE)

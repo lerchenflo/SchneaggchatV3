@@ -41,6 +41,7 @@ private const val RAIL_POST_EVERY = 4f
 
 private val Asphalt = Color(0xFF5A5C60)
 private val Gravel = Color(0xFF7D776B)
+private val Dirt = Color(0xFF8A6E4B)
 private val Wall = Color(0xFF8A847A)
 private val Line = Color(0xFFDCDCD6)
 private val Steel = Color(0xFFB4BAC0)
@@ -152,6 +153,12 @@ internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, hasPosts: 
         verge(-side)
         if (hasPosts) delineators(-side)
     }
+}
+
+/** Lies over the road where it is a dirt track, over its lines too. */
+internal fun dirtCover(lanes: Int): MeshShape = meshShape {
+    val half = pavedHalf(lanes)
+    flat(-half..half, 0f, PIECE_LENGTH, 0.02f, Dirt, Finish.ASPHALT, PASS_STEP)
 }
 
 /** Everything flat is cut at the same places, or lines and asphalt would go through each other in a bend. */

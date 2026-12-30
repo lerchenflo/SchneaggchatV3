@@ -11,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerChaser
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadSurface
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
 
 /** FINISH: the first over the line wins. LAST_DRIVER: whoever drives the longest. FREE: just driving, without end, ranking or damage. */
@@ -158,6 +159,8 @@ data class RacerOverview(
     val end: RacerEnd? = null,
     /** False: the land beside the road is open. */
     val hasRails: Boolean = true,
+    /** What the road is made of. */
+    val surface: RoadSurface = RoadSurface.ASPHALT,
 ) {
     /** By user id. Two cars with the same paint would be hard to tell apart, so the later one gets the next free paint. People come before computer players, they chose theirs. */
     val looks: Map<String, CarLook> by lazy {

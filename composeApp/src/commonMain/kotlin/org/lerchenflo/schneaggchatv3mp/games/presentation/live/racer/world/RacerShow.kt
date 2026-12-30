@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.groundOf
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.isDirtAt
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarGround
@@ -71,7 +72,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val daytime = Daytime.of(race.startsAt)
     private val course = race.road.takeIf { it.curves != RoadCurves.NONE }?.toCourse(race.rules.shortcuts).also { stage.course = it }
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty())
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty(), isDirtAt = race.rules::isDirtAt)
     private val land = LandView(stage, race.road, race.rules.shortcuts.all, race.rules.lanes, workshop)
     private val shortcuts = ShortcutView(stage, race, workshop, daytime)
     private val bendSigns = BendSigns(stage, race.road, race.rules.shortcuts, race.rules.lanes)
