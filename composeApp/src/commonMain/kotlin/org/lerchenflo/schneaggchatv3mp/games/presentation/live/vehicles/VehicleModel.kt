@@ -122,13 +122,20 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         glass?.isShown = isShown && hasGlass
     }
 
-    /** [turn] 0 drives towards -z. [driven]: meters since the last picture. [trailerTurn]: only for those with a trailer. */
-    fun moveTo(x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f, steered: Float = 0f, trailerTurn: Float = turn) {
+    /**
+     * [turn] 0 drives towards -z. [driven]: meters since the last picture. [trailerTurn]: only for those with a trailer. The shadow lies on the ground: [ground] is its
+     * height, [groundPitch] and [groundRoll] how it is tilted.
+     * Keywords: move, place, pose, vehicle, shadow, ground, slope
+     */
+    fun moveTo(
+        x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f, steered: Float = 0f, trailerTurn: Float = turn,
+        ground: Float = 0f, groundPitch: Float = 0f, groundRoll: Float = 0f,
+    ) {
         this.x = x
         this.z = z
         this.turn = turn
         body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
-        shadow.moveTo(x, CONTACT_SHADOW_LIFT, z, turn = turn, scaleX = (1f - y / SHADOW_UNTIL_HEIGHT).coerceAtLeast(0f))
+        shadow.moveTo(x, ground + CONTACT_SHADOW_LIFT, z, turn = turn, pitch = groundPitch, roll = groundRoll, scaleX = (1f - (y - ground) / SHADOW_UNTIL_HEIGHT).coerceIn(0f, 1f))
         rolled = (rolled + driven) % ROLLED_AT_MOST
         model.axles.forEachIndexed { index, axle -> axles[index].moveTo(axle.x, axle.radius, axle.at, turn = if (axle.isSteered) steered else 0f, pitch = -(rolled / axle.radius) % FULL_TURN) }
         trailer?.run { vehicle.moveTo(x + sin(turn) * hitch, z + cos(turn) * hitch, turn = trailerTurn, driven = driven) }
@@ -162,6 +169,6 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
         const val SAME_PLACE = 0.01f
 
         /** Higher above the road it doesn't darken it any more. */
-        const val SHADOW_UNTIL_HEIGHT = 1.6f
+        const val SHADOW_UNTIL_HEIGHT = 7f
     }
 }

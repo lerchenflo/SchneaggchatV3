@@ -1,7 +1,10 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.GRAVITY
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Spring
+import kotlin.math.atan
 
 private const val PITCH_PER_FORCE = 0.0042f
 private const val ROLL_PER_FORCE = 0.0036f
@@ -21,7 +24,11 @@ private val LEANS = listOf(
     /* tractor     */ 1.2f,
 )
 
-/** How the body of a car leans on its springs: back with the gas, forward with the brake, outwards in a turn. */
+/** How fast a motorcycle leans over, and at most how far, in radians. */
+private const val LEANS_WITHIN_SECONDS = 0.13f
+private const val LEANS_AT_MOST = 0.95f
+
+/** How the body of a car leans on its springs: back with the gas, forward with the brake, outwards in a turn. And how a motorcycle leans into a turn, see [intoTurn]. */
 internal class CarMotion(model: Int) {
     private val lean = LEANS.getOrElse(model) { NORMAL_LEAN }
     private val pitchSpring = Spring(swings = 1.9f, damping = 0.42f)
@@ -31,6 +38,11 @@ internal class CarMotion(model: Int) {
 
     val pitch: Float get() = pitchSpring.value
     val roll: Float get() = rollSpring.value
+
+    private val leaning = Follower(LEANS_WITHIN_SECONDS)
+
+    /** How far a motorcycle leans to the right, in radians: as far as it has to at this speed in this turn, without any swinging. */
+    val intoTurn: Float get() = leaning.value
 
     /**
      * Lets the springs work with what the car does in this picture. In a bend the force to the side comes from the turning itself.
@@ -42,6 +54,7 @@ internal class CarMotion(model: Int) {
         val nextAside = state.aside.toFloat()
         val along = (nextForward - (forward ?: nextForward)) / seconds
         val toSide = (nextAside - aside) / seconds + if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat()
+        leaning.follow(atan((state.forward * state.turnSpeed / GRAVITY).toFloat()).coerceIn(-LEANS_AT_MOST, LEANS_AT_MOST), seconds)
         forward = nextForward
         aside = nextAside
         pitchSpring.follow(along.coerceIn(-MOST_FORCE, MOST_FORCE) * PITCH_PER_FORCE * lean, seconds)

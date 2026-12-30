@@ -39,17 +39,20 @@ internal class StageCamera(private val engine: Engine, val view: View) {
 
     /**
      * [tilt] in radians leans the picture into a curve. [opening] in degrees from the bottom to the top.
-     * [watched]: who is looked at, [eye] and [target] are seen as if the track went on straight from there.
+     * [watched]: who is looked at, [eye] and [target] are seen as if the track went on straight from there. [isLevel]: the slope of the track there doesn't tilt the picture.
      * Keywords: camera, look, eye, target, opening, tilt, projection
      */
-    fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f, watched: Point3 = eye) {
+    fun lookFrom(eye: Point3, target: Point3, opening: Float, tilt: Float = 0f, watched: Point3 = eye, isLevel: Boolean = false) {
         val viewport = view.viewport
         if (viewport.width <= 0 || viewport.height <= 0) return
         this.eye = eye
         val course = course
-        val from = course?.carry(eye, from = watched) ?: eye
-        val to = course?.carry(target, from = watched) ?: target
-        val upright = leaning(tilt, looksTo = target - eye).let { course?.carryDirection(it, from = watched) ?: it }
+        fun carried(point: Point3) = (if (isLevel) course?.carryLevel(point, from = watched) else course?.carry(point, from = watched)) ?: point
+        val from = carried(eye)
+        val to = carried(target)
+        val upright = leaning(tilt, looksTo = target - eye).let {
+            (if (isLevel) course?.carryDirectionLevel(it, from = watched) else course?.carryDirection(it, from = watched)) ?: it
+        }
         ahead = (to - from).normalized()
         right = ahead.cross(upright).normalized()
         up = right.cross(ahead)

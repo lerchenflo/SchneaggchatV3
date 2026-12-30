@@ -738,8 +738,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         private const val FLIES_FROM = 0.3
         private const val STEEPEST_CLIMB = 7.0
 
-        /** Twice as hard as gravity, or a car would sail over every crest. In meters per second in a second. */
-        private const val FALLS = 2 * GRAVITY
+        /** A bit harder than gravity, or a car would sail over every crest. In meters per second in a second. */
+        private const val FALLS = 1.25 * GRAVITY
 
         /** So long the springs take to follow the ground. */
         private const val SPRINGS_SECONDS = 0.15

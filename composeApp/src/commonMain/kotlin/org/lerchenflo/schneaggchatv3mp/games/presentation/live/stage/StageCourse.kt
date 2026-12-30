@@ -79,6 +79,30 @@ internal class StageCourse(private val road: RacerCourse) {
         return here + turned(right, point.y, point.z - from.z + upright(right, point.y))
     }
 
+    /**
+     * As [carry], but the slope of the road at [from] tilts nothing: up is up and level is level, whatever leg of a pass is the nearest one.
+     * Keywords: level, upright, camera, point, slope, world
+     */
+    fun carryLevel(point: Point3, from: Point3): Point3 {
+        road.goTo(-from.z.toDouble(), from.x.toDouble())
+        return here + levelTurned(right = point.x - road.middle.toFloat(), up = point.y, onwards = from.z - point.z)
+    }
+
+    /**
+     * The same as [carryLevel] for a direction.
+     * Keywords: level, direction, upright, camera, slope
+     */
+    fun carryDirectionLevel(direction: Point3, from: Point3): Point3 {
+        road.goTo(-from.z.toDouble(), from.x.toDouble())
+        return levelTurned(direction.x, direction.y, onwards = -direction.z)
+    }
+
+    private fun levelTurned(right: Float, up: Float, onwards: Float): Point3 {
+        val aheadX = road.aheadEast.toFloat()
+        val aheadZ = -road.aheadNorth.toFloat()
+        return Point3(aheadX * onwards - aheadZ * right, up, aheadX * right + aheadZ * onwards)
+    }
+
     /** The same for a direction. */
     fun carryDirection(direction: Point3, from: Point3): Point3 {
         road.goTo(-from.z.toDouble(), from.x.toDouble())

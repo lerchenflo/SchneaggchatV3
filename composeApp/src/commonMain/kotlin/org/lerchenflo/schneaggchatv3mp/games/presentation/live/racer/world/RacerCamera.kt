@@ -96,6 +96,12 @@ private const val SLIDES_SOMEWHERE_FROM = 5.0
 private const val OVER_EDGE = 1.2f
 private const val CLOSEST = 3.6f
 
+/** So fast it goes over from one slope of the ground to the next, and by this share it stays below a car that flies. */
+private const val SLOPE_WITHIN_SECONDS = 0.15f
+private const val HILL_WITHIN_SECONDS = 0.25f
+private const val STAYS_BELOW_FLIGHT = 0.5f
+private const val FLIGHT_WITHIN_SECONDS = 0.3f
+
 /** Never lower above the land, in meters: behind a car that drives down a slope the land is higher. */
 private const val ABOVE_LAND = 0.9f
 
@@ -137,10 +143,17 @@ internal class RacerCamera(private val course: StageCourse?) {
     private val boost = Follower(seconds = 0.25f)
     private val narrow = Follower(seconds = 0.2f)
     private val drift = Follower(seconds = 0.35f)
+    private val held = Follower(HILL_WITHIN_SECONDS, start = 1f)
+    private val climbs = Follower(SLOPE_WITHIN_SECONDS)
+    private val hill = Follower(HILL_WITHIN_SECONDS)
+    private val flight = Follower(FLIGHT_WITHIN_SECONDS)
     private val punch = Spring(swings = 2.4f, damping = 0.5f)
     private var shakeStrength = 0f
     private var passed = 0f
     private var isPlaced = false
+
+    /** It has just begun to follow somebody, there is nothing to go over from. */
+    private var isNew = true
 
     /** Of the way down before the start, and from how high it began. */
     private var cameDown = 0f
@@ -170,6 +183,7 @@ internal class RacerCamera(private val course: StageCourse?) {
         }
         val goal = (car.turn - fromNose).toFloat()
         val road = course?.headingAt(car.place, car.x.toFloat()) ?: 0f
+        isNew = !isPlaced
         if (!isPlaced) {
             roadHeading = road
             turned = goal
@@ -186,10 +200,11 @@ internal class RacerCamera(private val course: StageCourse?) {
 
     /**
      * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way, [isInTunnel]: in a narrow one.
-     * [untilStart]: in seconds, before the start it comes down from high above the land. [landAt]: how high the land is above the road, at an x and a z of the picture.
+     * [untilStart]: in seconds, before the start it comes down from high above the land. [slope]: of the ground under the car, the picture goes up and down with it but never tilts to a side.
+     * [landBelow]: how high the land is above the road at the car, so many meters to the right of the car and ahead of it along the road.
      * Keywords: camera, chase, behind, eye, target, picture, follow
      */
-    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera, landAt: (Float, Float) -> Float = { _, _ -> 0f }) {
+    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera, slope: SlopeUnder, landBelow: (Float, Float) -> Float) {
         passed += seconds
         sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat().coerceIn(-SIDE_FORCE_AT_MOST, SIDE_FORCE_AT_MOST), seconds)
         speedShare.follow(shareBetween(abs(state.pace).toFloat(), EFFECT_FROM_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
@@ -197,6 +212,15 @@ internal class RacerCamera(private val course: StageCourse?) {
         narrow.follow(if (isInTunnel) 1f else 0f, seconds)
         drift.follow(if (state.isDrifting) shareBetween(abs(state.offCourse).toFloat(), 0f, FAR_ACROSS) else 0f, seconds)
         punch.follow(0f, seconds)
+        val climb = slope.towards(turned)
+        val overHill = if (slope.isLand) 0f else overHill(car)
+        if (isNew) {
+            climbs.jumpTo(climb)
+            hill.jumpTo(overHill)
+        }
+        climbs.follow(climb, seconds)
+        hill.follow(overHill, seconds)
+        flight.follow(car.airHeight * STAYS_BELOW_FLIGHT, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)
 
         val fast = speedShare.value.coerceAtLeast(0f).pow(EFFECT_CURVE)
@@ -205,23 +229,28 @@ internal class RacerCamera(private val course: StageCourse?) {
         val behind = mix(usual, minOf(usual, car.length / 2 + BEHIND_IN_TUNNEL), narrow.value)
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
-        val away = behindWithin(room, car.x, behind)
-        val chase = Point3(car.x - sin(angle) * away, above, car.z + cos(angle) * away)
-        val ahead = Point3(car.x + sin(angle) * LOOKS_AHEAD, LOOKS_AT_HEIGHT + (car.y - car.ground) * LOOKS_AFTER_FLIGHT + overHill(car), car.z - cos(angle) * LOOKS_AHEAD)
+        // At once closer before a wall, but slowly back
+        val free = behindWithin(room, car.x, behind) / behind
+        if (isNew || free < held.value) held.jumpTo(free) else held.follow(free, seconds)
+        val away = behind * held.value
+        val rises = if (looksBack) -climbs.value else climbs.value
+        val chase = Point3(car.x - sin(angle) * away, above - rises * away, car.z + cos(angle) * away)
+        val ahead = Point3(car.x + sin(angle) * LOOKS_AHEAD, LOOKS_AT_HEIGHT + (car.y - car.ground) * LOOKS_AFTER_FLIGHT + hill.value + rises * LOOKS_AHEAD, car.z - cos(angle) * LOOKS_AHEAD)
         val way = around * 2 * PI.toFloat()
         val beside = Point3(car.x + sin(way) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(way) * sin(way), car.z + cos(way) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
         val share = shareBetween(minOf(around, 1f - around), 0f, 0.12f)
         val high = comeDown(untilStart, seconds)
         // In the land beside the road everything goes up and down with the car
-        val onLand = Point3(0f, car.ground, 0f)
+        val onLand = Point3(0f, car.ground - flight.value, 0f)
         val eye = chase * (1f - share) + beside * share + shake() + FromBehind * high + onLand
         camera.lookFrom(
-            eye = eye.copy(y = maxOf(eye.y, landAt(eye.x, eye.z) + ABOVE_LAND)),
+            eye = eye.copy(y = maxOf(eye.y, landBelow(eye.x - car.x, car.z - eye.z) + ABOVE_LAND)),
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high + onLand,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
             tilt = sideForce.value * TILT_PER_FORCE * if (looksBack) -1 else 1,
             watched = Point3(car.x, car.ground, car.z),
+            isLevel = true,
         )
     }
 

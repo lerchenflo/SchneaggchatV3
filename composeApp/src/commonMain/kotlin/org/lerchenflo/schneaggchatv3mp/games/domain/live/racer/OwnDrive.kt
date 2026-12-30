@@ -9,6 +9,9 @@ import kotlin.math.hypot
 /** The server and the others hear of the own car this often. */
 private const val REPORT_INTERVAL_MILLIS = 80L
 
+/** In meters: with more than this beyond what it can drive the place of a car has jumped over the line. */
+private const val JUMP_AT_LINE = 0.5
+
 /** Hammering the button is told no faster than this, the server drops more than five in a second. */
 private const val HORN_PAUSE_MILLIS = 200L
 
@@ -133,6 +136,8 @@ class OwnDrive(
     fun advance(now: Long, traffic: Collection<Vehicle>) {
         fellAt?.let { return goOnAfterFall(it, now) }
         val wasBoostReady = car.boostFill >= 1
+        val before = state.place
+        val startedAt = car.time
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
         val events = car.advance(now, near)
         blinkerSwitch.follow(state.x)
@@ -144,7 +149,7 @@ class OwnDrive(
         if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()
         events.hits.forEach(::meet)
         events.fellAt?.let(::fall)
-        if (finish != null && state.place >= finish && isDriving) crossLine()
+        if (finish != null && isDriving && isOverLine(before, finish, seconds = (car.time - startedAt) / 1000.0)) crossLine()
     }
 
     /**
@@ -170,13 +175,23 @@ class OwnDrive(
     }
 
     /**
-     * Over the line: the car goes on along the road by itself, but nothing counts any more.
-     * Keywords: finish, roll, coast, autopilot, road, after
+     * Whether the car has just driven over the line at [finish], from the place [before] in so many [seconds]. Out on the land the nearest place of the road can jump
+     * over the line, that is no finish: there the server counts the way on.
+     * Keywords: finish, line, cross, place, jump, hairpin
      */
-    fun coast(now: Long) {
+    private fun isOverLine(before: Double, finish: Double, seconds: Double): Boolean =
+        before < finish && state.place >= finish && state.place - before <= values.boostSpeed * maxOf(1.0, rules.shortcuts.gainAt(state.place, state.x)) * seconds + JUMP_AT_LINE
+
+    /**
+     * Over the line: the car goes on along the road by itself, but nothing counts any more. Until the server knows of the finish it still gets reports, one alone can be lost.
+     * [isOver]: the whole race.
+     * Keywords: finish, roll, coast, autopilot, road, after, report
+     */
+    fun coast(now: Long, isOver: Boolean) {
         car.isSteeredByHand = false
         car.controls = Controls(steer = wheelFor(state, sideways = 0.0, bend = rules.shortcuts.bendAt(state.place, state.x), car = values))
         car.advance(now, emptyList())
+        if (!isOver && finishedAt != null && status.finishedAt == null && now - reportedAt >= REPORT_INTERVAL_MILLIS) report()
     }
 
     private fun report() {
@@ -274,6 +289,11 @@ class OwnDrive(
         number = maxOf(number, lastNumber)
         wayBack = null
         fellAt = null
+        // The server has the car before the line: then it is not over
+        if (finish != null && status.finishedAt == null && report.state.place < finish) {
+            finishedAt = null
+            car.isSteeredByHand = true
+        }
         // A boost that the server refused, after a lost connection, ends here: with it the car would soon be wrong again
         val at = minOf(report.millis(), now)
         if (protectedUntil == null) car.putTo(report.state, at, boostUntil = status.boostUntil - startsAt)

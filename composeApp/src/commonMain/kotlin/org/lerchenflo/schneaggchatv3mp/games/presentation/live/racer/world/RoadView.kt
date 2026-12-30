@@ -124,7 +124,10 @@ internal class RoadView(
     private val pieces = List(count) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(count)
     private var surroundings = Surroundings.EVERYTHING
-    private val lot by lazy { stage.mesh(lotPiece(lanes)) }
+    private val lotPieces = (LOT_LENGTH / PIECE_LENGTH).toInt()
+
+    /** From the road to its far end. */
+    private val lot by lazy { List(lotPieces) { stage.mesh(lotPiece(lanes, hasFence = hasRails, isAtRoad = it == 0, isAtEnd = it == lotPieces - 1)) } }
     private val cover by lazy { stage.mesh(dirtCover(lanes)) }
 
     /** Over the pieces that are dirt track, made when the first one is. */
@@ -190,7 +193,7 @@ internal class RoadView(
 
     private fun meshAt(number: Int): StageMesh {
         // Two pieces of parking lot behind the start
-        if (hasLot && number < 0 && number >= -(LOT_LENGTH / PIECE_LENGTH).toInt()) return lot
+        if (hasLot && number < 0 && number >= -lotPieces) return lot[-number - 1]
         if (isPass) return passPieceAt(number)
         val detour = detourAt(number)
         val plain = meshes.plain.takeIf { surroundings != Surroundings.EVERYTHING }

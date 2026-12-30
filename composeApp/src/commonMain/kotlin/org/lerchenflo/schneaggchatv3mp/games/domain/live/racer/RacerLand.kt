@@ -9,25 +9,31 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** The ramps of earth: in this many percent of the squares of this size there is one. All in meters. */
-private const val RAMP_SQUARE = 90.0
-private const val RAMPS_IN_PERCENT = 35
-private const val RAMP_LONG = 16.0
-private const val RAMP_DROP = 4.0
+/** Between two corners of the ground, in meters. */
+const val LAND_CELL = 4
+
+/** The ramps of earth: in this many percent of the squares of this size there is one. All in meters. Their length and drop are whole cells of the ground, or it would cut off their top. */
+private const val RAMP_SQUARE = 60.0
+private const val RAMPS_IN_PERCENT = 60
+private const val RAMP_LONG = 3.0 * LAND_CELL
+private const val RAMP_DROP = 1.0 * LAND_CELL
 private const val RAMP_WIDE = 8.0
-private const val RAMP_HIGH = 2.2
-private const val RAMPS_FROM_ROAD = 22.0
+private const val RAMP_HIGH = 2.4
+private const val RAMPS_FROM_ROAD = 16.0
 private const val RAMPS_BEGIN_WITHIN = 8.0
 private const val RAMP_SEED = 0x7A3BL
 
 /** The parking lot of a free ride, behind the start: so long, and so far to each side of the middle of the road. In meters. */
 const val LOT_LENGTH = 240.0
 const val LOT_HALF = 50.0
+
+/** The place of the first row at the start of a free ride, near the far end of the lot: so everybody has it in front of them. The other rows stand behind. */
+const val LOT_START = -LOT_LENGTH + 25
+
+/** The fence behind the start stands so far behind the middle of a car that can't get any further, in meters. */
+const val FENCE_BEHIND_CAR = 3.0
 private const val LOT_LEVEL_ASIDE = 8.0
 private const val LOT_BLENDS_WITHIN = 30.0
-
-/** Between two corners of the ground, in meters. */
-const val LAND_CELL = 4
 
 /** From the edge of the road: there stands the fence, and there the ground ends. */
 const val FENCE_AT = 150.0
@@ -260,7 +266,7 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
             hills += point.hills * weight
         }
         // Behind the start it goes across the land, where nobody gets any further
-        val toFence = minOf(FENCE_AT - fromRoad, if (place < 0) north - (if (hasLot) RacerCar.BEHIND_LOT else RacerCar.BEHIND_START) else FENCE_AT)
+        val toFence = minOf(FENCE_AT - fromRoad, if (place < 0) north - (if (hasLot) RacerCar.BEHIND_LOT else RacerCar.BEHIND_START) + FENCE_BEHIND_CAR else FENCE_AT)
         if (weights == 0.0) return Corner(beside, fromAny, place, toFence)
         val wild = smooth((fromAny - LEVEL_ASIDE) / BLENDS_WITHIN)
         val land = sum / weights + if (isPass) passCrags(east, north, fromAny) else hillsAt(east, north, fromAny) * hills / weights + crags(east, north, fromAny)
@@ -272,7 +278,7 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
     }
 
     /**
-     * How much a ramp of earth raises the ground here. Some squares of the land have one: up over its length to the north or to the south, then a sharp drop.
+     * How much a ramp of earth raises the ground here. Many squares of the land have one: up over its length to the north, the south, the east or the west, then a sharp drop.
      * Keywords: ramp, jump, land, bump, height, offroad
      */
     private fun rampAt(east: Double, north: Double): Double {
@@ -280,11 +286,14 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         val row = floor(north / RAMP_SQUARE).toInt()
         fun chosen(choice: Int, below: Int) = chosenFrom(road.seed xor RAMP_SEED, keyOf(column, row) * 4 + choice, below)
         if (chosen(0, 100) >= RAMPS_IN_PERCENT) return 0.0
-        val middleEast = (column + 0.3 + chosen(1, 40) / 100.0) * RAMP_SQUARE
-        val middleNorth = (row + 0.3 + chosen(2, 40) / 100.0) * RAMP_SQUARE
-        val aside = abs(east - middleEast)
+        // On a corner of the ground, so its foot and its top are too
+        fun onCorner(meters: Double) = floor(meters / LAND_CELL) * LAND_CELL
+        val further = east - onCorner((column + 0.3 + chosen(1, 40) / 100.0) * RAMP_SQUARE)
+        val onwards = north - onCorner((row + 0.3 + chosen(2, 40) / 100.0) * RAMP_SQUARE)
+        val direction = chosen(3, 4)
+        val aside = abs(if (direction < 2) further else onwards)
         // From its foot to its top
-        val up = (north - middleNorth) * (if (chosen(3, 2) == 0) 1 else -1) + RAMP_LONG / 2
+        val up = (if (direction < 2) onwards else further) * (if (direction % 2 == 0) 1 else -1) + RAMP_LONG - LAND_CELL
         if (aside >= RAMP_WIDE || up <= 0 || up >= RAMP_LONG + RAMP_DROP) return 0.0
         val climbed = if (up <= RAMP_LONG) up / RAMP_LONG else 1 - (up - RAMP_LONG) / RAMP_DROP
         return RAMP_HIGH * climbed * smooth((RAMP_WIDE - aside) / LAND_CELL)

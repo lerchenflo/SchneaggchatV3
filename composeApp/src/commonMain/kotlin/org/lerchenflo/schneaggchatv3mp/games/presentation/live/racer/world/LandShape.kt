@@ -57,7 +57,7 @@ private val HighMeadow = Color(0xFF868A5E)
 private val Rock = Color(0xFF8B8880)
 private val Snow = Color(0xFFE9EEF2)
 private val Track = Color(0xFF6E5A42)
-private val Wood = Color(0xFF7A6247)
+internal val Wood = Color(0xFF7A6247)
 private val Fields = listOf(Color(0xFFB7A45A), Color(0xFF7D6548), Color(0xFFC4B53C))
 private const val FIELD_CELLS = 12
 private const val FIELDS_ONE_IN = 3
@@ -238,14 +238,14 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
     // ── Fence ──
 
     /**
-     * The wooden fence where nobody gets any further, through every cell that it crosses. A way that leads through it stays free.
+     * The wooden fence where nobody gets any further, through every cell that it crosses. A way that leads through it stays free, but behind the start it goes on across the road.
      * Keywords: fence, wood, border, edge, land, end
      */
     private fun MeshBuilder.fence(tile: LandTile) {
         for (b in 0 until CELLS) for (a in 0 until CELLS) {
             val ends = Around.map { (east, north) -> a + east to b + north }
             val corners = ends.map { (east, north) -> land.corner(tile.east * CELLS + east, tile.north * CELLS + north) }
-            if (corners.any { it.fromRoad < FENCE_FROM_ROAD || abs(it.toFence) > 3 * LAND_CELL }) continue
+            if (corners.any { it.fromRoad < FENCE_FROM_ROAD && it.place >= 0 || abs(it.toFence) > 3 * LAND_CELL }) continue
             val crossed = ends.indices.mapNotNull { index ->
                 val next = (index + 1) % ends.size
                 val from = corners[index].toFence
@@ -261,20 +261,9 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
     /** In meters, from the corners of the cells [from] and [to]. */
     private fun mix(from: Int, to: Int, share: Double): Double = (from + (to - from) * share) * LAND_CELL
 
-    /**
-     * A post and two bars to where the next one stands.
-     * Keywords: fence, post, bars, wood, mesh
-     */
-    private fun MeshBuilder.fenceBetween(from: Point3, to: Point3) {
-        box(from - Point3(0f, TREE_INTO_GROUND, 0f), 0.16f, FENCE_HIGH + TREE_INTO_GROUND, 0.16f, Wood)
-        if ((to - from).length < 0.1f) return
-        for (height in listOf(FENCE_HIGH * 0.5f, FENCE_HIGH * 0.88f)) tube(from + Point3(0f, height, 0f), to + Point3(0f, height, 0f), 0.06f, 0.06f, Wood, sides = 4)
-    }
-
     private companion object {
         /** The corners of a cell, one after the other around it. */
         val Around = listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1)
-        const val FENCE_HIGH = 1.3f
 
         /** Closer to a road or a way than this there is none, in meters. */
         const val FENCE_FROM_ROAD = 3.0
@@ -282,4 +271,16 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         const val DARK_TUNNEL_HALF = 3.2f
         const val WIDE_TUNNEL_HEIGHT = 6.2f
     }
+}
+
+private const val FENCE_HIGH = 1.3f
+
+/**
+ * A post and two bars to where the next one stands.
+ * Keywords: fence, post, bars, wood, mesh
+ */
+internal fun MeshBuilder.fenceBetween(from: Point3, to: Point3) {
+    box(from - Point3(0f, TREE_INTO_GROUND, 0f), 0.16f, FENCE_HIGH + TREE_INTO_GROUND, 0.16f, Wood)
+    if ((to - from).length < 0.1f) return
+    for (height in listOf(FENCE_HIGH * 0.5f, FENCE_HIGH * 0.88f)) tube(from + Point3(0f, height, 0f), to + Point3(0f, height, 0f), 0.06f, 0.06f, Wood, sides = 4)
 }

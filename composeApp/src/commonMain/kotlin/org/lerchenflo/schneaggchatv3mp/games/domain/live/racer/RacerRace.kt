@@ -206,6 +206,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     private fun drive() {
         followReports()
+        // Nobody drives over the parking lot, the server takes them away there too
+        if (rules.hasLot) traffic.forgetBefore(0.0, now)
         drives.forEach { drive ->
             when (drive) {
                 is OwnDrive -> driveOwn(drive)
@@ -224,7 +226,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     fun shownPlaceOf(vehicle: Vehicle): Double = traffic.shownPlace(vehicle, now) + vehicle.velocityAt(now) * sinceNow / 1000
 
     private fun driveOwn(drive: OwnDrive) {
-        if (drive.isDriving && !isOver) drive.advance(now, traffic.vehicles) else if (drive.outAt == null) drive.coast(now)
+        if (drive.isDriving && !isOver) drive.advance(now, traffic.vehicles) else if (drive.outAt == null) drive.coast(now, isOver)
     }
 
     private val lastDriver: Drive? get() = drives.filter { it.isDriving }.minByOrNull { it.state.place }

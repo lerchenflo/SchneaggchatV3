@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarSkins
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Skin
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.block
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LOT_HALF
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SHOULDER_WIDTH
@@ -49,6 +50,11 @@ private const val BAY_DEPTH = 5f
 private const val POLE_EVERY = 40f
 private const val POLE_HIGH = 8f
 private const val CONE_EVERY = 24f
+/** The fence around the parking lot: outside of its asphalt, before its far end, and from post to post. In meters. */
+private const val LOT_FENCE_ASIDE = 1.2f
+private const val LOT_FENCE_FROM_END = 2f
+private const val FENCE_POST_EVERY = 4f
+
 private val ConeSkin = Skin(Finish.DULL, Color(0xFFE8751F))
 
 private val Asphalt = Color(0xFF5A5C60)
@@ -170,9 +176,21 @@ internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, hasPosts: 
     }
 }
 
-/** A piece of the parking lot of a free ride: asphalt far to both sides, with rows of bays along its edges. */
-internal fun lotPiece(lanes: Int): MeshShape = meshShape {
+/**
+ * A piece of the parking lot of a free ride: asphalt far to both sides, with rows of bays along its edges. [hasFence]: nobody gets off it, a wooden fence stands around it.
+ * [isAtRoad]: the piece where the road begins, [isAtEnd]: the one at the other end.
+ * Keywords: parking lot, free ride, fence, bays, asphalt, mesh
+ */
+internal fun lotPiece(lanes: Int, hasFence: Boolean, isAtRoad: Boolean, isAtEnd: Boolean): MeshShape = meshShape {
     val half = LOT_HALF.toFloat()
+    if (hasFence) {
+        val outside = half + LOT_FENCE_ASIDE
+        for (side in listOf(-1f, 1f)) {
+            fenceAlong(Point3(side * outside, 0f, 0f), Point3(side * outside, 0f, -PIECE_LENGTH))
+            if (isAtRoad) fenceAlong(Point3(side * (railX(lanes).toFloat() + 0.4f), 0f, -PIECE_LENGTH), Point3(side * outside, 0f, -PIECE_LENGTH))
+        }
+        if (isAtEnd) fenceAlong(Point3(-outside, 0f, -LOT_FENCE_FROM_END), Point3(outside, 0f, -LOT_FENCE_FROM_END))
+    }
     flat(-half..half, 0f, PIECE_LENGTH, 0f, Asphalt, Finish.ASPHALT)
     for (side in listOf(-1f, 1f)) {
         flat(side * (half - 0.3f) - 0.15f..side * (half - 0.3f) + 0.15f, 0f, PIECE_LENGTH, 0.012f, Line)
@@ -193,6 +211,17 @@ internal fun lotPiece(lanes: Int): MeshShape = meshShape {
             block(at + Point3(0f, 0.3f, 0f), 0.22f, 0.5f, 0.22f, ConeSkin, divisions = 1)
         }
     }
+}
+
+/**
+ * A straight wooden fence with a post every few meters.
+ * Keywords: fence, wood, straight, posts, line
+ */
+private fun MeshBuilder.fenceAlong(from: Point3, to: Point3) {
+    val parts = ((to - from).length / FENCE_POST_EVERY).toInt().coerceAtLeast(1)
+    val posts = (0..parts).map { from + (to - from) * (it.toFloat() / parts) }
+    posts.zipWithNext { post, next -> fenceBetween(post, next) }
+    fenceBetween(posts.last(), posts.last())
 }
 
 /** At both sides of the road where a dirt stretch begins. */

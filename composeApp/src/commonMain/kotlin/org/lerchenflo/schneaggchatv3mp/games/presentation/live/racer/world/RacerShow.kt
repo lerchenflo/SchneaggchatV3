@@ -4,6 +4,8 @@ import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_MOTORCYCLE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_TREE
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FENCE_AT
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoomAcross
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.groundOf
@@ -99,7 +101,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     /** Only without rails: the height of the land that cars stand on there. It keeps what was asked for, so it is not the one of the [LandView]. */
     private val ground by lazy { RacerLand(race.road, race.rules.shortcuts.all, railX(race.rules.lanes), race.rules.hasLot) }
 
-    /** Also only without rails, to find what stands on the land. */
+    /** Where cars are on the map, and what stands on the land there. */
     private val map by lazy { RacerCourse(race.road, race.rules.shortcuts.all) }
 
     /**
@@ -110,6 +112,32 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (race.rules.hasRails) return 0f
         val state = CarState(x.toDouble(), place = -z.toDouble(), speed = 0.0, sideways = 0.0)
         return if (race.rules.groundOf(state) == CarGround.LAND) ground.liftAt(state.place, state.x).toFloat() else 0f
+    }
+
+    /**
+     * How the ground under a car at this [state] rises: the land, or the road or way it is on.
+     * Keywords: slope, ground, land, road, mountain, tilt, car
+     */
+    private fun slopeUnder(state: CarState): SlopeUnder {
+        val spot = map.toMap(state.place, state.x)
+        val road = map.slope.toFloat()
+        val height = map.height.toFloat()
+        if (race.rules.hasRails || race.rules.groundOf(state) != CarGround.LAND) return SlopeUnder(ahead = road, right = 0f, road, height, isLand = false)
+        val heading = map.heading
+        return SlopeUnder(ground.slopeTowards(spot, heading).toFloat(), ground.slopeTowards(spot, heading + PI / 2).toFloat(), road, height, isLand = true)
+    }
+
+    private fun isInTunnel(state: CarState): Boolean =
+        race.rules.shortcuts.at(state.place)?.let { it.isOnWay(state.place, state.x) && it.tunnel?.contains(it.alongAt(state.place)) == true } == true
+
+    /**
+     * How high the land is above the road at a car with this [state], [right] of the car and [ahead] of it along the road, in meters. Endlessly low with rails and in a tunnel, the land there is a hill over it.
+     * Keywords: land, height, camera, below, ground, map
+     */
+    private fun landBelow(state: CarState, right: Float, ahead: Float): Float {
+        if (race.rules.hasRails || isInTunnel(state)) return Float.NEGATIVE_INFINITY
+        val spot = map.toMap(state.place, state.x)
+        return (ground.heightAt(spot.east + map.aheadNorth * right + map.aheadEast * ahead, spot.north - map.aheadEast * right + map.aheadNorth * ahead) - map.height).toFloat()
     }
 
     private var lastNanos: Long? = null
@@ -159,7 +187,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             // On a way x counts from far off without rails, that is no distance
             val aside = abs(drive.shown.x - followed.shown.x).toFloat().let { if (it > FAR_ASIDE) 0f else it }
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + aside, stage.quality)
-            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), landAt = ::landAt)
+            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), slope = slopeUnder(drive.shown), landAt = ::landAt)
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
         // Who has left a free ride
@@ -185,8 +213,10 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     private fun showFrom(followed: Drive, seconds: Float, camera: StageCamera) {
         val figure = figureOf(followed)
-        val room = race.rules.shortcuts.roomAt(followed.shown.place, followed.shown.x)
-        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera, ::landAt)
+        // Nothing holds the camera back where the land is open, also while the car only crosses the road or a way
+        val isOpen = !race.rules.hasRails && !isInTunnel(followed.shown)
+        val room = if (isOpen) RoomAcross(-FENCE_AT, FENCE_AT) else race.rules.shortcuts.roomAt(followed.shown.place, followed.shown.x)
+        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera, slopeUnder(followed.shown)) { right, ahead -> landBelow(followed.shown, right, ahead) }
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
         val watched = Point3(figure.x, figure.ground, figure.z)

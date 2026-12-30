@@ -29,8 +29,14 @@ class Traffic {
         known = next
     }
 
-    fun forgetBehind(lastDriver: Double, now: Long) {
-        if (current.values.removeAll { it.placeAt(now) < lastDriver - FORGOTTEN_BEHIND }) offsets.keys.retainAll(current.keys)
+    fun forgetBehind(lastDriver: Double, now: Long) = forgetBefore(lastDriver - FORGOTTEN_BEHIND, now)
+
+    /**
+     * Takes away all vehicles before this [place] of the road, in meters. They don't come back.
+     * Keywords: traffic, remove, vehicles, place, behind, parking lot
+     */
+    fun forgetBefore(place: Double, now: Long) {
+        if (current.values.removeAll { it.placeAt(now) < place }) offsets.keys.retainAll(current.keys)
     }
 
     /** Where it is drawn. Hits count with its true place. */
