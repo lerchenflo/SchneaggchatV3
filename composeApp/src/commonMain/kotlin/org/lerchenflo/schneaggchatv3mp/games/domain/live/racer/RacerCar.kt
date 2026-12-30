@@ -136,6 +136,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /** There are no rails here and no way has the car. The ways keep their rails for now. */
     private val isOpen: Boolean get() = !rules.hasRails && !rules.shortcuts.holds(state.place, state.x)
+    /** The ways with their places on the map. */
+    private val wayCourse by lazy { RacerCourse(rules.road, rules.shortcuts.all) }
+
     private val isOffRoad: Boolean get() = isOpen && !state.isOnRoad(rules.lanes) && !rules.isOnLot(state)
 
     /** [advance] has come this far. */
@@ -284,6 +287,56 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             throwOffAfter(events, known)
         }
         return events
+    }
+
+    /**
+     * Without rails one drives off a way over its edge onto the land, then the car gets the numbers of the road. Not through the walls of a tunnel, not from
+     * a bridge, and not where the way is so far from the road that there is no land: a rail holds there as usual. Whether the edge is open where the car is.
+     * Keywords: way, leave, edge, land, offroad, shortcut
+     */
+    private fun leaveWay(): Boolean {
+        if (rules.hasRails) return false
+        val way = rules.shortcuts.at(state.place)?.takeIf { it.isOnWay(state.place, state.x) } ?: return false
+        val along = way.alongAt(state.place)
+        if (way.tunnel?.contains(along) == true || way.bridge?.contains(along) == true) return false
+        val room = rules.shortcuts.roomAt(state.place, state.x)
+        val half = state.widthOf(values) / 2
+        if (state.x in room.left + half..room.right - half) return true
+        val spot = wayCourse.toMap(state.place, state.x)
+        val heading = wayCourse.heading
+        val to = wayCourse.toRoad(spot.east, spot.north, around = state.place)
+        if (abs(to.x) > railX(rules.lanes) + FENCE_AT - half) return false
+        // The last search has left the course at the new place of the road
+        // Past the edge itself: farther on the numbers of the way end
+        if (state.x !in room.left..room.right) {
+            state = state.copy(place = to.place, x = to.x).turnedBy(wrapped(heading - wayCourse.heading))
+        }
+        return true
+    }
+
+    /**
+     * From the land onto a way that is under the car, not into a tunnel or onto a bridge from the side.
+     * Keywords: way, enter, land, offroad, shortcut, onto
+     */
+    private fun enterWay() {
+        val way = rules.shortcuts.at(state.place)?.takeIf { state.x * it.side > railX(rules.lanes) && state.place in it.leaves..it.joins } ?: return
+        val spot = wayCourse.toMap(state.place, state.x)
+        val roadHeading = wayCourse.heading
+        var along = way.alongAt(state.place)
+        var aside = 0.0
+        repeat(WAY_SEARCH_STEPS) {
+            wayCourse.goAlongWay(way, along.coerceIn(0.0, way.length))
+            val east = spot.east - wayCourse.east
+            val north = spot.north - wayCourse.north
+            along += east * wayCourse.aheadEast + north * wayCourse.aheadNorth
+            aside = east * wayCourse.aheadNorth - north * wayCourse.aheadEast
+        }
+        // At its ends a way is entered where it leaves the road
+        if (along < WAY_ENDS || along > way.length - WAY_ENDS || way.tunnel?.contains(along) == true || way.bridge?.contains(along) == true) return
+        val inner = way.innerEdgeAt(along) - ENTRY_WIDTH / 2
+        if (aside * way.side !in inner..inner + way.widthAt(along)) return
+        val wayHeading = wayCourse.heading
+        state = state.copy(place = way.leaves + along * way.gain, x = way.middle + aside).turnedBy(wrapped(roadHeading - wayHeading))
     }
 
     /**
@@ -448,6 +501,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         // With rails the lot ends in a wall beside the road
         val isLeavingLot = rules.hasLot && rules.hasRails && before.place < 0 && state.place >= 0 && !state.isOnRoad(rules.lanes)
         if (isLeavingLot) state = before.copy(speed = 0.0, sideways = 0.0, turn = state.turn)
+        if (!rules.hasRails && wasOffRoad) enterWay()
         if (state.place >= if (rules.hasLot) BEHIND_LOT else BEHIND_START) return
         // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops
         state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0, turn = state.turn) else state.copy(place = if (rules.hasLot) BEHIND_LOT else BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
@@ -459,7 +513,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: rail, wall, hit, friction, slow, edge, side
      */
     private fun meetRail(events: DriveEvents) {
-        if (rules.shortcuts.isWithoutRails(state.place, state.x)) {
+        if (rules.shortcuts.isWithoutRails(state.place, state.x) || leaveWay()) {
             isAtRail = false
             return
         }
@@ -638,6 +692,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** Twice as hard as gravity, or a car would sail over every crest. In meters per second in a second. */
         private const val FALLS = 2 * GRAVITY
+        private const val WAY_SEARCH_STEPS = 4
+        private const val WAY_ENDS = 8.0
         private const val SPRINGS_SECONDS = 0.15
         private const val OVER_A_TREE = 2.5
         private const val ENDS_A_JUMP = 10.0
