@@ -372,8 +372,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: move, straight, place, barrier, start, seconds
      */
     private fun goOn(seconds: Double) {
-        state = if (isOffRoad) state.straightOnMap(seconds, course, rules.shortcuts) else state.straightOn(seconds, rules.shortcuts)
-        if (state.place < BEHIND_START) state = state.copy(place = BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
+        val before = state
+        val wasOffRoad = isOffRoad
+        state = if (wasOffRoad) state.straightOnMap(seconds, course, rules.shortcuts) else state.straightOn(seconds, rules.shortcuts)
+        if (state.place >= BEHIND_START) return
+        // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops
+        state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0, turn = state.turn) else state.copy(place = BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
     }
 
     /**
