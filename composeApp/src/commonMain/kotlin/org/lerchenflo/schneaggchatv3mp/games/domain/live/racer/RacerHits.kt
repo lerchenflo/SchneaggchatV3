@@ -80,12 +80,12 @@ const val EDGE_STRENGTH = 0.6
  * [state]: the car just before. [vehicle] is null at the rail.
  * Keywords: hit, strength, crash, hard, closing, speed
  */
-fun hitStrength(kind: HitKind, state: CarState, vehicle: Vehicle?, millis: Long): Double {
+fun hitStrength(kind: HitKind, state: CarState, vehicle: Vehicle?, millis: Long, width: Double = CAR_WIDTH): Double {
     val strength = when {
         vehicle == null -> abs(state.sideways) / SIDEWAYS_HARDEST
         kind == HitKind.SCRAPE -> abs(state.sideways - sidewaysOf(vehicle, millis)) / SIDEWAYS_HARDEST
-        kind == HitKind.HEAD_ON -> (abs(state.speed - vehicle.velocityAt(millis)) / HEAD_ON_HARDEST).coerceAtMost(1.0) * coveredAt(state.x, vehicle, millis)
-        else -> abs(state.speed - vehicle.velocityAt(millis)) / REAR_HARDEST * (EDGE_STRENGTH + (1 - EDGE_STRENGTH) * coveredAt(state.x, vehicle, millis))
+        kind == HitKind.HEAD_ON -> (abs(state.speed - vehicle.velocityAt(millis)) / HEAD_ON_HARDEST).coerceAtMost(1.0) * coveredAt(state.x, vehicle, millis, width)
+        else -> abs(state.speed - vehicle.velocityAt(millis)) / REAR_HARDEST * (EDGE_STRENGTH + (1 - EDGE_STRENGTH) * coveredAt(state.x, vehicle, millis, width))
     }
     return strength.coerceIn(0.0, 1.0)
 }
@@ -105,8 +105,8 @@ fun speedIntoRail(state: CarState, values: CarValues, shortcuts: RacerShortcuts)
 fun railStrength(state: CarState, values: CarValues, shortcuts: RacerShortcuts): Double = (speedIntoRail(state, values, shortcuts) / SIDEWAYS_HARDEST).coerceIn(0.0, 1.0)
 
 /** The share of the own width that is in the way of [vehicle]. */
-private fun coveredAt(x: Double, vehicle: Vehicle, millis: Long): Double =
-    (overlap(x - vehicle.xAt(millis), CAR_WIDTH, vehicle.widthAt(millis)) / CAR_WIDTH).coerceIn(0.0, 1.0)
+private fun coveredAt(x: Double, vehicle: Vehicle, millis: Long, own: Double): Double =
+    (overlap(x - vehicle.xAt(millis), own, vehicle.widthAt(millis)) / own).coerceIn(0.0, 1.0)
 
 /** The end at once, a weaker HEAD_ON only costs much. */
 fun isDeadly(kind: HitKind, strength: Double, impact: CrashImpact): Boolean =
@@ -139,9 +139,9 @@ fun isAgainst(state: CarState, car: CarValues, obstacle: Obstacle, gain: Double)
  * 0 to 1, from the speed and how much of the [obstacle] is in the way. [state]: the car just before.
  * Keywords: obstacle, tree, log, strength, hit, speed
  */
-fun obstacleStrength(state: CarState, obstacle: Obstacle): Double {
+fun obstacleStrength(state: CarState, obstacle: Obstacle, own: Double = CAR_WIDTH): Double {
     val width = 2 * obstacle.kind.halfWidth
-    val covered = (overlap(state.x - obstacle.x, CAR_WIDTH, width) / minOf(CAR_WIDTH, width)).coerceIn(0.0, 1.0)
+    val covered = (overlap(state.x - obstacle.x, own, width) / minOf(own, width)).coerceIn(0.0, 1.0)
     return (abs(state.speed) / REAR_HARDEST * (OBSTACLE_EDGE_STRENGTH + (1 - OBSTACLE_EDGE_STRENGTH) * covered)).coerceIn(0.0, 1.0)
 }
 
@@ -285,7 +285,7 @@ fun turningBy(own: CarState, other: CarState, ownCar: CarValues, otherCar: CarVa
     val direction = sideOf(other.x, own.x)
     val into = (own.sideways - other.sideways) * direction
     val faster = (own.speed - other.speed) * ahead
-    val isAtCorner = overlap(own.x - other.x, CAR_WIDTH, CAR_WIDTH) < CORNER_WIDTH
+    val isAtCorner = overlap(own.x - other.x, ownCar.width, otherCar.width) < CORNER_WIDTH
     if (!isAtCorner || into < TURNS_FROM_SIDEWAYS && faster < TURNS_FROM_FASTER) return 0.0
     val strength = maxOf((into - TURNS_FROM_SIDEWAYS) / (TURNS_HARDEST - TURNS_FROM_SIDEWAYS), (faster - TURNS_FROM_FASTER) / (TURNS_FASTEST - TURNS_FROM_FASTER)).coerceIn(0.0, 1.0)
     val heavier = (ownCar.weight / otherCar.weight).coerceIn(1 / WEIGHT_MOST, WEIGHT_MOST)

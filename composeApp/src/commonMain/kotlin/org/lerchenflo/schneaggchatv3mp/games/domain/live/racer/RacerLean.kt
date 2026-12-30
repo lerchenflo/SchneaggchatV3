@@ -44,8 +44,8 @@ class LeaningCar(val state: CarState, val values: CarValues, val isBlockedLeft: 
  */
 fun leaningCar(state: CarState, values: CarValues, vehicles: Collection<Vehicle>, rules: RaceRules, millis: Long): LeaningCar {
     val room = rules.shortcuts.roomAt(state.place, state.x)
-    val edge = CAR_WIDTH / 2 + AT_RAIL
-    val beside = vehicles.filter { isLevel(state.place, values.length, it, millis) && gapTo(state.x, it, millis) < AT_VEHICLE }.map { it.xAt(millis) }
+    val edge = values.width / 2 + AT_RAIL
+    val beside = vehicles.filter { isLevel(state.place, values.length, it, millis) && gapTo(state.x, it, millis, values.width) < AT_VEHICLE }.map { it.xAt(millis) }
     return LeaningCar(
         state, values,
         isBlockedLeft = state.x <= room.left + edge || beside.any { it < state.x },
@@ -66,7 +66,7 @@ private class Bunch(val cars: List<LeaningCar>, val isHeld: Boolean = false) {
 }
 
 private class Touch(val left: LeaningCar, val right: LeaningCar) {
-    val inside: Double = overlap(left.state.x - right.state.x, CAR_WIDTH, CAR_WIDTH)
+    val inside: Double = overlap(left.state.x - right.state.x, left.values.width, right.values.width)
     val isBeside: Boolean = overlap((left.state.place - right.state.place) / left.gain, left.values.length, right.values.length).let { along -> along > 0 && inside > -STILL_BESIDE && inside <= along }
 }
 

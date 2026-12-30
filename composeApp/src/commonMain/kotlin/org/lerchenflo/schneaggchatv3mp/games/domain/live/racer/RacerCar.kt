@@ -471,7 +471,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             if (!isTowards && -gap < HELD_BESIDE) holdBeside(vehicle)
             return
         }
-        val strength = hitStrength(kind, state, vehicle, time)
+        val strength = hitStrength(kind, state, vehicle, time, values.width)
         events.hits += Hit(time, kind, vehicle, strength)
         touching[vehicle.id] = if (kind == HitKind.REAR) time + protectedMillis(strength) + PROTECTED_INSIDE_MS else Long.MAX_VALUE
         when (kind) {
@@ -494,7 +494,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         }
         struck += obstacle.id
         if (isProtected(time)) return
-        val strength = obstacleStrength(state, obstacle)
+        val strength = obstacleStrength(state, obstacle, values.width)
         if (obstacle.kind == ObstacleKind.LOG) {
             events.hits += Hit(time, HitKind.LOG, vehicle = null, strength, obstacle)
             state = state.copy(speed = speedAfterLog(state.speed, strength, rules.impact))

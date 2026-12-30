@@ -23,7 +23,6 @@ private const val LONGEST_STEP_SECONDS = 0.05
 private val Drive.width: Double get() = state.widthOf(values)
 private val Drive.length: Double get() = state.lengthOf(values)
 
-private fun sidewaysOverlap(one: Drive, other: Drive): Double = overlap(one.state.x - other.state.x, one.width, other.width)
 
 /** What the own car gets from touching others. */
 class Shove(val sideways: Double, val forward: Double)
@@ -55,14 +54,24 @@ class PlayerContacts(private val rules: RaceRules) {
     private val passedOn = HashMap<String, Double>()
     private var lastAt = 0L
 
+    /** Only needed when one of two cars is off the road. */
+    private val course by lazy { RacerCourse(rules.road, rules.shortcuts.all) }
+    private var mine: CarState? = null
+
+    /** Where [drive] is in the numbers of the own car. */
+    private fun seen(drive: Drive): CarState = mine?.takeIf { drive is OtherDrive }?.let { rules.seenFrom(it, drive.state, course) } ?: drive.state
+
     private fun gainOf(drive: Drive): Double = rules.shortcuts.wayGainAt(drive.state.place, drive.state.x)
 
-    private fun alongOverlap(one: Drive, other: Drive): Double = overlap((one.state.place - other.state.place) / gainOf(one), one.length, other.length)
+    private fun sidewaysOverlap(one: Drive, other: Drive): Double = overlap(seen(one).x - seen(other).x, one.width, other.width)
+
+    private fun alongOverlap(one: Drive, other: Drive): Double = overlap((seen(one).place - seen(other).place) / gainOf(one), one.length, other.length)
 
     /** Moves the [others] in the picture. The result is for the own car. */
     fun follow(own: OwnDrive, others: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long): Shove {
         val seconds = ((now - lastAt) / 1000.0).coerceIn(0.0, LONGEST_STEP_SECONDS)
         lastAt = now
+        mine = own.state
         contacts.keys.retainAll(others.map { it.userId }.toSet())
         val touched = others.mapNotNull { other -> contactOf(own, other)?.let { other to it } }
         val sideways = leanSideways(own, others, touched.filter { (_, contact) -> !contact.isAlong }.map { (other, _) -> other }, vehicles, now, seconds)
@@ -74,7 +83,7 @@ class PlayerContacts(private val rules: RaceRules) {
     private fun leanSideways(own: OwnDrive, others: List<OtherDrive>, beside: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long, seconds: Double): Double {
         followOthers(others)
         if (beside.isEmpty()) return 0.0
-        fun leaning(drive: Drive) = leaningCar(drive.state, drive.values, vehicles, rules, now)
+        fun leaning(drive: Drive) = leaningCar(seen(drive), drive.values, vehicles, rules, now)
         val ownCar = leaning(own)
         val cars = others.associate { it.userId to leaning(it) }
         val touching = beside.map { ownCar to cars.getValue(it.userId) } +
@@ -111,7 +120,7 @@ class PlayerContacts(private val rules: RaceRules) {
         val along = alongOverlap(own, other)
         if (sideways <= 0 || along <= 0) return null
         val isAlong = sideways > along
-        val distance = if (isAlong) other.state.place - own.state.place else other.state.x - own.state.x
+        val distance = if (isAlong) seen(other).place - own.state.place else seen(other).x - own.state.x
         return Contact(isAlong, side = if (distance < 0) -1 else 1).also { contacts[other.userId] = it }
     }
 
@@ -132,9 +141,9 @@ class PlayerContacts(private val rules: RaceRules) {
     /** From the own car to the outside, only in the picture. */
     private fun passOn(own: OwnDrive, others: List<OtherDrive>, seconds: Double) {
         val row = others.filter { contacts[it.userId]?.isAlong == false }.toMutableList()
-        for (other in others.filter { it.userId !in contacts }.sortedBy { abs(it.state.x - own.state.x) }) {
-            val side = sideOf(other.state.x, own.state.x)
-            val inside = row.filter { alongOverlap(it, other) > 0 && side * (it.state.x - own.state.x) > 0 }
+        for (other in others.filter { it.userId !in contacts }.sortedBy { abs(seen(it).x - own.state.x) }) {
+            val side = sideOf(seen(other).x, own.state.x)
+            val inside = row.filter { alongOverlap(it, other) > 0 && side * (seen(it).x - own.state.x) > 0 }
                 .maxOfOrNull { sidewaysOverlap(it, other) } ?: 0.0
             val aside = asideAfter(passedOn[other.userId] ?: 0.0, inside.coerceAtLeast(0.0), seconds)
             if (aside < OVER_BELOW) passedOn -= other.userId else passedOn[other.userId] = aside
@@ -148,8 +157,8 @@ class PlayerContacts(private val rules: RaceRules) {
 
     /** How far they are inside of each other. Negative: the gap between them. */
     private fun Contact.insideOf(own: OwnDrive, other: OtherDrive): Double {
-        val sideways = other.state.x - own.state.x
-        val along = (other.state.place - own.state.place) / gainOf(own)
+        val sideways = seen(other).x - own.state.x
+        val along = (seen(other).place - own.state.place) / gainOf(own)
         val width = (own.width + other.width) / 2
         val length = (own.length + other.length) / 2
         val isBeside = if (isAlong) abs(sideways) < width else abs(along) < length
@@ -160,7 +169,7 @@ class PlayerContacts(private val rules: RaceRules) {
     /** Away from the other car, the heavier one gets less of it. */
     private fun Contact.pushAlong(own: OwnDrive, other: OtherDrive, depth: Double, seconds: Double): Double {
         val share = other.values.weight / (own.values.weight + other.values.weight)
-        val slower = (side * (own.state.speed - other.state.speed)).coerceAtLeast(0.0) * shareAfter(seconds, SAME_SPEED_SECONDS)
+        val slower = (side * (own.state.speed - seen(other).speed)).coerceAtLeast(0.0) * shareAfter(seconds, SAME_SPEED_SECONDS)
         return -side * share * (slower + minOf(depth, FARTHEST_ASIDE) * PRESSED_APART * seconds)
     }
 
