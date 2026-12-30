@@ -4134,7 +4134,7 @@
     <string name="live_setting_curves">Curves</string>
     <string name="live_setting_curves_description">Too fast in a tight one and you drift outwards. With "None" the road is straight and flat</string>
     <string name="live_setting_drift">Drifting</string>
-    <string name="live_setting_drift_description">With the e-brake, or full gas in a sharp slow turn, the rear breaks loose. Steer in for more, steer against it to hold the drift. Straight or without gas it ends. It fills the boost</string>
+    <string name="live_setting_drift_description">Turn in and pull the e-brake: the car drifts to this side. Steer in for a tight bend, less for a wide one. Hold the e-brake, or stay on the gas while you steer in. It fills the boost</string>
     <string name="live_option_curves_strong">Strong</string>
     <string name="live_option_curves_extreme">Extreme (mountain pass)</string>
     <string name="live_setting_impact">Crashes</string>

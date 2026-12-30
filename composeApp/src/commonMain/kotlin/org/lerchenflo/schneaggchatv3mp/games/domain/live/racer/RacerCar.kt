@@ -155,9 +155,6 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     /** How fast the car was when the running drift began, in meters per second. */
     private var driftedFrom = 0.0
 
-    /** How long the driver has kept the gas and the wheel pressed all the way in a slow turn, in seconds. */
-    private var forcedFor = 0.0
-
     /** A person drives, so the car also reacts at once, see [turnAtOnceFor]. Computer drivers don't need it. */
     var isSteeredByHand = false
 
@@ -399,8 +396,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         if (values.isMotorcycle) balance(seconds)
         val isUp = state.wheelie > 0
         val side = if (isUp || isSpinning(time)) 0 else driftFrom(state, controls, wheel())
-        val isForced = !isUp && isForcedLoose(seconds)
-        if (side != 0) startDrift(side) else if (isForced) startDrift(sign(controls.steer).toInt())
+        if (side != 0) startDrift(side)
         if (state.isDrifting) drift(seconds) else drive(seconds)
         fill(roadFillFor(state.isOnWrongSide(rules.lanes), state.speed, rules.hasTraffic) * seconds)
         if (state.isInWheelie) fill(WHEELIE_FILL * seconds)
@@ -506,17 +502,6 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         if (!isOffRoad) return rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
         val spot = course.toMap(state.place, state.x)
         return land.slopeTowards(spot, course.heading + state.turn)
-    }
-
-    /**
-     * Whether full gas in a really sharp and slow turn is too much for the rear wheels, without the handbrake.
-     * Keywords: drift, gas, power slide, sharp, turn, slow, loose
-     */
-    private fun isForcedLoose(seconds: Double): Boolean {
-        val isForcing = rules.hasDrift && isSteeredByHand && !isSpinning(time) && !state.isDrifting && !state.isSliding && controls.hasGas && !controls.hasBrake &&
-            abs(controls.steer) >= GAS_SLIDE_STEER && state.forward in GAS_SLIDE_FROM_SPEED..GAS_SLIDE_UNTIL_SPEED
-        forcedFor = if (isForcing) forcedFor + seconds else 0.0
-        return forcedFor >= GAS_SLIDE_AFTER
     }
 
     /**

@@ -7,7 +7,6 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
-import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.sign
 import kotlin.math.sin
@@ -339,79 +338,44 @@ fun turnSpeedAfter(turnSpeed: Double, wheel: Double, steer: Double, offCourse: D
 }
 
 // ── Drift ──
-// The handbrake breaks the rear wheels loose, but only for a driver who has turned in. From then on it is up to the wheel: into the bend the car turns farther
-// across, a bit against it the drift is held, and with the wheel straight or without gas the tires get hold of the road again. In a drift the driver has the car
-// under control, that is the difference to a slide.
+// As in a kart game: the handbrake begins it, to the side the wheel is turned to, and it stays on this side until it is over. The wheel only makes the bend tighter or
+// wider. With the handbrake held it goes on in any case, without it as long as the car has gas and the wheel is turned into the bend. Then the tires get hold of the road
+// at once and the car goes where its nose points. In a drift the driver has the car under control, that is the difference to a slide.
 
-/** The locked rear wheels slow the car down, in meters per second in a second. */
+/** The locked rear wheels slow the car down, in meters per second in a second. Not in a drift with gas. */
 const val HANDBRAKE_FORCE = 7.0
 
 /** Slower, or with the wheel turned less, the handbrake only brakes: nobody drifts without wanting to. */
 const val DRIFT_FROM_SPEED = 20 * KMH
-const val DRIFT_FROM_STEER = 0.4
+const val DRIFT_FROM_STEER = 0.25
 const val DRIFT_ENDS_SPEED = 9 * KMH
 
-/** Full gas in a really sharp turn breaks the rear wheels loose too, only between these speeds and after so many seconds. Only for people, see [RacerCar]. */
-const val GAS_SLIDE_FROM_SPEED = 15 * KMH
-const val GAS_SLIDE_UNTIL_SPEED = 60 * KMH
-const val GAS_SLIDE_STEER = 0.9
-const val GAS_SLIDE_AFTER = 0.6
+/** Without the handbrake it goes on while the wheel is turned into the bend by more than this. */
+private const val DRIFT_GOES_ON_FROM_STEER = 0.12
 
-/** How far across a car can stand in a drift, in radians: 40 degrees. Farther it looks like sliding sideways and not like driving. */
-private const val DRIFT_WIDEST = 0.7
+/** How far across the car stands in radians, with the wheel turned fully against the bend (13 degrees) and fully into it (36 degrees). It gets there within so many seconds. */
+private const val DRIFT_WIDE_ANGLE = 0.22
+private const val DRIFT_TIGHT_ANGLE = 0.62
+private const val DRIFT_ANGLE_SECONDS = 0.16
 
-/** Less than this far across (10 degrees) the gas alone doesn't keep the rear wheels loose. A short tap of the handbrake is no drift. */
-private const val DRIFT_LOOSE_FROM = 0.17
-
-/** The wheel turned fully into the bend turns the car so much farther across in a second, with the handbrake and with the gas alone. In radians. */
-private const val DRIFT_OPENS_WITH_HANDBRAKE = 1.5
-private const val DRIFT_OPENS_WITH_GAS = 0.6
-
-/** The wheel has to be turned this far for that. With the gas alone more, or nobody would get out of a drift in a bend that goes on. Below it counts as straight. */
-private const val DRIFT_OPENS_FROM_STEER = 0.3
-private const val DRIFT_OPENS_WITH_GAS_FROM_STEER = 0.5
-private const val DRIFT_WIDEST_SECONDS = 0.15
-
-/**
- * The wheel against the bend holds the drift from the first to the last of these, in between fully. A hand is never quite still, so less than the first one is
- * straight and ends the drift. Beyond the last one it holds less and less, or nobody would get into the next bend.
- */
-private const val DRIFT_HELD_FROM = 0.2
-private const val DRIFT_HELD_FULLY_FROM = 0.35
-private const val DRIFT_HELD_UNTIL = 0.75
-
-/** The farther against the bend, the less across a drift is held, in radians: from 31 degrees down to 17. That is how a driver makes the bend wider. */
-private const val DRIFT_HELD_ANGLE = 0.55
-private const val DRIFT_HELD_LESS = 0.25
-private const val DRIFT_HELD_LESS_FROM = 0.35
-private const val DRIFT_HELD_LEAST_FROM = 0.7
-private const val DRIFT_HELD_SECONDS = 0.5
-
-/** How the car straightens up again, see [closingAfter]: with the wheel straight, without gas, and without gas from [DRIFT_FAR_ACROSS] radians (34 degrees) on. */
-private const val DRIFT_CLOSES_SECONDS = 0.4
-private const val DRIFT_CLOSES_WITHOUT_GAS_SECONDS = 0.22
-private const val DRIFT_CLOSES_FAR_ACROSS_SECONDS = 0.4
-private const val DRIFT_FAR_ACROSS = 0.6
-private const val DRIFT_CLOSES_AT_LEAST = 0.4
-private const val DRIFT_NOSE_SECONDS = 0.05
-
-/** Of what the tires hold in a bend, so much is left as soon as the rear wheels are loose, and so much more far across. */
-private const val DRIFT_LEAST_HOLD = 0.75
-private const val DRIFT_HOLD_MORE = 0.3
-private const val DRIFT_FULL_ANGLE = 0.55
-private const val DRIFT_HOLD_BY_WHEEL_IN = 0.15
-private const val DRIFT_HOLD_BY_WHEEL_AGAINST = 0.3
+/** The same two for the bend it drives, in shares of the tightest one that the tires alone would hold. The full one is tighter than that, so a drift is worth it. */
+private const val DRIFT_WIDE_BEND = 0.25
+private const val DRIFT_TIGHT_BEND = 1.3
 private const val DRIFT_CIRCLES_AT_MOST = 2.0
 
-/** With gas the car gets to the speed that fits the angle: slow and in a tight circle far across, fast and wide with a small angle. */
-private const val DRIFT_SLOW = 50 * KMH
-private const val DRIFT_FAST = 115 * KMH
-private const val DRIFT_FAST_ANGLE = 0.25
-private const val DRIFT_LEAST_ANGLE = 0.17
-private const val DRIFT_GAS = 7.0
+/** Less than this far across (8 degrees) the car still drives the bend that the wheel asks for, so that nothing jerks at the start. */
+private const val DRIFT_LOOSE_FROM = 0.14
+
+/** How the car straightens up in the end, and which share of it is the nose turning back. By the rest the car turns to where its nose points. */
+private const val DRIFT_CLOSES_SECONDS = 0.16
+private const val DRIFT_CLOSES_AT_LEAST = 0.4
+private const val DRIFT_NOSE_TURNS_BACK = 0.4
+private const val DRIFT_NOSE_SECONDS = 0.05
+
+/** With gas it gets a little faster, by so many meters per second in a second. Above the most speed it slows down like this, and so without any pedal. */
+private const val DRIFT_GAS = 2.5
 private const val DRIFT_SLOWS = 6.0
-private const val DRIFT_SPEED_SECONDS = 0.35
-private const val DRIFT_ROLL_OUT = 6.0
+private const val DRIFT_ROLL_OUT = 3.0
 
 /** A drift is over when the tires would hold: less aside than [SLIDES_FROM], and then turning slower than [SLIDES_FROM_TURNING]. */
 private const val DRIFT_ENDS_ASIDE = 2.6
@@ -434,71 +398,46 @@ fun driftFrom(state: CarState, controls: Controls, steer: Double): Int = when {
 }
 
 /**
+ * Whether a drift goes on with these [controls], the wheel turned [into] the bend from -1 (against it) to 1.
+ * Keywords: drift, hold, end, handbrake, gas, wheel
+ */
+private fun isDriftHeld(controls: Controls, into: Double): Boolean =
+    !controls.hasBrake && (controls.hasHandbrake || controls.hasGas && into > DRIFT_GOES_ON_FROM_STEER)
+
+/**
  * How fast a car turns farther across in a drift, in radians per second, below 0: it straightens up. [angle] is how far across it stands now, the wheel is turned
- * [into] the bend, from -1 (against it) to 1. [isBreakingLoose]: the handbrake, or the gas in a sharp slow turn, keeps the rear wheels loose.
- * Keywords: drift, angle, wheel, counter steer, hold, open, close, across
+ * [into] the bend, from -1 (against it) to 1.
+ * Keywords: drift, angle, wheel, tight, wide, open, close, across
  */
-fun driftOpening(angle: Double, into: Double, controls: Controls, isBreakingLoose: Boolean): Double {
-    val isHeld = controls.hasGas && !controls.hasBrake || controls.hasHandbrake
-    val isLoose = isBreakingLoose || angle >= DRIFT_LOOSE_FROM
-    val opensFrom = if (controls.hasHandbrake) DRIFT_OPENS_FROM_STEER else DRIFT_OPENS_WITH_GAS_FROM_STEER
-    return when {
-        !isHeld -> -closingAfter(angle, if (angle < DRIFT_FAR_ACROSS) DRIFT_CLOSES_WITHOUT_GAS_SECONDS else DRIFT_CLOSES_FAR_ACROSS_SECONDS)
-        !isLoose -> -closingAfter(angle, DRIFT_CLOSES_SECONDS)
-        into > opensFrom -> minOf(into * if (controls.hasHandbrake) DRIFT_OPENS_WITH_HANDBRAKE else DRIFT_OPENS_WITH_GAS, (DRIFT_WIDEST - angle) / DRIFT_WIDEST_SECONDS)
-        else -> -closingAgainst(angle, against = -into)
-    }
-}
+private fun driftOpening(angle: Double, into: Double, controls: Controls): Double =
+    if (isDriftHeld(controls, into)) (between(DRIFT_WIDE_ANGLE, DRIFT_TIGHT_ANGLE, (into + 1) / 2) - angle) / DRIFT_ANGLE_SECONDS
+    else -(angle.coerceAtLeast(0.0) / DRIFT_CLOSES_SECONDS + DRIFT_CLOSES_AT_LEAST)
 
 /**
- * How fast a car straightens up that needs about so many [seconds] for it, in radians per second. At the end not slower and slower, or it would never be over.
- * Keywords: drift, close, straighten, grip, tires, end
+ * The value at a [share] of the way between two others.
+ * Keywords: between, mix, share, interpolate
  */
-private fun closingAfter(angle: Double, seconds: Double): Double = angle.coerceAtLeast(0.0) / seconds + DRIFT_CLOSES_AT_LEAST
+private fun between(from: Double, to: Double, share: Double): Double = from + (to - from) * share
 
 /**
- * The same with gas and the wheel turned [against] the bend, 0: straight. Held well it only gets down to the angle that fits the wheel.
- * Keywords: drift, hold, counter steer, angle, wheel, gas
- */
-private fun closingAgainst(angle: Double, against: Double): Double {
-    val held = shareBetween(against, DRIFT_HELD_FROM, DRIFT_HELD_FULLY_FROM) * (1 - shareBetween(against, DRIFT_HELD_UNTIL, 1.0))
-    val heldAngle = DRIFT_HELD_ANGLE - DRIFT_HELD_LESS * shareBetween(against, DRIFT_HELD_LESS_FROM, DRIFT_HELD_LEAST_FROM)
-    return maxOf((1 - held) * closingAfter(angle, DRIFT_CLOSES_SECONDS), held * (angle - heldAngle).coerceAtLeast(0.0) / DRIFT_HELD_SECONDS)
-}
-
-/**
- * How far [value] is on the way between two others, from 0 to 1.
- * Keywords: share, between, range, clamp, progress
- */
-private fun shareBetween(value: Double, from: Double, to: Double): Double = ((value - from) / (to - from)).coerceIn(0.0, 1.0)
-
-/**
- * How much of what the tires hold at most bends the way of a drifting car, below 0 to the other side. Right at the start it is what the wheel asks for, so the
- * car goes on in its bend instead of straight on. Then the [angle] counts, and a bit the wheel turned [into] the bend.
+ * How much of what the tires hold at most bends the way of a drifting car. Right at the start and in the end it is what the wheel asks for, so the car goes on in its bend
+ * instead of straight on. In between it always bends to the side of the drift.
  * Keywords: drift, bend, radius, force, side, hold, tires
  */
-private fun driftHold(angle: Double, into: Double): Double {
-    val loose = shareBetween(angle, 0.0, DRIFT_LOOSE_FROM)
-    val byAngle = DRIFT_LEAST_HOLD + DRIFT_HOLD_MORE * shareBetween(angle, DRIFT_LOOSE_FROM, DRIFT_FULL_ANGLE)
-    return (1 - loose) * into + loose * byAngle * (1 + into * if (into > 0) DRIFT_HOLD_BY_WHEEL_IN else DRIFT_HOLD_BY_WHEEL_AGAINST)
+private fun driftHold(angle: Double, into: Double, isHeld: Boolean): Double {
+    val loose = if (isHeld) (angle / DRIFT_LOOSE_FROM).coerceIn(0.0, 1.0) else 0.0
+    return between(into, between(DRIFT_WIDE_BEND, DRIFT_TIGHT_BEND, (into + 1) / 2), loose)
 }
 
 /**
- * The speed a car with gas gets to while it drifts [angle] radians across, in meters per second.
- * Keywords: drift, speed, angle, circle, gas, fast
- */
-private fun driftPaceFor(angle: Double): Double =
-    DRIFT_SLOW * (DRIFT_FAST / DRIFT_SLOW).pow((DRIFT_HELD_ANGLE - angle.coerceAtLeast(DRIFT_LEAST_ANGLE)) / (DRIFT_HELD_ANGLE - DRIFT_FAST_ANGLE))
-
-/**
- * What a drift adds to the speed in a second, [angle] radians across. It never gets faster than [mostSpeed].
+ * What a drift adds to the speed in a second. It never gets faster than [mostSpeed], and with gas it never loses any.
  * Keywords: drift, accelerate, gas, brake, handbrake, speed, force
  */
-private fun driftAcceleration(pace: Double, angle: Double, controls: Controls, mostSpeed: Double): Double = when {
+private fun driftAcceleration(pace: Double, controls: Controls, mostSpeed: Double): Double = when {
     controls.hasBrake -> -BRAKE_FORCE / 2
+    controls.hasGas -> if (pace > mostSpeed) -DRIFT_SLOWS else DRIFT_GAS
     controls.hasHandbrake -> -HANDBRAKE_FORCE
-    controls.hasGas -> ((minOf(mostSpeed, driftPaceFor(angle)) - pace) / DRIFT_SPEED_SECONDS).coerceIn(-DRIFT_SLOWS, DRIFT_GAS)
-    else -> -ROLL_OUT - DRIFT_ROLL_OUT * sin(angle).coerceAtLeast(0.0)
+    else -> -DRIFT_ROLL_OUT
 }
 
 /**
@@ -510,15 +449,16 @@ fun CarState.driftedOn(controls: Controls, steer: Double, grip: Double, mostSpee
     val angle = offCourse * drift
     val into = steer.coerceIn(-1.0, 1.0) * drift
     val before = hypot(speed, sideways)
-    val isPowerSlide = controls.hasGas && into >= GAS_SLIDE_STEER && before <= GAS_SLIDE_UNTIL_SPEED
-    val opens = driftOpening(angle, into, controls, isBreakingLoose = controls.hasHandbrake || isPowerSlide)
-    val bends = drift * (driftHold(angle, into) * grip * turnRateFor(1.0, before, car)).coerceIn(-DRIFT_CIRCLES_AT_MOST, DRIFT_CIRCLES_AT_MOST)
-    val pace = (before + driftAcceleration(before, angle, controls, mostSpeed) * seconds).coerceAtLeast(0.0)
+    val isHeld = isDriftHeld(controls, into)
+    val opens = driftOpening(angle, into, controls)
+    val follows = if (isHeld) 0.0 else -opens * (1 - DRIFT_NOSE_TURNS_BACK)
+    val bends = drift * (driftHold(angle, into, isHeld) * grip * turnRateFor(1.0, before, car) + follows).coerceIn(-DRIFT_CIRCLES_AT_MOST, DRIFT_CIRCLES_AT_MOST)
+    val pace = (before + driftAcceleration(before, controls, mostSpeed) * seconds).coerceAtLeast(0.0)
     val turns = turnSpeed + (bends + drift * opens - turnSpeed) * (1 - exp(-seconds / DRIFT_NOSE_SECONDS))
     val course = atan2(sideways, speed) + bends * seconds
     val next = copy(speed = pace * cos(course), sideways = pace * sin(course), turn = wrapped(turn + turns * seconds), turnSpeed = turns)
-    val holds = opens < 0 && (angle <= 0 || abs(next.aside) < DRIFT_ENDS_ASIDE)
-    return if (holds || pace < DRIFT_ENDS_SPEED) next.copy(turnSpeed = turns.coerceIn(-DRIFT_ENDS_TURNING, DRIFT_ENDS_TURNING), drift = 0) else next
+    val isOver = !isHeld && (angle <= 0 || abs(next.aside) < DRIFT_ENDS_ASIDE)
+    return if (isOver || pace < DRIFT_ENDS_SPEED) next.copy(turnSpeed = turns.coerceIn(-DRIFT_ENDS_TURNING, DRIFT_ENDS_TURNING), drift = 0) else next
 }
 
 /**

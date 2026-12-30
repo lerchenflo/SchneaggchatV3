@@ -4123,7 +4123,7 @@
     <string name="live_setting_curves">Curve</string>
     <string name="live_setting_curves_description">Troppo veloce in una curva stretta e scivoli verso fuori. Con «Nessuno» la strada è dritta e piana</string>
     <string name="live_setting_drift">Derapate</string>
-    <string name="live_setting_drift_description">Con il freno a mano, o a tutto gas in una curva stretta e lenta, il posteriore parte. Sterza verso la curva per aumentarla, controsterza per tenerla. Dritto o senza gas finisce. Riempie il turbo</string>
+    <string name="live_setting_drift_description">Sterza e tira il freno a mano: l'auto va in derapata da quel lato. Sterza di più per una curva stretta, di meno per una larga. Tieni il freno a mano, o resta sul gas mentre sterzi. Riempie il turbo</string>
     <string name="live_option_curves_strong">Forti</string>
     <string name="live_option_curves_extreme">Estreme (passo di montagna)</string>
     <string name="live_setting_impact">Incidenti</string>
