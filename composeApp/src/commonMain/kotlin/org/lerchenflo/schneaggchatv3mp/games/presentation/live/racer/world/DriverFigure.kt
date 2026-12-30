@@ -52,6 +52,10 @@ private const val WHEELS_AT_MOST = 0.75
 private const val LEAN_PER_ROLL = 8f
 private const val LEANS_AT_MOST = 0.7f
 
+/** After a fall a motorcycle lies on its side: its roll in radians, as long as it is slower than this, in meters per second. */
+private const val LIES_ROLL = 1.45f
+private const val LIES_BELOW_SPEED = 4.0
+
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
     /** A motorcycle leans into a bend, a car away from it. */
@@ -137,7 +141,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         // On its nose the front wheels would be in the road
         y = ground + lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
         frontWheels.follow(frontWheelsOf(drive), seconds)
-        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = if (isMotorcycle) (-motion.roll * LEAN_PER_ROLL).coerceIn(-LEANS_AT_MOST, LEANS_AT_MOST) else motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = if (isMotorcycle && drive.isSpinning(now) && abs(state.speed) < LIES_BELOW_SPEED) LIES_ROLL else if (isMotorcycle) (-motion.roll * LEAN_PER_ROLL).coerceIn(-LEANS_AT_MOST, LEANS_AT_MOST) else motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)

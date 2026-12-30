@@ -7,6 +7,8 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.live.racer
 class CarValues(kmh: Int, val length: Double, val gas: Double, val steering: Double, val health: Int, val weight: Double, val offRoad: Double = 0.0) {
     val topSpeed: Double = kmh * KMH
     val boostSpeed: Double get() = topSpeed + BOOST_EXTRA
+    /** The motorcycles are the light ones. */
+    val isMotorcycle: Boolean get() = weight < MOTORCYCLE_WEIGHT_BELOW
 
     /**
      * What is left of the grip on this [surface], from 0 to 1.
@@ -24,6 +26,8 @@ class CarValues(kmh: Int, val length: Double, val gas: Double, val steering: Dou
 const val BOOST_EXTRA = 50 * KMH
 
 private const val ESTATE = 2
+
+private const val MOTORCYCLE_WEIGHT_BELOW = 0.6
 
 /** From this model on they are motorcycles. */
 const val FIRST_MOTORCYCLE = 7

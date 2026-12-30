@@ -245,6 +245,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         while (time < until && !hasFallen && events.hits.none { isDeadly(it.kind, it.strength, rules.impact) }) {
             val millis = minOf(STEP_MS, until - time)
             val before = state
+            val known = events.hits.size
             move(millis / 1000.0)
             time += millis
             if (rules.shortcuts.isFallen(state)) {
@@ -256,6 +257,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
             if (isOffRoad) treesNear(state, course, land).forEach { meet(it, millis / 1000.0, events) }
             for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
+            throwOffAfter(events, known)
         }
         return events
     }
@@ -500,6 +502,17 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         protectedUntil = time + protectedMillis(strength)
     }
 
+    /**
+     * A hard hit throws the rider off a motorcycle: it stands, and for a moment nothing can be done. [known]: the hits from before this step.
+     * Keywords: fall, motorcycle, rider, crash, hit, off
+     */
+    private fun throwOffAfter(events: DriveEvents, known: Int) {
+        if (!values.isMotorcycle || events.hits.drop(known).none { it.strength >= THROWN_OFF_FROM }) return
+        state = state.copy(speed = 0.0, sideways = 0.0, turnSpeed = 0.0)
+        loseControl(GETS_BACK_ON_MS)
+        protectedUntil = maxOf(protectedUntil, time + GETS_BACK_ON_MS + PROTECTED_MS)
+    }
+
     /** Nobody gets through the side of a vehicle. */
     private fun holdBeside(vehicle: Vehicle) {
         val x = vehicle.xAt(time)
@@ -557,6 +570,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     companion object {
         /** At the highest speed against an oncoming car about a meter. */
         const val STEP_MS = 10L
+
+        /** A hit of at least this strength, from 0 to 1, throws a rider off, and so long it takes to get back on. */
+        const val THROWN_OFF_FROM = 0.35
+        const val GETS_BACK_ON_MS = 2_000L
 
         const val SCRAPE_PUSH = 5.0
 
