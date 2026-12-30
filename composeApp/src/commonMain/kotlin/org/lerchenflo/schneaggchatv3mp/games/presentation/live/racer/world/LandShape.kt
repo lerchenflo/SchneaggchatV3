@@ -64,14 +64,14 @@ internal data class LandTile(val east: Int, val north: Int) {
 /**
  * The shapes of the land around a [road] with its [ways], tile by tile. All of it has exactly the height that [RacerLand] gives a car. Works away from the main thread.
  */
-internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lanes: Int) {
+internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lanes: Int, hasLot: Boolean = false) {
     /** Of a [LandTile], seen from its [LandTile.origin]. */
     class Shapes(val ground: MeshShape, val trees: MeshShape)
 
     /** On the floor of a tunnel. [half] its width, [height] from the floor to the roof. */
     private class TunnelPoint(val at: Point3, val aheadEast: Float, val aheadNorth: Float, val half: Float, val height: Float)
 
-    private val land = RacerLand(road, ways, railX(lanes))
+    private val land = RacerLand(road, ways, railX(lanes), hasLot)
     private val course = RacerCourse(road)
     private val hasTrack = road.curves != RoadCurves.EXTREME
     private val tunnels: Map<LandTile, List<TunnelPoint>> = ways.flatMap(::tunnelPoints).flatMap { point ->

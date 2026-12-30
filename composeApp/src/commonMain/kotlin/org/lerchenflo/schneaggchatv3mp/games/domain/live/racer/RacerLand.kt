@@ -9,6 +9,12 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** The parking lot of a free ride, behind the start: so long, and so far to each side of the middle of the road. In meters. */
+const val LOT_LENGTH = 240.0
+const val LOT_HALF = 50.0
+private const val LOT_LEVEL_ASIDE = 8.0
+private const val LOT_BLENDS_WITHIN = 30.0
+
 /** Between two corners of the ground, in meters. */
 const val LAND_CELL = 4
 
@@ -82,7 +88,7 @@ enum class Surface(val grip: Double, val speed: Double) {
  * The land around a [road] with its [ways], in the numbers of a map as [RacerCourse] has them. [edge]: from the middle of the road to where it ends. A car drives on
  * it as the picture shows it, because both ask here. Everybody who asks needs one of their own: it keeps what it has worked out.
  */
-class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, private val edge: Double) {
+class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, private val edge: Double, private val hasLot: Boolean = false) {
 
     /** The middle of the road or of a way. [aheadEast] and [aheadNorth]: its direction, 0 where it does not count. [half] its width, [hills]: how high the land beside it gets. */
     private class Point(
@@ -236,7 +242,15 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         val wild = smooth((fromAny - LEVEL_ASIDE) / BLENDS_WITHIN)
         val land = sum / weights + if (isPass) passCrags(east, north, fromAny) else hillsAt(east, north, fromAny) * hills / weights + crags(east, north, fromAny)
         val height = (beside - BELOW_ROAD) * (1 - wild) + land * wild
-        return Corner(shifted(height, east, north, fromRoad), fromAny, place)
+        return Corner(levelledForLot(shifted(height, east, north, fromRoad), east, north), fromAny, place)
+    }
+
+    /** Around the parking lot the ground is level and slowly becomes the land. The lot lies behind the start, where the road goes straight north. */
+    private fun levelledForLot(height: Double, east: Double, north: Double): Double {
+        if (!hasLot) return height
+        val outside = hypot(maxOf(0.0, abs(east) - LOT_HALF), maxOf(0.0, maxOf(north, -LOT_LENGTH - north)))
+        val share = smooth((outside - LOT_LEVEL_ASIDE) / LOT_BLENDS_WITHIN)
+        return -BELOW_ROAD * (1 - share) + height * share
     }
 
     private fun hillsAt(east: Double, north: Double, fromRoad: Double): Double {
@@ -298,6 +312,7 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
     }
 
     private fun hasRoomForTree(east: Double, north: Double): Boolean {
+        if (hasLot && abs(east) < LOT_HALF + LOT_LEVEL_ASIDE && north in -LOT_LENGTH - LOT_LEVEL_ASIDE..LOT_LEVEL_ASIDE) return false
         val here = corner((east / LAND_CELL).roundToInt(), (north / LAND_CELL).roundToInt())
         if (here.fromRoad < if (isPass) TREE_FROM_ROAD_ON_PASS else TREE_FROM_ROAD) return false
         val spot = MapSpot(east, north)

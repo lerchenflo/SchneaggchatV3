@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LOT_HALF
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.SHOULDER_WIDTH
@@ -38,6 +39,10 @@ private const val PASS_STEPS = (PIECE_LENGTH / PASS_STEP).toInt()
 private const val DASH_EVERY = 15f
 private const val POST_EVERY = 15f
 private const val RAIL_POST_EVERY = 4f
+
+/** The bays of the parking lot, in meters. */
+private const val BAY_EVERY = 3f
+private const val BAY_DEPTH = 5f
 
 private val Asphalt = Color(0xFF5A5C60)
 private val Gravel = Color(0xFF7D776B)
@@ -152,6 +157,19 @@ internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, hasPosts: 
         gravel(-side)
         verge(-side)
         if (hasPosts) delineators(-side)
+    }
+}
+
+/** A piece of the parking lot of a free ride: asphalt far to both sides, with rows of bays along its edges. */
+internal fun lotPiece(lanes: Int): MeshShape = meshShape {
+    val half = LOT_HALF.toFloat()
+    flat(-half..half, 0f, PIECE_LENGTH, 0f, Asphalt, Finish.ASPHALT)
+    for (side in listOf(-1f, 1f)) {
+        flat(side * (half - 0.3f) - 0.15f..side * (half - 0.3f) + 0.15f, 0f, PIECE_LENGTH, 0.012f, Line)
+        repeat((PIECE_LENGTH / BAY_EVERY).toInt()) { bay ->
+            val from = bay * BAY_EVERY
+            flat(side * (half - BAY_DEPTH / 2) - BAY_DEPTH / 2..side * (half - BAY_DEPTH / 2) + BAY_DEPTH / 2, from, from + 0.15f, 0.012f, Line)
+        }
     }
 }
 

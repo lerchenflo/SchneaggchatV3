@@ -449,7 +449,7 @@ internal class DetourWayShape(rail: Double, kind: ShortcutKind, private val size
 }
 
 /** All shortcuts of a race with their obstacles, chosen from the seed of its [road] as the bends are. */
-class RacerShortcuts(private val road: RacerRoad, lanes: Int, private val isOpen: Boolean = false) {
+class RacerShortcuts(private val road: RacerRoad, lanes: Int, private val isOpen: Boolean = false, private val hasLot: Boolean = false) {
     private val rail = railX(lanes)
     private val fence = rail + FENCE_AT
 
@@ -569,7 +569,7 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int, private val isOpen
      * Keywords: room, rail, fence, edge, held
      */
     fun roomAt(place: Double, x: Double): RoomAcross =
-        if (isLand(place, x)) RoomAcross(-fence, fence) else at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
+        if (hasLot && !isOpen && place < 0) RoomAcross(-LOT_HALF, LOT_HALF) else if (isLand(place, x)) RoomAcross(-fence, fence) else at(place)?.roomAt(place, x) ?: RoomAcross(-rail, rail)
 
     private fun isLand(place: Double, x: Double): Boolean = isOpen && !holds(place, x)
 

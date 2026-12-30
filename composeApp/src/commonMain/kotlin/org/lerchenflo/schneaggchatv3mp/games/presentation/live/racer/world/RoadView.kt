@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import io.github.erkko68.filament.MaterialInstance
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LOT_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MOST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.NORMAL_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerShortcuts
@@ -106,6 +107,7 @@ internal class RoadView(
     private val shortcuts: RacerShortcuts = RacerShortcuts(STRAIGHT_ROAD, lanes),
     private val isPass: Boolean = false,
     private val isDirtAt: (Double) -> Boolean = { false },
+    private val hasLot: Boolean = false,
 ) {
     /** Every one has its own paint, that is what knows how it bends. */
     private class Piece(val thing: StageThing, val paint: MaterialInstance)
@@ -115,6 +117,7 @@ internal class RoadView(
     private val pieces = List(count) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(count)
     private var surroundings = Surroundings.EVERYTHING
+    private val lot by lazy { stage.mesh(lotPiece(lanes)) }
     private val cover by lazy { stage.mesh(dirtCover(lanes)) }
     /** Over the pieces that are dirt track, made when the first one is. */
     private val covers = arrayOfNulls<Piece>(count)
@@ -172,6 +175,8 @@ internal class RoadView(
     }
 
     private fun meshAt(number: Int): StageMesh {
+        // Two pieces of parking lot behind the start
+        if (hasLot && number < 0 && number >= -(LOT_LENGTH / PIECE_LENGTH).toInt()) return lot
         if (isPass) return passPieceAt(number)
         val detour = detourAt(number)
         val plain = meshes.plain.takeIf { surroundings != Surroundings.EVERYTHING }
@@ -184,7 +189,7 @@ internal class RoadView(
         return if (gaps.isEmpty()) meshes.passPiece else openPieces.getOrPut(number) { stage.mesh(passPiece(lanes, gaps)) }
     }
 
-    private fun isDirt(number: Int): Boolean = isDirtAt((number + 0.5) * PIECE_LENGTH)
+    private fun isDirt(number: Int): Boolean = !(hasLot && number < 0) && isDirtAt((number + 0.5) * PIECE_LENGTH)
 
     private fun coverOf(index: Int): Piece = covers[index] ?: createPaint().let { Piece(stage.add(cover, it, litAs = LitThings.ROAD), it) }.also { covers[index] = it }
 

@@ -21,7 +21,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     val road = RacerRoad(match.overview.road, match.overview.curves, finish, match.overview.lanes)
     /** On a free ride nothing gets damaged, whatever the lobby says. */
-    val rules = RaceRules(match.overview.lanes, if (mode == RacerMode.FREE) CrashImpact.NONE else match.overview.impact, road, match.overview.hasDrift, match.overview.hasTraffic, match.overview.hasRails, match.overview.surface)
+    val rules = RaceRules(match.overview.lanes, if (mode == RacerMode.FREE) CrashImpact.NONE else match.overview.impact, road, match.overview.hasDrift, match.overview.hasTraffic, match.overview.hasRails, match.overview.surface, hasLot = mode == RacerMode.FREE)
 
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt

@@ -112,8 +112,10 @@ class DriveEvents {
 data class RaceRules(
     val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD, val hasDrift: Boolean = true, val hasTraffic: Boolean = true,
     val hasRails: Boolean = true, val surface: RoadSurface = RoadSurface.ASPHALT,
+    /** A free ride begins beside a big parking lot, see [isOnLot]. */
+    val hasLot: Boolean = false,
 ) {
-    val shortcuts = RacerShortcuts(road, lanes, isOpen = !hasRails)
+    val shortcuts = RacerShortcuts(road, lanes, isOpen = !hasRails, hasLot = hasLot)
 }
 
 /** One car: the own one on a phone, or one of a computer driver on the server. */
@@ -123,11 +125,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /** Only without rails. Both keep what was asked for, so every car has its own. */
     private val course by lazy { RacerCourse(rules.road) }
-    private val land by lazy { RacerLand(rules.road, rules.shortcuts.all, railX(rules.lanes)) }
+    private val land by lazy { RacerLand(rules.road, rules.shortcuts.all, railX(rules.lanes), rules.hasLot) }
 
     /** There are no rails here and no way has the car. The ways keep their rails for now. */
     private val isOpen: Boolean get() = !rules.hasRails && !rules.shortcuts.holds(state.place, state.x)
-    private val isOffRoad: Boolean get() = isOpen && !state.isOnRoad(rules.lanes)
+    private val isOffRoad: Boolean get() = isOpen && !state.isOnRoad(rules.lanes) && !rules.isOnLot(state)
 
     /** [advance] has come this far. */
     var time = startAt
@@ -358,6 +360,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /** A way counts as asphalt here: it has its own [RacerShortcuts.gripAt]. */
     private fun surface(): Surface = when {
+        rules.isOnLot(state) -> Surface.ASPHALT
         isOffRoad -> land.surfaceAt(state.place, state.x)
         rules.isDirtAt(state.place) && !rules.shortcuts.holds(state.place, state.x) -> Surface.DIRT
         else -> Surface.ASPHALT
@@ -379,9 +382,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val before = state
         val wasOffRoad = isOffRoad
         state = if (wasOffRoad) state.straightOnMap(seconds, course, rules.shortcuts) else state.straightOn(seconds, rules.shortcuts)
-        if (state.place >= BEHIND_START) return
+        // With rails the lot ends in a wall beside the road
+        val isLeavingLot = rules.hasLot && rules.hasRails && before.place < 0 && state.place >= 0 && !state.isOnRoad(rules.lanes)
+        if (isLeavingLot) state = before.copy(speed = 0.0, sideways = 0.0, turn = state.turn)
+        if (state.place >= if (rules.hasLot) BEHIND_LOT else BEHIND_START) return
         // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops
-        state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0, turn = state.turn) else state.copy(place = BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
+        state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0, turn = state.turn) else state.copy(place = if (rules.hasLot) BEHIND_LOT else BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
     }
 
     /**
@@ -565,6 +571,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** There is a barrier behind the start. */
         const val BEHIND_START = -60.0
+
+        /** With a parking lot the barrier is at its far end. */
+        const val BEHIND_LOT = -LOT_LENGTH + 5
     }
 }
 
@@ -650,3 +659,9 @@ fun RaceRules.isDirtAt(place: Double): Boolean {
     val first = chosenFrom(road.seed xor 0x5A5A, block * 2L + 1, BLOCK_PIECES - length + 1)
     return piece.mod(BLOCK_PIECES) - first in 0..<length
 }
+
+/**
+ * Whether a car is on the parking lot: flat asphalt on both sides of the road behind the start.
+ * Keywords: lot, parking, free ride, asphalt, drift
+ */
+fun RaceRules.isOnLot(state: CarState): Boolean = hasLot && state.place < 0 && abs(state.x) <= LOT_HALF
