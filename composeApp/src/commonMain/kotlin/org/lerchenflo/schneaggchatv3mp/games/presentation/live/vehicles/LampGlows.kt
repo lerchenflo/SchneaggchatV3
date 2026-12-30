@@ -22,17 +22,21 @@ private const val BRAKE_PER_METER = 0.013f
 private const val SMALLEST_BRAKE = 0.24f
 private const val BIGGEST_BRAKE = 1.4f
 
-/** Of the lamps on the right side, the left ones are opposite. */
+/** Of the lamps on the right side, the left ones are opposite. Null where the vehicle has no such lamp: a motorcycle has no indicators, and its brake light is in the middle. */
 internal class LampPlaces(body: MeshShape) {
     private val indicators = body.cornersWith(Finish.RIGHT_INDICATOR)
 
     /** A trailer has none. */
-    val frontIndicator: Point3? = indicators.minBy { it.z }.takeIf { it.z < 0f }
-    val rearIndicator: Point3 = indicators.maxBy { it.z }
+    val frontIndicator: Point3? = indicators.minByOrNull { it.z }?.takeIf { it.z < 0f }
+    val rearIndicator: Point3? = indicators.maxByOrNull { it.z }
 
-    val brakeLight: Point3 = body.cornersWith(Finish.REAR_LIGHT).filter { it.x > rearIndicator.x / 2 && it.z > rearIndicator.z - 1f }.middle()
+    val brakeLight: Point3? = body.cornersWith(Finish.REAR_LIGHT).filter { rearIndicator == null || it.x > rearIndicator.x / 2 && it.z > rearIndicator.z - 1f }.middle()
 
-    private fun List<Point3>.middle(): Point3 = fold(Point3.Zero, Point3::plus) * (1f / size)
+    /**
+     * Null when there are none.
+     * Keywords: middle, center, average, points, lamp
+     */
+    private fun List<Point3>.middle(): Point3? = if (isEmpty()) null else fold(Point3.Zero, Point3::plus) * (1f / size)
 }
 
 /** Balls of light, thick in the middle and nothing at their edge. */

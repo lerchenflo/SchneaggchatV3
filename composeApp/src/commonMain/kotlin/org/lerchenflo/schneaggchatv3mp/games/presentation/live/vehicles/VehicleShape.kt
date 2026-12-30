@@ -55,6 +55,7 @@ internal class VehicleShape(
             body = meshShape {
                 supermoto(CarSkins.Lacquer, hasWheels = false)
                 if (isEnduro) enduroGear(CarSkins.Lacquer)
+                motorcycleLamps()
                 motorcycleRider()
             },
             shadow = contactShadow(MOTORCYCLE_WIDTH, MOTORCYCLE_LENGTH),

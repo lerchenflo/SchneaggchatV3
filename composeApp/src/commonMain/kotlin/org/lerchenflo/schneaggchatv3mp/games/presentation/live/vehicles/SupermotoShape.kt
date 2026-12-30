@@ -17,9 +17,10 @@ private const val WHEEL = 0.3f
 private const val RIM = 0.215f
 private const val SPOKES = 6
 private const val FRONT_TIRE = 0.12f
+private const val REAR_TIRE = 0.16f
+
 /** So much wider is a tire with knobs. */
 private const val KNOBS = 0.04f
-private const val REAR_TIRE = 0.16f
 private const val BRAKE_DISC = 0.16f
 private val FrontHub = Point3(0f, WHEEL, -0.74f)
 private val RearHub = Point3(0f, WHEEL, 0.72f)
@@ -55,6 +56,15 @@ internal fun MeshBuilder.enduroGear(plastic: Skin) {
     for (side in Sides) solid(Point3(side * 0.38f, 1.09f, -0.36f), 0.1f, 0.12f, 0.06f, CarSkins.Plastic)
     plate(x = 0f, width = 0.22f, plastic, -0.5f to 1.05f, -0.56f to 1.06f, -0.44f to 1.34f, -0.4f to 1.33f)
     solid(Point3(0f, 1.01f, 0.86f), 0.3f, 0.2f, 0.26f, CarSkins.Plastic)
+}
+
+/**
+ * The headlight in the mask and the rear light under the seat, only for a motorcycle that is ridden.
+ * Keywords: lamps, headlight, rear light, brake, motorcycle
+ */
+internal fun MeshBuilder.motorcycleLamps() {
+    solid(Point3(0f, 0.86f, -0.53f), 0.12f, 0.1f, 0.05f, CarSkins.Lens)
+    solid(Point3(0f, 0.92f, 1.03f), 0.1f, 0.05f, 0.04f, CarSkins.RearLampBright)
 }
 
 /** Somebody who sits on it, leaning forward with the hands on the grips. */
