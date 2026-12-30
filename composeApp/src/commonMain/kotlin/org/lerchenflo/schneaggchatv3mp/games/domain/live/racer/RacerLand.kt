@@ -112,7 +112,7 @@ enum class Surface(val grip: Double, val speed: Double) {
 
 /**
  * The land around a [road] with its [ways], in the numbers of a map as [RacerCourse] has them. [edge]: from the middle of the road to where it ends. A car drives on
- * it as the picture shows it, because both ask here. Everybody who asks needs one of their own: it keeps what it has worked out.
+ * it as the picture shows it, because both ask here. It keeps what it has worked out, so only one thread may ask it, see [RaceRules.land].
  */
 class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, private val edge: Double, private val hasLot: Boolean = false) {
 

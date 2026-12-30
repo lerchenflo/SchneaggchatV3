@@ -240,7 +240,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     /** Counts from the first moment on when a pedal is held before the start. */
     fun control(controls: Controls) {
-        own?.takeIf { it.isDriving }?.control(controls)
+        own?.takeIf { it.isDriving }?.let { it.control(contacts.limited(it, drives, controls)) }
     }
 
     fun holdLightHorn(isHeld: Boolean) {

@@ -20,6 +20,13 @@ private const val OVER_BELOW = 0.01
 private const val GIVEN_FADES_SECONDS = 0.25
 private const val LONGEST_STEP_SECONDS = 0.05
 
+/** Whoever steers into the car beside it turns its nose only so far that it goes sideways faster than that one by this at most, in meters per second. The tires still hold against that. */
+private const val STEERS_IN_FASTER = 2.0
+
+/** Who comes from the side too fast for the tires is this far inside of the other car, in meters. Then it is stopped at once and parts again, so fast in meters per second. */
+private const val DEEP_INSIDE = 0.6
+private const val PARTS_AFTER_STOP = 1.0
+
 /** Two cars whose heights differ by more than this don't touch, in meters. */
 private const val OVER_EACH_OTHER = 1.8
 
@@ -79,10 +86,25 @@ class PlayerContacts(private val rules: RaceRules) {
         others.associateTo(seenStates) { it.userId to rules.seenFrom(own.state, it.state, course) }
         contacts.keys.retainAll(others.map { it.userId }.toSet())
         val touched = others.mapNotNull { other -> contactOf(own, other)?.let { other to it } }
-        val sideways = leanSideways(own, others, touched.filter { (_, contact) -> !contact.isAlong }.map { (other, _) -> other }, vehicles, now, seconds)
+        val beside = touched.filter { (_, contact) -> !contact.isAlong }
+        val sideways = leanSideways(own, others, beside.map { (other, _) -> other }, vehicles, now, seconds) + beside.sumOf { (other, contact) -> contact.stopInside(own, other) }
         val forward = touched.sumOf { (other, contact) -> contact.press(own, other, sideways, seconds) }
         passOn(own, others, seconds)
         return Shove(sideways, forward)
+    }
+
+    /**
+     * What is left of the [controls] of the [own] car: nobody can steer right through a car that is beside it. Without contact, off the road, in a slide and in a drift all of it.
+     * Keywords: steer, limit, wheel, beside, push, through, contact
+     */
+    fun limited(own: OwnDrive, others: Collection<Drive>, controls: Controls): Controls {
+        val car = own.state
+        if (car.isDrifting || car.isSliding || car.forward <= 0 || rules.groundOf(car) == CarGround.LAND) return controls
+        return others.fold(controls) { left, other ->
+            val contact = contacts[other.userId]?.takeIf { !it.isAlong } ?: return@fold left
+            val most = wheelFor(car, seen(other).sideways + contact.side * STEERS_IN_FASTER, rules.shortcuts.bendAt(car.place, car.x), own.values)
+            left.copy(steer = if (contact.side > 0) minOf(left.steer, most) else maxOf(left.steer, most))
+        }
     }
 
     private fun leanSideways(own: OwnDrive, others: List<OtherDrive>, beside: List<OtherDrive>, vehicles: Collection<Vehicle>, now: Long, seconds: Double): Double {
@@ -179,6 +201,15 @@ class PlayerContacts(private val rules: RaceRules) {
         val share = other.values.weight / (own.values.weight + other.values.weight)
         val slower = (side * (own.state.speed - seen(other).speed)).coerceAtLeast(0.0) * shareAfter(seconds, SAME_SPEED_SECONDS)
         return -side * share * (slower + minOf(depth, FARTHEST_ASIDE) * PRESSED_APART * seconds)
+    }
+
+    /**
+     * What the own car gets sideways when it is far inside of a car beside it and still goes on into it, else 0. In meters per second.
+     * Keywords: stop, ram, inside, sideways, through, push
+     */
+    private fun Contact.stopInside(own: OwnDrive, other: OtherDrive): Double {
+        val closing = side * (own.state.sideways - seen(other).sideways) + PARTS_AFTER_STOP
+        return if (closing > 0 && insideOf(own, other) > DEEP_INSIDE) -side * closing else 0.0
     }
 
     private fun shareAfter(seconds: Double, lasts: Double): Double = 1 - exp(-seconds / lasts)

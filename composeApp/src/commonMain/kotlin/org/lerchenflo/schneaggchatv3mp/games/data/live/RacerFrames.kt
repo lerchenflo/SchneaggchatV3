@@ -331,6 +331,8 @@ sealed interface RacerInput {
         val drift: Int,
         /** How far the front wheel of a motorcycle is up, in radians. */
         val wheelie: Double,
+        /** How high above the ground the car is in a jump, in meters. */
+        val air: Double,
     ) : RacerInput
 
     @Serializable
@@ -389,6 +391,7 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
     handbrake = controls.hasHandbrake,
     drift = state.drift,
     wheelie = state.wheelie,
+    air = airHeight,
 )
 
 /** [now]: the server's clock, a snapshot doesn't tell from when it is. */

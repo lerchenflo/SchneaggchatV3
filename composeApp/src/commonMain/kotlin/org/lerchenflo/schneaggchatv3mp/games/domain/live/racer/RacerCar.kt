@@ -131,6 +131,9 @@ data class RaceRules(
     val hasLot: Boolean = false,
 ) {
     val shortcuts = RacerShortcuts(road, lanes, isOpen = !hasRails, hasLot = hasLot)
+
+    /** Only needed without rails. One for all cars of a race, that is why only one thread may drive them: it keeps what it has worked out. */
+    val land: RacerLand by lazy { RacerLand(road, shortcuts.all, railX(lanes), hasLot) }
 }
 
 /** One car: the own one on a phone, or one of a computer driver on the server. */
@@ -138,9 +141,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     var state = start
         private set
 
-    /** Only without rails. Both keep what was asked for, so every car has its own. */
+    /** Only without rails. It keeps the place that was asked for last, so every car has its own. */
     private val course by lazy { RacerCourse(rules.road, rules.shortcuts.all) }
-    private val land by lazy { RacerLand(rules.road, rules.shortcuts.all, railX(rules.lanes), rules.hasLot) }
+    private val land: RacerLand get() = rules.land
 
     private val isOffRoad: Boolean get() = rules.groundOf(state) == CarGround.LAND
 

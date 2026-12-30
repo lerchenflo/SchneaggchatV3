@@ -2,12 +2,11 @@
 
 Read this first, then `docs/race-offroad-motorcycles-plan.md`: decisions, design, contract with the server, steps. The plan is approved. Delete this file when step 4 is done.
 
-## Where it stands (2026-12-30, after the review)
-- All of today's work was reviewed and fixed: houses are solid, jumps go on over the road, ways are entered without a jump, no rails in the picture without `rails`, a wooden fence at the end of the land, camera and effects at the height of the land, motorcycles no longer crash the app (they had no lamps).
-- App and server need the same shared files: the trees moved (none on ramps any more).
-- Done: everything of the plan except tricks in the air. Land, off-road driving, `rails`, back-to-road button, trees and houses solid, ramps and jumps, shortcuts left and entered from the side, contacts and hits with vehicle widths, free ride with parking lot (poles, cones), `surface` with dirt and mixed (signs), two motorcycles with turning wheels, fields.
-- Missing: tricks in the air (plan step 11, user: not important). Slower traffic on dirt is a server task, sent.
-- Open: phone test, above all how jumps feel (`FALLS`, `FLIES_FROM`, `STEEPEST_CLIMB` in `RacerCar.kt`, `RAMP_*` in `RacerLand.kt`). Then decide whether the default of `rails` becomes false (server told to keep true).
+## Where it stands (2026-12-30, evening)
+- Built and on the test version (app `d0e069e28`, server beta `f2431f2e`): everything of the plan except tricks in the air (user: not important), wheelies with a balance point, drift as in a kart game, driver's view, rolling down slopes, more kinds of bends on the pass, jumps from the land over the road, 120 km of road in a free ride.
+- Next version, app and server together: the pass goes up and down, a free ride starts standing, the height of a jump is sent (`air`), nobody steers through a car beside them, one `RacerLand` for all cars of a race (`RaceRules.land`).
+- After the user has driven it and accepted the driving: tune the computer drivers (server), decide the default of `rails`, look again at `game-110`.
+- App and server must always go out together when a shared race file changed: another road or other physics on one side puts cars back.
 
 ## Server session
 - Name "Handler file implementation", reach it with `ListAgents` + `SendMessage`. Only the app session changes the shared race files, only the server session its own files. It copies from commits, never from the working tree.

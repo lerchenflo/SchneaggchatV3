@@ -7,7 +7,6 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_TREE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FENCE_AT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoomAcross
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
-import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.groundOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.isDirtAt
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerLand
@@ -98,8 +97,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val healthBars = CarHealthSigns(stage)
     private val camera = RacerCamera(course)
 
-    /** Only without rails: the height of the land that cars stand on there. It keeps what was asked for, so it is not the one of the [LandView]. */
-    private val ground by lazy { RacerLand(race.road, race.rules.shortcuts.all, railX(race.rules.lanes), race.rules.hasLot) }
+    /** Only without rails: the height of the land that cars stand on there. The one that they drive on too, the [LandView] is built in another thread and has its own. */
+    private val ground: RacerLand get() = race.rules.land
 
     /** Where cars are on the map, and what stands on the land there. */
     private val map by lazy { RacerCourse(race.road, race.rules.shortcuts.all) }

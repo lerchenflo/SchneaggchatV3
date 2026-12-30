@@ -196,7 +196,7 @@ class OwnDrive(
 
     private fun report() {
         reportedAt = car.time
-        send(RacerMove.Drive(++number, epoch, CarReport(startsAt + car.time, car.state, car.controls)))
+        send(RacerMove.Drive(++number, epoch, CarReport(startsAt + car.time, car.state, car.controls, airHeight)))
     }
 
     private fun meet(hit: Hit) {

@@ -101,7 +101,14 @@ private const val LONGER_FOR_WAY = 40
 private const val PASS_SLOPE_AT_WAY = 0.045
 private const val SLOPE_CHANGES_WITHIN = 40.0
 
-/** The pass climbs this much in a meter, everywhere after the start. */
+/** The pass goes over a top and through a valley in turn, always in a hairpin with an even number: those have no way. So many of them lie between two such, and one or two pairs more. */
+private const val HAIRPINS_UNTIL_TOP = 4
+private const val PAIRS_MORE = 2
+
+/** Within so many meters the road goes over from climbing to falling. Less than the shortest hairpin is long. */
+private const val OVER_TOP_WITHIN = 60.0
+
+/** The pass climbs or falls this much in a meter, everywhere after the start. */
 private const val PASS_SLOPE = 0.13
 private const val PASS_STARTS_AT = 60.0
 private const val PASS_GETS_STEEP = 100.0
@@ -173,7 +180,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
     val detours: List<Detour>
 
     /**
-     * Only of an EXTREME road, in the order of the road: it climbs a mountain in legs, with a turn of the same angle after each, to the right and to
+     * Only of an EXTREME road, in the order of the road: it goes up and down a mountain in legs, with a turn of the same angle after each, to the right and to
      * the left in turn. So its direction swings between two values, and no leg ever crosses another one. Many legs have two smaller bends that cancel each other out.
      */
     val hairpins: List<TightBend>
@@ -193,7 +200,9 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
         bends = List(LONGEST_ROAD / PIECE) { piece -> found.filter { it.to > piece * PIECE && it.from < (piece + 1) * PIECE } }
     }
 
-    private val gentleParts: List<GentlePart> = passWays.map(::GentlePart)
+    /** From each top of a pass to the valley after it. */
+    private val downhill: List<Downhill> = findDownhill()
+    private val gentleParts: List<GentlePart> = passWays.map { GentlePart(it, direction = passDirectionAt((it.hairpin.from + it.hairpin.to) / 2)) }
     private val plateaus: List<Plateau> = findPlateaus()
     private val heights: List<Int> = List(LONGEST_ROAD / HILL, ::chooseHeight)
 
@@ -213,7 +222,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
 
     /** How much [heightAt] rises in a meter, below 0 downhill. */
     fun slopeAt(place: Double): Double {
-        if (curves == RoadCurves.EXTREME) return PASS_SLOPE * smooth((place - PASS_STARTS_AT) / PASS_GETS_STEEP) - gentleParts.sumOf { it.slopeAt(place) }
+        if (curves == RoadCurves.EXTREME) return PASS_SLOPE * (smooth((place - PASS_STARTS_AT) / PASS_GETS_STEEP) + passDirectionAt(place) - 1) - gentleParts.sumOf { it.slopeAt(place) }
         val hill = floor(place / HILL).toInt()
         val share = place / HILL - hill
         return (heightOf(hill + 1) - heightOf(hill)) * 6 * share * (1 - share) / HILL
@@ -270,16 +279,37 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
     private fun passHeightAt(place: Double): Double {
         val share = ((place - PASS_STARTS_AT) / PASS_GETS_STEEP).coerceIn(0.0, 1.0)
         val whileItGetsSteep = PASS_GETS_STEEP * share * share * share * (1 - share / 2)
-        return PASS_SLOPE * (whileItGetsSteep + (place - PASS_STARTS_AT - PASS_GETS_STEEP).coerceAtLeast(0.0)) - gentleParts.sumOf { it.heightAt(place) }
+        val fallen = 2 * downhill.sumOf { it.stretch.sumTo(place - it.from) }
+        return PASS_SLOPE * (whileItGetsSteep + (place - PASS_STARTS_AT - PASS_GETS_STEEP).coerceAtLeast(0.0) - fallen) - gentleParts.sumOf { it.heightAt(place) }
     }
 
-    /** Beside a way: how much less the pass climbs there than elsewhere. */
-    private class GentlePart(way: PassWay) {
+    /** Its soft ends lie in the hairpins of the top and of the valley. */
+    private class Downhill(val from: Double, to: Double) {
+        val stretch = SoftStretch(to - from, OVER_TOP_WITHIN)
+    }
+
+    /**
+     * Where a pass goes down. Behind the last top it does so to the end of the road.
+     * Keywords: pass, top, valley, down, hill, hairpin
+     */
+    private fun findDownhill(): List<Downhill> {
+        val turns = generateSequence(0) { it + HAIRPINS_UNTIL_TOP + 2 * draw(it, Choice.HEIGHT, PAIRS_MORE + 1) }.drop(1).takeWhile { it < hairpins.size }.map { hairpins[it].from }.toList()
+        return turns.chunked(2).map { Downhill(it.first(), to = it.getOrNull(1)?.plus(OVER_TOP_WITHIN) ?: (2.0 * LONGEST_ROAD)) }
+    }
+
+    /**
+     * 1 where a pass climbs, -1 where it falls, in between on a top and in a valley.
+     * Keywords: pass, up, down, direction, slope
+     */
+    private fun passDirectionAt(place: Double): Double = 1 - 2 * downhill.sumOf { it.stretch.at(place - it.from) }
+
+    /** Beside a way: how much less the pass climbs or falls there than elsewhere. [direction]: 1 where it climbs, -1 where it falls. */
+    private class GentlePart(way: PassWay, private val direction: Double) {
         private val from = way.from - SLOPE_CHANGES_WITHIN
         private val stretch = SoftStretch(way.to + SLOPE_CHANGES_WITHIN - from, SLOPE_CHANGES_WITHIN)
 
-        fun slopeAt(place: Double): Double = (PASS_SLOPE - PASS_SLOPE_AT_WAY) * stretch.at(place - from)
-        fun heightAt(place: Double): Double = (PASS_SLOPE - PASS_SLOPE_AT_WAY) * stretch.sumTo(place - from)
+        fun slopeAt(place: Double): Double = direction * (PASS_SLOPE - PASS_SLOPE_AT_WAY) * stretch.at(place - from)
+        fun heightAt(place: Double): Double = direction * (PASS_SLOPE - PASS_SLOPE_AT_WAY) * stretch.sumTo(place - from)
     }
 
     /**
