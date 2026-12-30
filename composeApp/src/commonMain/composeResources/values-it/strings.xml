@@ -4149,6 +4149,7 @@
     <string name="live_picture_fps">%1$d fps</string>
     <string name="live_ping">%1$d ms</string>
     <string name="live_racer_quality">Qualità grafica</string>
+    <string name="live_racer_drivers_view">Vista del pilota</string>
     <string name="live_racer_quality_automatic">Automatica</string>
     <string name="live_racer_quality_automatic_now">Automatica: %1$s</string>
     <string name="live_racer_quality_recommended">Consigliata per questo dispositivo: %1$s</string>

@@ -283,8 +283,10 @@ private fun MoreButton(isOpen: Boolean, blinker: BlinkerSide, isLit: Boolean, on
 internal fun BoxScope.DialOnly(numbers: RacerNumbers, needle: State<Float>) = Box(modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) { Dial(numbers, needle) }
 
 @Composable
-private fun Dial(numbers: RacerNumbers, needle: State<Float>, size: Dp = DIAL_SIZE) =
+private fun Dial(numbers: RacerNumbers, needle: State<Float>, size: Dp = DIAL_SIZE) = Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    if (numbers.wheelie > 0f) WheelieBalance(angle = numbers.wheelie)
     SpeedDial(kmh = numbers.kmh, topKmh = numbers.topKmh, needleKmh = needle, boostFill = numbers.boostFill, isBoosting = numbers.isBoosting, size = size)
+}
 
 @Composable
 private fun SteeringSwitch(steering: RacerSteering) {

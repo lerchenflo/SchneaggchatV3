@@ -93,6 +93,7 @@ class RacerLiveViewModel(
             RacerLiveAction.OnNextCar -> takeNextCar()
             is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
             is RacerLiveAction.OnPictureQualityChoose -> choosePicture(_state.value.picture.copy(chosen = action.quality))
+            is RacerLiveAction.OnDriversViewChange -> keepPicture(_state.value.picture.copy(isFromInside = action.isFromInside))
             is RacerLiveAction.OnPictureMeasured -> onPictureMeasured(action.measurement)
             is RacerLiveAction.OnSlowPictureDismiss -> dismissSlowPicture(action.isDeclined)
             RacerLiveAction.OnWatchNextClick -> _state.update { it.copy(chosenWatchedId = it.nextWatchedId) }

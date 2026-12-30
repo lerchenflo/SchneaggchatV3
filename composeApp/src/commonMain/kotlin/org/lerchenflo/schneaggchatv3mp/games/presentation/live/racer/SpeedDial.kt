@@ -1,5 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.WHEELIE_BALANCE
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.WHEELIE_FLIPS
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,4 +129,38 @@ internal fun rememberNeedle(race: RacerRace, followedId: String?): State<Float> 
 @Composable
 private fun SpeedDialPreview() {
     SchneaggchatTheme { SpeedDial(kmh = 187, topKmh = 230, needleKmh = remember { mutableFloatStateOf(187f) }, boostFill = 0.6f, isBoosting = false, size = 128.dp) }
+}
+
+private val BALANCE_WIDTH = 120.dp
+private val BALANCE_HEIGHT = 18.dp
+
+/** In radians to both sides of the balance point: here the front wheel hardly moves by itself. */
+private const val BALANCED_WITHIN = 0.12f
+
+/**
+ * How far the front wheel of a motorcycle is up, [angle] in radians: the marker goes from the left, front wheel on the road, to the right, where the rider falls off. In the
+ * middle part it balances, in the red one only the brake helps.
+ * Keywords: wheelie, balance, point, marker, bar, flip, brake
+ */
+@Composable
+internal fun WheelieBalance(angle: Float, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Canvas(modifier = modifier.size(BALANCE_WIDTH, BALANCE_HEIGHT).clip(CircleShape).background(colors.surface.copy(alpha = 0.8f))) {
+        fun at(radians: Float) = (radians / WHEELIE_FLIPS.toFloat()).coerceIn(0f, 1f) * size.width
+        val balance = WHEELIE_BALANCE.toFloat()
+        val from = at(balance - BALANCED_WITHIN)
+        val to = at(balance + BALANCED_WITHIN)
+        drawRect(colors.primary, topLeft = Offset(from, 0f), size = Size(to - from, size.height))
+        drawRect(colors.error, topLeft = Offset(to, 0f), size = Size(size.width - to, size.height))
+        val marker = 5.dp.toPx()
+        drawRect(colors.onSurface, topLeft = Offset((at(angle) - marker / 2).coerceIn(0f, size.width - marker), 0f), size = Size(marker, size.height))
+    }
+}
+
+@Preview
+@Composable
+private fun WheelieBalancePreview() {
+    SchneaggchatTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { listOf(0.3f, 0.85f, 1.2f).forEach { WheelieBalance(angle = it) } }
+    }
 }

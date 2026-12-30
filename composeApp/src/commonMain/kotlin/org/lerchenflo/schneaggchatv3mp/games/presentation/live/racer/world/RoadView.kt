@@ -23,8 +23,8 @@ private const val PIECES_NEAR = 1
 private const val PIECES_FAR = 3
 
 /** On a mountain pass one also sees the legs below and above. */
-private const val PASS_PIECES = 14
-private const val PASS_PIECES_BEHIND = 6
+private const val PASS_PIECES = 17
+private const val PASS_PIECES_BEHIND = 8
 
 /** What comes one after the other, places in [RoadMeshes.pieces]. After the last one it begins again. */
 private val Journey = listOf(0, 1, 2, 4, 3, 5, 5, 2, 0, 1, 0, 3, 2, 1)

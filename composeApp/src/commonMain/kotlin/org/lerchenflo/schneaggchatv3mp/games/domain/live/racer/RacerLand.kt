@@ -47,11 +47,10 @@ private const val SQUARE = 60
 private const val POINT_EVERY = 5
 private const val BEFORE_START = 300
 private const val AFTER_FINISH = 420
-private const val LONGEST_ROAD = 40_000
 
 /** From the edge of the road: level so far that no triangle of the ground cuts into the road, then it slowly becomes the land. */
-private const val LEVEL_ASIDE = 7.0
-private const val BLENDS_WITHIN = 9.0
+private const val LEVEL_ASIDE = 6.0
+private const val BLENDS_WITHIN = 5.0
 private const val BELOW_ROAD = 0.35
 
 /** From the edge of the road, in meters, and how high the verge is there. */

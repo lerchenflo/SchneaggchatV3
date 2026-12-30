@@ -21,8 +21,8 @@ enum class RoadCurves(val straight: Int, val tight: Int, val tightest: Int, val 
 /** [side]: 1 to the right, -1 to the left. [isSharp]: only whoever brakes hard before it stays on the road. */
 class TightBend(val from: Double, val to: Double, val side: Int, val radius: Int, val isSharp: Boolean)
 
-/** Farther than anybody gets in the longest race. Behind it the road is straight and flat. */
-private const val LONGEST_ROAD = 40_000
+/** Farther than anybody gets in the longest race, and more than half an hour of a free ride at full speed. Behind it the road is straight and flat, without any land. */
+internal const val LONGEST_ROAD = 120_000
 
 /** Every piece of the road has room for one bend. */
 private const val PIECE = 400
@@ -77,6 +77,19 @@ private const val SHORTEST_LEG = 150
 private const val LEG_STEP = 10
 private const val LEG_STEPS = 11
 private const val AFTER_LAST_HAIRPIN = 120
+
+/** A hairpin without a way beside it can be wider, by none, one or two of these in meters. */
+private const val WIDER_HAIRPIN = 8
+
+/** In percent of the legs: a bend to one side and right after it one back, so that not every turn goes to the other side. Such a leg is longer by [LONGER_FOR_BENDS]. */
+private const val LEG_BENDS_CHANCE = 65
+private const val LEG_BEND_RADIUS = 50
+private const val LEG_BEND_LENGTH = 38
+private const val LONGER_FOR_BENDS = 100
+
+/** They stay so far away from a hairpin, and from one with a way. All in meters. */
+private const val LEG_BENDS_FROM_HAIRPIN = 60
+private const val LEG_BENDS_FROM_WAY = 150
 
 /** In percent of every second hairpin: there a way leads from the leg below it to the one above. */
 private const val PASS_WAY_CHANCE = 80
@@ -160,8 +173,8 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
     val detours: List<Detour>
 
     /**
-     * Only of an EXTREME road, in the order of the road: it climbs a mountain in straight legs, with a turn of the same angle after each, to the right and to
-     * the left in turn. So its direction swings between two values, and no leg ever crosses another one.
+     * Only of an EXTREME road, in the order of the road: it climbs a mountain in legs, with a turn of the same angle after each, to the right and to
+     * the left in turn. So its direction swings between two values, and no leg ever crosses another one. Many legs have two smaller bends that cancel each other out.
      */
     val hairpins: List<TightBend>
 
@@ -175,7 +188,7 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
         val detours = mutableListOf<Detour>()
         val found = if (curves == RoadCurves.EXTREME) passBends(lanes) else bendsAndDetours(detours)
         this.detours = detours
-        hairpins = if (curves == RoadCurves.EXTREME) found.map(::tightBend) else emptyList()
+        hairpins = if (curves == RoadCurves.EXTREME) found.filter { it.isSharp }.map(::tightBend) else emptyList()
         passWays = hairpins.dropLast(1).withIndex().filter { (number, _) -> hasWay(number) }.map { (number, hairpin) -> PassWay(hairpin, PASS_KINDS[draw(number, Choice.SHORTCUT_KIND, PASS_KINDS.size)]) }
         bends = List(LONGEST_ROAD / PIECE) { piece -> found.filter { it.to > piece * PIECE && it.from < (piece + 1) * PIECE } }
     }
@@ -214,15 +227,43 @@ class RacerRoad(val seed: Long, val curves: RoadCurves, val finish: Double?, lan
 
     private fun tightBend(bend: Bend) = TightBend(bend.from.toDouble(), bend.to.toDouble(), bend.side, bend.radius, bend.isSharp)
 
+    /**
+     * All bends of a pass, one after the other: the hairpins, and the smaller ones in the legs between them.
+     * Keywords: pass, hairpins, bends, legs, order, road
+     */
     private fun passBends(lanes: Int): List<Bend> {
-        val radius = maxOf(SMALLEST_HAIRPIN, ceil(railX(lanes)).toInt() + BESIDE_LEGS)
-        val length = HAIRPIN_STARTS + HAIRPIN_TURN * radius / 1_000
+        val narrowest = maxOf(SMALLEST_HAIRPIN, ceil(railX(lanes)).toInt() + BESIDE_LEGS)
         val firstSide = if (draw(0, Choice.SIDE, 2) == 0) -1 else 1
-        fun leg(number: Int) = SHORTEST_LEG + draw(number, Choice.LENGTH, LEG_STEPS) * LEG_STEP + if (hasWay(number) || hasWay(number - 1)) LONGER_FOR_WAY else 0
-        fun hairpin(number: Int, from: Int) = Bend(from, from + length, radius, if (number % 2 == 0) firstSide else -firstSide, isTight = true, isSharp = true, HAIRPIN_STARTS)
         val last = (finish ?: LONGEST_ROAD.toDouble()) - AFTER_LAST_HAIRPIN
-        return generateSequence(0 to hairpin(0, FIRST_HAIRPIN)) { (number, before) -> number + 1 to hairpin(number + 1, before.to + leg(number + 1)) }
-            .map { (_, bend) -> bend }.takeWhile { it.to <= last }.toList()
+        val bends = mutableListOf<Bend>()
+        var number = 0
+        var from = FIRST_HAIRPIN
+        while (true) {
+            val radius = narrowest + if (hasWay(number)) 0 else WIDER_HAIRPIN * draw(number, Choice.RADIUS, 3)
+            val hairpin = Bend(from, from + HAIRPIN_STARTS + HAIRPIN_TURN * radius / 1_000, radius, if (number % 2 == 0) firstSide else -firstSide, isTight = true, isSharp = true, HAIRPIN_STARTS)
+            if (hairpin.to > last) return bends
+            bends += hairpin
+            number++
+            val hasBends = draw(number, Choice.BEND, 100) < LEG_BENDS_CHANCE
+            from = hairpin.to + legBefore(number) + if (hasBends) LONGER_FOR_BENDS else 0
+            if (hasBends) bends += legBends(number, hairpin.to, from).filter { it.to <= last }
+        }
+    }
+
+    /** How long the leg before the hairpin with this [number] is, in meters. */
+    private fun legBefore(number: Int): Int = SHORTEST_LEG + draw(number, Choice.LENGTH, LEG_STEPS) * LEG_STEP + if (hasWay(number) || hasWay(number - 1)) LONGER_FOR_WAY else 0
+
+    /**
+     * Two bends in the leg [from] one hairpin [to] the next one, which has this [number]: to one side, and back.
+     * Keywords: leg, bends, pass, side, between, hairpin
+     */
+    private fun legBends(number: Int, from: Int, to: Int): List<Bend> {
+        val earliest = from + if (hasWay(number - 1)) LEG_BENDS_FROM_WAY else LEG_BENDS_FROM_HAIRPIN
+        val latest = to - 2 * LEG_BEND_LENGTH - if (hasWay(number)) LEG_BENDS_FROM_WAY else LEG_BENDS_FROM_HAIRPIN
+        val first = earliest + draw(number, Choice.FROM, latest - earliest + 1)
+        val side = if (draw(number, Choice.STEEP, 2) == 0) -1 else 1
+        fun bend(start: Int, side: Int) = Bend(start, start + LEG_BEND_LENGTH, LEG_BEND_RADIUS, side, isTight = true, starts = HAIRPIN_STARTS)
+        return listOf(bend(first, side), bend(first + LEG_BEND_LENGTH, -side))
     }
 
     /** The sum of all slopes up to [place]. */

@@ -13,9 +13,11 @@ import kotlin.math.sin
 /**
  * [speed]: along the road, below 0 against the direction of the race. [sideways]: across it, to the right. [turn]: from the direction of the road to where the
  * nose points, from -PI to PI and positive to the right. [turnSpeed]: how fast the nose turns in the world, in a second, without the bend of the road.
- * [drift]: 1 while its driver drifts to the right, -1 to the left, else 0, see [driftedOn].
+ * [drift]: 1 while its driver drifts to the right, -1 to the left, else 0, see [driftedOn]. [wheelie]: how far the front wheel of a motorcycle is up, in radians.
  */
-data class CarState(val x: Double, val place: Double, val speed: Double, val sideways: Double, val turn: Double = 0.0, val turnSpeed: Double = 0.0, val drift: Int = 0) {
+data class CarState(
+    val x: Double, val place: Double, val speed: Double, val sideways: Double, val turn: Double = 0.0, val turnSpeed: Double = 0.0, val drift: Int = 0, val wheelie: Double = 0.0,
+) {
     /** Along the nose, below 0 backwards, and across it. */
     val forward: Double get() = speed * cos(turn) + sideways * sin(turn)
     val aside: Double get() = sideways * cos(turn) - speed * sin(turn)
@@ -159,8 +161,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     /** A person drives, so the car also reacts at once, see [turnAtOnceFor]. Computer drivers don't need it. */
     var isSteeredByHand = false
 
-    /** How long the front wheel has been up, in seconds. It counts no longer than [LONGEST_WHEELIE] until the pedals are let go. */
-    private var wheelieFor = 0.0
+    /** How fast the front wheel goes up, in radians per second, and how long ago the brake was let go, in seconds. */
+    private var wheelieSpeed = 0.0
+    private var sinceBrake = Double.MAX_VALUE
 
     /** How high above the land the car is, in meters: after it has driven over a ramp or a crest. */
     var airHeight = 0.0
@@ -240,7 +243,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: drift, end, hit, crash, slide, control
      */
     private fun breakOffDrift() {
-        state = state.copy(drift = 0)
+        state = state.copy(drift = 0, wheelie = 0.0)
     }
 
     /**
@@ -261,6 +264,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         this.protectedUntil = protectedUntil
         time = at
         turnedAtOnce = 0.0
+        if (next.wheelie == 0.0) wheelieSpeed = 0.0
         touching.clear()
         passing.clear()
         isAtRail = false
@@ -392,24 +396,60 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             goOn(seconds)
             return followGround(seconds)
         }
-        val side = if (isSpinning(time)) 0 else driftFrom(state, controls, wheel())
-        val isForced = isForcedLoose(seconds)
+        if (values.isMotorcycle) balance(seconds)
+        val isUp = state.wheelie > 0
+        val side = if (isUp || isSpinning(time)) 0 else driftFrom(state, controls, wheel())
+        val isForced = !isUp && isForcedLoose(seconds)
         if (side != 0) startDrift(side) else if (isForced) startDrift(sign(controls.steer).toInt())
         if (state.isDrifting) drift(seconds) else drive(seconds)
         fill(roadFillFor(state.isOnWrongSide(rules.lanes), state.speed, rules.hasTraffic) * seconds)
-        wheelieFor = if (values.isMotorcycle && !isSpinning(time) && canWheelie(state, controls)) wheelieFor + seconds else 0.0
-        if (wheelieFor > 0 && wheelieFor <= LONGEST_WHEELIE) fill(WHEELIE_FILL * seconds)
+        if (state.isInWheelie) fill(WHEELIE_FILL * seconds)
         goOn(seconds)
         followGround(seconds)
     }
+
+    /**
+     * The front wheel of a motorcycle: gas right after the brake lifts it, then the driver balances. Gas tips it back, the brake forward, and left alone it falls to the side
+     * of the balance that it is on. Too far back the rider falls off. What nobody steers on this phone or here just comes down slowly until the next report.
+     * Keywords: wheelie, balance, front wheel, gas, brake, flip, motorcycle
+     */
+    private fun balance(seconds: Double) {
+        val isPulling = controls.hasGas && !controls.hasBrake
+        if (state.wheelie == 0.0) {
+            val isBeginning = isSteeredByHand && isPulling && sinceBrake <= WHEELIE_AFTER_BRAKE && canBeginWheelie()
+            sinceBrake = if (controls.hasBrake) 0.0 else sinceBrake + seconds
+            if (!isBeginning) return
+            sinceBrake = Double.MAX_VALUE
+            wheelieSpeed = WHEELIE_BEGINS_WITH
+        }
+        if (!isSteeredByHand) {
+            state = state.copy(wheelie = (state.wheelie - WHEELIE_FADES * seconds).coerceAtLeast(0.0))
+            return
+        }
+        val pull = if (controls.hasBrake) -WHEELIE_BRAKE else if (isPulling) WHEELIE_GAS else 0.0
+        wheelieSpeed += (pull + WHEELIE_TIPS * (state.wheelie - WHEELIE_BALANCE) - WHEELIE_SLOWS * wheelieSpeed) * seconds
+        if (state.isSliding || state.forward < WHEELIE_LEAST_SPEED) wheelieSpeed = -WHEELIE_DROPS
+        val next = state.wheelie + wheelieSpeed * seconds
+        if (next >= WHEELIE_FLIPS) throwOff() else state = state.copy(wheelie = next.coerceAtLeast(0.0))
+    }
+
+    private fun canBeginWheelie(): Boolean =
+        state.forward in WHEELIE_SPEEDS && abs(controls.steer) <= WHEELIE_STEERS_UP_TO && !state.isDrifting && !state.isSliding && !isSpinning(time)
+
+    /**
+     * The speed along the nose after so many [seconds] on the rear wheel: nearly the same, only the brake takes some of it.
+     * Keywords: wheelie, speed, gas, brake, keep
+     */
+    private fun forwardInWheelie(seconds: Double): Double =
+        (state.forward + (if (controls.hasBrake) -WHEELIE_SLOWER else if (controls.hasGas) WHEELIE_FASTER else -WHEELIE_ROLL_OUT) * seconds).coerceAtLeast(0.0)
 
     /**
      * Off the road the car follows the ground up and down. Where that falls away faster than a car does, it flies until it meets it again.
      * Keywords: jump, air, fly, ramp, ground, gravity, land
      */
     private fun followGround(seconds: Double) {
-        // Who has jumped off the land flies on over the road and over a way
-        if (!isOffRoad && airHeight == 0.0) {
+        // Who has jumped off the land flies on over the road and over a way, and who comes up a steep slope onto the road takes off there
+        if (!isOffRoad && airHeight == 0.0 && climb < TAKES_OFF_FROM) {
             groundBefore = null
             return
         }
@@ -452,7 +492,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val slope = slopeAhead()
         val surface = surface()
         val strength = power * values.speedOn(surface)
-        val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, strength, slope)
+        val forward = if (state.wheelie > 0 && !isBoosting(time)) forwardInWheelie(seconds) else forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, strength, slope,
+            mostGas = if (isSteeredByHand && isOffRoad) TRACTION * values.gripOn(surface) else Double.MAX_VALUE, canRoll = isSteeredByHand && !isSpinning(time))
         // Loose ground stops a slide later
         state = state.moving(forward, asideAfter(state.aside, seconds * values.gripOn(surface)))
     }
@@ -536,7 +577,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * How far the wheel is turned, from -1 to 1, and how much of it the ground and a spin leave.
      * Keywords: steer, wheel, grip, spin, control
      */
-    private fun wheel(): Double = controls.steer.coerceIn(-1.0, 1.0) * grip() * if (isSpinning(time)) SPIN_CONTROL else 1.0
+    private fun wheel(): Double = controls.steer.coerceIn(-1.0, 1.0) * grip() * (if (isSpinning(time)) SPIN_CONTROL else 1.0) * if (state.wheelie > 0) WHEELIE_STEERS else 1.0
 
     /**
      * Moves the car straight on for [seconds], but not past the barrier behind the start.
@@ -671,7 +712,15 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      */
     private fun throwOffAfter(events: DriveEvents, known: Int) {
         if (!values.isMotorcycle || events.hits.drop(known).none { it.strength >= THROWN_OFF_FROM }) return
-        state = state.copy(speed = 0.0, sideways = 0.0, turnSpeed = 0.0)
+        throwOff()
+    }
+
+    /**
+     * The rider lies on the road and gets back on, protected for a moment.
+     * Keywords: fall, rider, motorcycle, off, flip, protect
+     */
+    private fun throwOff() {
+        state = state.copy(speed = 0.0, sideways = 0.0, turnSpeed = 0.0, wheelie = 0.0)
         loseControl(GETS_BACK_ON_MS)
         protectedUntil = maxOf(protectedUntil, time + GETS_BACK_ON_MS + PROTECTED_MS)
     }
@@ -740,6 +789,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** A bit harder than gravity, or a car would sail over every crest. In meters per second in a second. */
         private const val FALLS = 1.25 * GRAVITY
+
+        /** Slower upwards than this nobody jumps from the edge of the road, in meters per second. */
+        private const val TAKES_OFF_FROM = 1.5
 
         /** So long the springs take to follow the ground. */
         private const val SPRINGS_SECONDS = 0.15
@@ -872,15 +924,38 @@ fun RaceRules.isDirtAt(place: Double): Boolean {
  */
 fun RaceRules.isOnLot(state: CarState): Boolean = hasLot && state.place < 0 && abs(state.x) <= LOT_HALF
 
-/** So long a wheelie counts at most, in seconds, and how much of the boost it fills in one of them. */
-const val LONGEST_WHEELIE = 2.5
-const val WHEELIE_FILL = 0.12
-private val WHEELIE_SPEEDS = 1.0..16.0
-private const val WHEELIE_STEERS_UP_TO = 0.3
+/** The front wheel of a motorcycle, in radians from the ground: there it balances, and there it tips over backwards. */
+const val WHEELIE_BALANCE = 0.85
+const val WHEELIE_FLIPS = 1.35
 
-/**
- * Whether a motorcycle that drives so has its front wheel up: full gas from slow, nearly straight on.
- * Keywords: wheelie, motorcycle, front wheel, gas, trick
- */
-fun canWheelie(state: CarState, controls: Controls): Boolean =
-    controls.hasGas && !controls.hasBrake && abs(controls.steer) <= WHEELIE_STEERS_UP_TO && state.forward in WHEELIE_SPEEDS
+/** From this angle on a wheelie fills the boost, by so much in a second. */
+private const val WHEELIE_COUNTS_FROM = 0.4
+const val WHEELIE_FILL = 0.12
+
+/** Whether the front wheel is up far enough to fill the boost. */
+val CarState.isInWheelie: Boolean get() = wheelie >= WHEELIE_COUNTS_FROM
+
+/** A wheelie begins when the gas follows the brake within so many seconds, nearly straight on and not too fast, in meters per second. */
+private const val WHEELIE_AFTER_BRAKE = 0.25
+private const val WHEELIE_STEERS_UP_TO = 0.3
+private val WHEELIE_SPEEDS = 2.0..25.0
+
+/** Radians per second that the front wheel comes up with, and what then pulls at it, in radians per second in a second: gas, brake, and its weight for every radian away from the balance. */
+private const val WHEELIE_BEGINS_WITH = 2.4
+private const val WHEELIE_GAS = 1.1
+private const val WHEELIE_BRAKE = 4.0
+private const val WHEELIE_TIPS = 0.8
+private const val WHEELIE_SLOWS = 2.8
+
+/** So fast the front wheel comes down when nobody balances it any more, in radians per second. */
+private const val WHEELIE_DROPS = 2.0
+private const val WHEELIE_FADES = 0.6
+
+/** The speed hardly changes on the rear wheel, in meters per second in a second. Slower than the last one nobody balances. */
+private const val WHEELIE_FASTER = 0.6
+private const val WHEELIE_ROLL_OUT = 0.15
+private const val WHEELIE_SLOWER = 2.5
+private const val WHEELIE_LEAST_SPEED = 1.0
+
+/** Of the wheel, that works less with the front wheel up. */
+private const val WHEELIE_STEERS = 0.5

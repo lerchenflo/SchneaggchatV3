@@ -113,6 +113,7 @@ internal sealed interface RacerLiveAction {
     data class OnBlinkerPress(val button: BlinkerSide) : RacerLiveAction
     /** Null: automatic. */
     data class OnPictureQualityChoose(val quality: PictureQuality?) : RacerLiveAction
+    data class OnDriversViewChange(val isFromInside: Boolean) : RacerLiveAction
     data class OnPictureMeasured(val measurement: PictureMeasurement) : RacerLiveAction
 
     /** The message about the slow picture goes away. [isDeclined]: the player doesn't want to be asked again. */

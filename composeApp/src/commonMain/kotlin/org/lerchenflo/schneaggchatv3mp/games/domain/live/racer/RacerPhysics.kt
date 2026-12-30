@@ -159,28 +159,31 @@ const val GRAVITY = 9.81
 
 /**
  * What the pedals do in one second at this [speed], [topSpeed] is that of the gas. The brake wins over the gas. [slope] as in [RacerRoad.slopeAt], it
- * counts neither for the brake nor for a boost.
+ * counts neither for the brake nor for a boost. [mostGas]: more than this the tires can't bring onto the ground, in meters per second in a second.
+ * Keywords: acceleration, gas, brake, boost, slope, traction, speed
  */
-fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, topSpeed: Double = car.topSpeed, slope: Double = 0.0): Double = when {
+fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, topSpeed: Double = car.topSpeed, slope: Double = 0.0, mostGas: Double = Double.MAX_VALUE): Double = when {
     hasBrake -> -BRAKE_FORCE
     isBoosting -> BOOST_FORCE
     speed > topSpeed -> -OVER_TOP_BRAKE
-    hasGas -> car.gas * (GAS_FORCE * (1 - (speed / topSpeed) * (speed / topSpeed)) + GAS_AT_TOP) - GRAVITY * slope
+    hasGas -> minOf(car.gas * (GAS_FORCE * (1 - (speed / topSpeed) * (speed / topSpeed)) + GAS_AT_TOP), mostGas) - GRAVITY * slope
     else -> -ROLL_OUT - AIR_DRAG * speed * speed - GRAVITY * slope
 }
 
 /**
  * Along the nose, below 0 backwards. Gas alone ends at the top speed of the [car], and one that is faster comes down to it, not below.
  * [power]: what hard hits have left of the top speed, from 0 to 1. A boost is always as fast as in a new car. [slope] in the direction of the nose.
- * The handbrake locks the rear wheels, so gas and boost do nothing then.
+ * The handbrake locks the rear wheels, so gas and boost do nothing then. [mostGas] as in [accelerationAt]. [canRoll]: without a pedal the car rolls down a slope, also backwards.
  * Keywords: speed, gas, brake, boost, reverse, hill, accelerate, seconds
  */
-fun forwardAfter(forward: Double, seconds: Double, controls: Controls, isBoosting: Boolean, car: CarValues, power: Double = 1.0, slope: Double = 0.0): Double {
+fun forwardAfter(forward: Double, seconds: Double, controls: Controls, isBoosting: Boolean, car: CarValues, power: Double = 1.0, slope: Double = 0.0, mostGas: Double = Double.MAX_VALUE, canRoll: Boolean = false): Double {
+    val isFree = canRoll && !isBoosting && !controls.hasGas && !controls.hasBrake && !controls.hasHandbrake
+    if (isFree && forward < ROLLS_FREE_UP_TO && GRAVITY * abs(slope) > ROLLS_FROM) return rolledAfter(forward, seconds, slope)
     val topSpeed = car.topSpeed * power
     // Beside a rail a tiny rest of the speed never goes away, that is standing too
     if (forward < 0 || forward < STANDS && controls.hasBrake) return backwardsAfter(forward, seconds, controls, car, slope)
     val isLocked = controls.hasHandbrake && !controls.hasBrake
-    val next = forward + (if (isLocked) -HANDBRAKE_FORCE else accelerationAt(forward, controls.hasGas, controls.hasBrake, isBoosting, car, topSpeed, slope)) * seconds
+    val next = forward + (if (isLocked) -HANDBRAKE_FORCE else accelerationAt(forward, controls.hasGas, controls.hasBrake, isBoosting, car, topSpeed, slope, mostGas)) * seconds
     return when {
         isBoosting -> minOf(next, car.boostSpeed)
         // Also the end of rolling out: the reverse gear comes in the next step
@@ -189,6 +192,23 @@ fun forwardAfter(forward: Double, seconds: Double, controls: Controls, isBoostin
         controls.hasBrake -> next
         else -> maxOf(next, topSpeed)
     }
+}
+
+/** A car that nobody holds rolls from this pull on, in meters per second in a second, up to this fast forwards and never faster than this backwards, in meters per second. */
+private const val ROLLS_FROM = 0.4
+private const val ROLLS_FREE_UP_TO = 6.0
+private const val ROLLS_BACK_AT_MOST = 12.0
+
+/** What the tires of a car made for the land bring onto it at most, in meters per second in a second. A street car has less of it, see [CarValues.gripOn]. */
+const val TRACTION = 1.6 * GRAVITY
+
+/**
+ * The speed along the nose of a slow car that nobody holds, after so many [seconds] on a [slope].
+ * Keywords: roll, slope, downhill, backwards, neutral, stand
+ */
+private fun rolledAfter(forward: Double, seconds: Double, slope: Double): Double {
+    val direction = if (forward != 0.0) sign(forward) else -sign(slope)
+    return (forward + (-GRAVITY * slope - ROLLS_FROM * direction) * seconds).coerceAtLeast(-ROLLS_BACK_AT_MOST)
 }
 
 /**

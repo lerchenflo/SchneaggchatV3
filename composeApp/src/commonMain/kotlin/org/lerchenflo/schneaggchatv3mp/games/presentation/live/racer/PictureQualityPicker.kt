@@ -30,6 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ValueSlider
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.close
 import schneaggchatv3mp.composeapp.generated.resources.live_picture_fps
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_drivers_view
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_quality
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_quality_automatic
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_quality_automatic_now
@@ -100,6 +101,11 @@ internal fun PictureQualityPicker(picture: RacerPicture, onAction: (RacerLiveAct
                 contentDescription = title
                 stateDescription = name
             },
+        )
+        FilterChip(
+            selected = picture.isFromInside,
+            onClick = { onAction(RacerLiveAction.OnDriversViewChange(!picture.isFromInside)) },
+            label = { Text(stringResource(Res.string.live_racer_drivers_view)) },
         )
         picture.recommended?.let { Text(text = stringResource(Res.string.live_racer_quality_recommended, stringResource(it.label)), style = MaterialTheme.typography.bodySmall) }
     }

@@ -102,6 +102,16 @@ private const val HILL_WITHIN_SECONDS = 0.25f
 private const val STAYS_BELOW_FLIGHT = 0.5f
 private const val FLIGHT_WITHIN_SECONDS = 0.3f
 
+/** Through the eyes of the driver: how wide the view is, what is left of its changes with the speed, and by which share it leans and looks up with a motorcycle. */
+private const val INSIDE_OPENING = 58f
+private const val INSIDE_OPENING_UPRIGHT = 84f
+private const val INSIDE_EFFECT = 0.5f
+private const val INSIDE_LEANS = 0.6f
+
+/** In meters at [LOOKS_AHEAD]. */
+private const val INSIDE_LOOKS_DOWN = 0.7f
+private const val INSIDE_LOOKS_UP = 0.5f
+
 /** Never lower above the land, in meters: behind a car that drives down a slope the land is higher. */
 private const val ABOVE_LAND = 0.9f
 
@@ -200,11 +210,12 @@ internal class RacerCamera(private val course: StageCourse?) {
 
     /**
      * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way, [isInTunnel]: in a narrow one.
+     * [isFromInside]: through the eyes of the driver, but only while they drive forwards and nothing is shown around the car.
      * [untilStart]: in seconds, before the start it comes down from high above the land. [slope]: of the ground under the car, the picture goes up and down with it but never tilts to a side.
      * [landBelow]: how high the land is above the road at the car, so many meters to the right of the car and ahead of it along the road.
      * Keywords: camera, chase, behind, eye, target, picture, follow
      */
-    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera, slope: SlopeUnder, landBelow: (Float, Float) -> Float) {
+    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, isFromInside: Boolean, seconds: Float, camera: StageCamera, slope: SlopeUnder, landBelow: (Float, Float) -> Float) {
         passed += seconds
         sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat().coerceIn(-SIDE_FORCE_AT_MOST, SIDE_FORCE_AT_MOST), seconds)
         speedShare.follow(shareBetween(abs(state.pace).toFloat(), EFFECT_FROM_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
@@ -226,6 +237,8 @@ internal class RacerCamera(private val course: StageCourse?) {
         val fast = speedShare.value.coerceAtLeast(0f).pow(EFFECT_CURVE)
         val upright = 1f - shareBetween(camera.aspect, UPRIGHT_BELOW_ASPECT, SIDEWAYS_FROM_ASPECT)
         val usual = mix(BEHIND, BEHIND_UPRIGHT, upright) - CLOSER_AT_TOP_SPEED * fast + BEHIND_IN_DRIFT * drift.value - punch.value + (car.length - NORMAL_LENGTH).coerceAtLeast(0f) / 2
+        val wider = OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value
+        if (isFromInside && !looksBack && around == 0f && untilStart <= 0f) return lookFromInside(car, mix(INSIDE_OPENING, INSIDE_OPENING_UPRIGHT, upright) + wider * INSIDE_EFFECT, camera)
         val behind = mix(usual, minOf(usual, car.length / 2 + BEHIND_IN_TUNNEL), narrow.value)
         val overRoof = if (car.height > HIGH_ROOF) car.height + OVER_ROOF else 0f
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
@@ -247,8 +260,28 @@ internal class RacerCamera(private val course: StageCourse?) {
         camera.lookFrom(
             eye = eye.copy(y = maxOf(eye.y, landBelow(eye.x - car.x, car.z - eye.z) + ABOVE_LAND)),
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high + onLand,
-            opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
+            opening = mix(OPENING, OPENING_UPRIGHT, upright) + wider * (1f - share),
             tilt = sideForce.value * TILT_PER_FORCE * if (looksBack) -1 else 1,
+            watched = Point3(car.x, car.ground, car.z),
+            isLevel = true,
+        )
+    }
+
+    /**
+     * The picture that the driver of the [car] has: it turns with the nose at once. [opening] in degrees.
+     * Keywords: first person, driver, eye, inside, cockpit, view
+     */
+    private fun lookFromInside(car: DriverFigure, opening: Float, camera: StageCamera) {
+        val right = -sin(car.turn)
+        val back = -cos(car.turn)
+        val rises = climbs.value + sin(car.looksUpBy) * INSIDE_LOOKS_UP
+        val height = car.y + car.driversEye.height
+        val eye = Point3(car.x + right * car.driversEye.ahead, height + climbs.value * car.driversEye.ahead, car.z + back * car.driversEye.ahead) + shake()
+        camera.lookFrom(
+            eye = eye,
+            target = eye + Point3(right * LOOKS_AHEAD, rises * LOOKS_AHEAD - INSIDE_LOOKS_DOWN, back * LOOKS_AHEAD),
+            opening = opening,
+            tilt = sideForce.value * TILT_PER_FORCE + car.leansBy * INSIDE_LEANS,
             watched = Point3(car.x, car.ground, car.z),
             isLevel = true,
         )

@@ -22,6 +22,7 @@ internal class VehicleModel(shape: VehicleShape, upload: (MeshShape) -> StageMes
     val indicatorGlow: StageMesh = upload(indicatorGlowShape())
     val brakeGlow: StageMesh = upload(brakeGlowShape())
     val lamps: LampPlaces = shape.lamps
+    val driversEye: DriversEye = DriversEye.of(shape.body)
     val axles: List<VehicleAxle<StageMesh>> = shape.axles.map { it.mesh }.distinct().associateWith(upload).let { meshes ->
         shape.axles.map { VehicleAxle(meshes.getValue(it.mesh), it.at, it.radius, it.x, it.isSteered) }
     }
@@ -55,6 +56,7 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
     private var turn = 0f
 
     val height: Float get() = model.height
+    val driversEye: DriversEye get() = model.driversEye
     val length: Float get() = model.length
 
     var isShown = false
@@ -170,5 +172,25 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
 
         /** Higher above the road it doesn't darken it any more. */
         const val SHADOW_UNTIL_HEIGHT = 7f
+    }
+}
+
+/** Where the driver looks from: [height] above the ground and [ahead] of the middle of the vehicle, in meters. */
+internal class DriversEye(val height: Float, val ahead: Float) {
+    companion object {
+        private const val HEIGHT_SHARE = 0.8f
+        private const val LOWEST = 1.05f
+        private const val HIGHEST = 1.7f
+        private const val BEFORE_BODY = 0.55f
+
+        /**
+         * Right before everything of the [body] that is as high as the eyes, so that no part of it is in the way and the bonnet is still seen.
+         * Keywords: driver, eye, view, windscreen, first person, camera, mesh
+         */
+        fun of(body: MeshShape): DriversEye {
+            val corners = (0 until body.cornerCount).map { body.positions[it * 3 + 1] to -body.positions[it * 3 + 2] }
+            val height = (corners.maxOf { (up, _) -> up } * HEIGHT_SHARE).coerceIn(LOWEST, HIGHEST)
+            return DriversEye(height, ahead = (corners.filter { (up, _) -> up >= height - 0.1f }.maxOfOrNull { (_, ahead) -> ahead } ?: 0f) + BEFORE_BODY)
+        }
     }
 }

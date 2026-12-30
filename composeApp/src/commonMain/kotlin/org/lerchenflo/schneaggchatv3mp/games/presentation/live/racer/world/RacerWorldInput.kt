@@ -13,6 +13,8 @@ internal class RacerWorldInput(
     val controls: () -> Controls,
     /** The own driver wants to see what is behind. */
     val looksBack: () -> Boolean,
+    /** Through the eyes of the driver. */
+    val isFromInside: () -> Boolean,
     /** Whom the camera drives after. */
     val followedId: () -> String?,
     /** Null as long as it is not loaded. */

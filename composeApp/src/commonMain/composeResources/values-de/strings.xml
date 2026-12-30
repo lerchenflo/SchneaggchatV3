@@ -4155,6 +4155,7 @@
     <string name="live_picture_fps">%1$d fps</string>
     <string name="live_ping">%1$d ms</string>
     <string name="live_racer_quality">Bildqualität</string>
+    <string name="live_racer_drivers_view">Fahrersicht</string>
     <string name="live_racer_quality_automatic">Automatisch</string>
     <string name="live_racer_quality_automatic_now">Automatisch: %1$s</string>
     <string name="live_racer_quality_recommended">Empfohlen für dieses Gerät: %1$s</string>

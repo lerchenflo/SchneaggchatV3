@@ -299,6 +299,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-110` · S · no code · Brennerautobahn: hairpins at 60 km/h, look again with the user once drifting is tested (games.md)
 - `game-111` · M · Brennerautobahn: with full steer one drives through a car whose phone is silent (games.md)
 - `game-115` · S · Brennerautobahn: send the height of a jump, so the server rams nobody in the air (games.md)
+- `game-116` · S · Brennerautobahn: the road of a free ride ends after 120 km (games.md)
 - `game-101` · L · Not now, decide with the user first: Brennerautobahn: catch-up motorcycle and gadgets (games.md)
 - `game-93` · L · Optional, not now: Brennerautobahn: roadblocks that close one lane, app and server together (games.md)
 

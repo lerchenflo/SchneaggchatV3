@@ -15,7 +15,7 @@ private const val STEPS_PER_NODE = 4
 private const val WAY_EVENS_OUT = 60.0
 
 /** The nearest place of the road is looked for so many meters ahead and behind. That is more than two legs of a pass. */
-private const val SEARCHED_WITHIN = 700.0
+private const val SEARCHED_WITHIN = 880.0
 private const val MOST_SEARCH_STEPS = 12
 private const val FOUND_WITHIN = 1e-6
 private const val HALVED_TIMES = 30

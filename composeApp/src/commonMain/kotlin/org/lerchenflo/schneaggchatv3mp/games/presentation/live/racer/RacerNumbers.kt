@@ -45,6 +45,8 @@ internal data class RacerNumbers(
     val metres: Int = 0,
     /** From 0 to 1. */
     val boostFill: Float = 0f,
+    /** How far the own front wheel is up, in radians, 0: both wheels are down. */
+    val wheelie: Float = 0f,
     val isBoosting: Boolean = false,
     /** Off the road and hardly moving: there is a button to get back. */
     val isStuck: Boolean = false,
@@ -115,6 +117,7 @@ private fun RacerRace.numbersOf(userId: String?): RacerNumbers {
         drivers = ranked.size,
         metres = (finish?.let { it - place } ?: place).toInt().coerceAtLeast(0),
         boostFill = own?.boostFill?.toFloat() ?: 0f,
+        wheelie = own?.takeIf { it.isDriving }?.state?.wheelie?.toFloat() ?: 0f,
         isBoosting = drive.isBoosting(now),
         isStuck = own?.isStuck == true,
         canChangeCar = own != null && mode == RacerMode.FREE,

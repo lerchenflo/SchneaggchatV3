@@ -216,7 +216,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         // Nothing holds the camera back where the land is open, also while the car only crosses the road or a way
         val isOpen = !race.rules.hasRails && !isInTunnel(followed.shown)
         val room = if (isOpen) RoomAcross(-FENCE_AT, FENCE_AT) else race.rules.shortcuts.roomAt(followed.shown.place, followed.shown.x)
-        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera, slopeUnder(followed.shown)) { right, ahead -> landBelow(followed.shown, right, ahead) }
+        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, isFromInside = input.isFromInside() && followed.isDriving && !film.isRunning, seconds, camera, slopeUnder(followed.shown)) { right, ahead -> landBelow(followed.shown, right, ahead) }
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
         val watched = Point3(figure.x, figure.ground, figure.z)

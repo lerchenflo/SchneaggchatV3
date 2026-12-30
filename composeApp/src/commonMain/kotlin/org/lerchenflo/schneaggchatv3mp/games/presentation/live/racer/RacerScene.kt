@@ -67,6 +67,7 @@ internal fun RacerScene(
     val workshop = rememberCoroutineScope()
     val files by rememberMaterialFiles(onFailed)
     val pictures by rememberUpdatedState(rememberStagePictures(users))
+    val currentPicture by rememberUpdatedState(picture)
     val currentFollowedId by rememberUpdatedState(followedId)
     val control = rememberPictureControl(picture, onMeasured)
     val currentSteering by rememberUpdatedState(steering)
@@ -84,6 +85,7 @@ internal fun RacerScene(
                 serverTimeAt = clock::exactTimeAt,
                 controls = { currentSteering.controls(kmh = race.own?.let { (abs(it.state.pace) / KMH).toFloat() } ?: 0f) },
                 looksBack = { currentSteering.looksBack },
+                isFromInside = { currentPicture.isFromInside },
                 followedId = { currentFollowedId },
                 pictureOf = { userId -> pictures[userId] },
             ),

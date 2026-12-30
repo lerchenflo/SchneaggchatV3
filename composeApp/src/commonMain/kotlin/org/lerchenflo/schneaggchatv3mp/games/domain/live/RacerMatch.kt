@@ -41,9 +41,10 @@ const val LAST_CAR_VERSION = 1
 /**
  * How the race looks on this device. [chosen] by the player, null: the device finds it out by itself. [recommended]: what it managed so far,
  * null before the first race. [isProposalDeclined]: the player doesn't want to be asked again.
+ * [isFromInside]: seen through the eyes of the driver.
  */
 @Serializable
-data class RacerPicture(val chosen: PictureQuality? = null, val recommended: PictureQuality? = null, val isProposalDeclined: Boolean = false)
+data class RacerPicture(val chosen: PictureQuality? = null, val recommended: PictureQuality? = null, val isProposalDeclined: Boolean = false, val isFromInside: Boolean = false)
 
 object RacerPictureSlot : GameSaveSlot {
     // Part of the stored key: never change it once shipped
