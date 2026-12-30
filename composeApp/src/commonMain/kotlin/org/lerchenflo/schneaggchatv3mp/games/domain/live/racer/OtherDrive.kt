@@ -59,7 +59,8 @@ class OtherDrive(
         car.putTo(next.state, next.millis(), boostUntil = status.boostUntil - startsAt)
         car.controls = next.controls
         val told = guessAt(now)
-        if (abs(shown.place - told.place) > JUMPS_FROM) return stopSliding()
+        // Onto a way or off it the numbers across change by far more than a car moves
+        if (abs(shown.place - told.place) > JUMPS_FROM || abs(shown.x - told.x) > JUMPS_FROM) return stopSliding()
         sidewaysOffset = FadingOffset(shown.x - told.x, since = now, CATCH_UP_SIDEWAYS_MILLIS)
         alongOffset = FadingOffset(shown.place - told.place, since = now, CATCH_UP_ALONG_MILLIS)
         turnOffset = FadingOffset(wrapped(shown.turn - told.turn), since = now, CATCH_UP_SIDEWAYS_MILLIS)

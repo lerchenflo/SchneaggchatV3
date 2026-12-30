@@ -203,18 +203,20 @@ internal class RacerCamera(private val course: StageCourse?) {
         val above = maxOf(mix(ABOVE, ABOVE_UPRIGHT, upright) - LOWER_AT_TOP_SPEED * fast, overRoof)
         val away = behindWithin(room, car.x, behind)
         val chase = Point3(car.x - sin(angle) * away, above, car.z + cos(angle) * away)
-        val ahead = Point3(car.x + sin(angle) * LOOKS_AHEAD, LOOKS_AT_HEIGHT + car.y * LOOKS_AFTER_FLIGHT + overHill(car), car.z - cos(angle) * LOOKS_AHEAD)
+        val ahead = Point3(car.x + sin(angle) * LOOKS_AHEAD, LOOKS_AT_HEIGHT + (car.y - car.ground) * LOOKS_AFTER_FLIGHT + overHill(car), car.z - cos(angle) * LOOKS_AHEAD)
         val way = around * 2 * PI.toFloat()
         val beside = Point3(car.x + sin(way) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(way) * sin(way), car.z + cos(way) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
         val share = shareBetween(minOf(around, 1f - around), 0f, 0.12f)
         val high = comeDown(untilStart, seconds)
+        // In the land beside the road everything goes up and down with the car
+        val onLand = Point3(0f, car.ground, 0f)
         camera.lookFrom(
-            eye = chase * (1f - share) + beside * share + shake() + FromBehind * high,
-            target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high,
+            eye = chase * (1f - share) + beside * share + shake() + FromBehind * high + onLand,
+            target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high + onLand,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
             tilt = sideForce.value * TILT_PER_FORCE * if (looksBack) -1 else 1,
-            watched = Point3(car.x, 0f, car.z),
+            watched = Point3(car.x, car.ground, car.z),
         )
     }
 

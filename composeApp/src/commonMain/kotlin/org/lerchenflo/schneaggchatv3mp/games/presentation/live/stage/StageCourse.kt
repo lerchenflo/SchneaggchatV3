@@ -5,6 +5,7 @@ import io.github.erkko68.filament.MaterialInstance
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.COURSE_NODE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** As in runner_lacquer.mat, enough for [COURSE_PIECE] meters. */
@@ -18,6 +19,10 @@ private const val ROOM_INSIDE = 0.8f
 private const val LAND_ASIDE = 210f
 private const val LAND_BELOW = 25f
 private const val LAND_ABOVE = 75f
+
+/** So far from the middle of the road things lean with its slope, then less and less. In meters. */
+private const val SLOPED_UP_TO = 10f
+private const val SLOPE_FADES_WITHIN = 8f
 
 /**
  * Puts what is placed along a straight track onto the [road] with its bends and hills. Everything is still placed as if it ran straight towards -z, only while drawing it
@@ -34,7 +39,8 @@ internal class StageCourse(private val road: RacerCourse) {
             val column = offset + axis * 4
             turn(matrix, column, right = matrix[column], up = matrix[column + 1], back = matrix[column + 2])
         }
-        turn(matrix, offset + 12, right = aside - road.middle.toFloat(), up = above, back = 0f)
+        val right = aside - road.middle.toFloat()
+        turn(matrix, offset + 12, right = right, up = above, back = upright(right, above))
         matrix[offset + 12] += road.east.toFloat()
         matrix[offset + 13] += road.height.toFloat()
         matrix[offset + 14] -= road.north.toFloat()
@@ -52,6 +58,13 @@ internal class StageCourse(private val road: RacerCourse) {
         target[offset + 2] = aheadX * right + aheadZ * onwards
     }
 
+    /**
+     * What to move back so that something far beside the road is straight above its place and does not lean with the slope of the road.
+     * Keywords: slope, upright, land, offroad, height, shift
+     */
+    private fun upright(right: Float, above: Float): Float =
+        -road.slope.toFloat() * above * ((abs(right) - SLOPED_UP_TO) / SLOPE_FADES_WITHIN).coerceIn(0f, 1f)
+
     private fun turned(right: Float, up: Float, back: Float): Point3 = FloatArray(3).let {
         turn(it, 0, right, up, back)
         Point3(it[0], it[1], it[2])
@@ -62,7 +75,8 @@ internal class StageCourse(private val road: RacerCourse) {
     /** Where [point] of the straight track is, seen as if the track went on straight from [from]. [aside]: of who decides whether that is on a side way. */
     fun carry(point: Point3, from: Point3 = point, aside: Float = from.x): Point3 {
         road.goTo(-from.z.toDouble(), from.x.toDouble(), watched = aside.toDouble())
-        return here + turned(point.x - road.middle.toFloat(), point.y, point.z - from.z)
+        val right = point.x - road.middle.toFloat()
+        return here + turned(right, point.y, point.z - from.z + upright(right, point.y))
     }
 
     /** The same for a direction. */

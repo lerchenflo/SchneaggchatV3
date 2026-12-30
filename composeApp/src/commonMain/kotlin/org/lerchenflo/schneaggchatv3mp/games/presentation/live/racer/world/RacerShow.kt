@@ -2,6 +2,11 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.groundOf
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerLand
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarGround
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
@@ -83,6 +88,16 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val healthBars = CarHealthSigns(stage)
     private val camera = RacerCamera(course)
 
+    /** Only without rails: the height of the land that cars stand on there. It keeps what was asked for, so it is not the one of the [LandView]. */
+    private val ground by lazy { RacerLand(race.road, race.rules.shortcuts.all, railX(race.rules.lanes)) }
+
+    /**
+     * How high above the road a car stands in the land beside it, in meters. 0 on the road and on a way.
+     * Keywords: ground, height, land, offroad, lift, car
+     */
+    private fun groundUnder(state: CarState): Float =
+        if (race.rules.groundOf(state) == CarGround.LAND) ground.liftAt(state.place, state.x).toFloat() else 0f
+
     private var lastNanos: Long? = null
     private var lastFollowed: String? = null
     private var sinceEffect = 0f
@@ -128,7 +143,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + abs(drive.shown.x - followed.shown.x).toFloat(), stage.quality)
-            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find))
+            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), ground = groundUnder(drive.shown))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
         if (!isAlone) showLastingEffects(pictureSeconds, place)

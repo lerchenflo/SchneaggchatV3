@@ -112,9 +112,10 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     }
 
     /** [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. [lift]: see [Drive.liftAt]. */
-    fun show(drive: Drive, now: Long, lift: Float, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null) {
+    fun show(drive: Drive, now: Long, lift: Float, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null, ground: Float = 0f) {
         val state = drive.shown
-        tiltWith(lift, state.pace.toFloat(), seconds)
+        this.ground = ground
+        tiltWith(lift + ground, state.pace.toFloat(), seconds)
         drive.outAt?.takeIf { drive.fellAt == null }?.let { outAt ->
             val ending = ending ?: endingFrom(state, drive.isCaught, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
             return showEnding(ending, wreck, now, pictureSeconds)
@@ -127,7 +128,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         z = toWorldZ(state.place) + cos(points) * skid.back
         turn = points + skid.angle
         // On its nose the front wheels would be in the road
-        y = lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
+        y = ground + lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
         frontWheels.follow(frontWheelsOf(drive), seconds)
         car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
         val isFlashing = drive.isFlashing(now)
@@ -149,6 +150,10 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val angle = if (state.isDrifting) -state.offCourse else drive.controls.steer * WHEELS_STEER
         return angle.coerceIn(-WHEELS_AT_MOST, WHEELS_AT_MOST).toFloat()
     }
+
+    /** How high above the road the land is under the car, in meters. */
+    var ground = 0f
+        private set
 
     private var lastLift = 0f
     private var tilt = 0f
