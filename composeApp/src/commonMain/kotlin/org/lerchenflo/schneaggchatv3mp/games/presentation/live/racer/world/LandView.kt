@@ -43,7 +43,8 @@ internal class LandView(private val stage: RunnerStage, private val road: RacerR
     }
 
     private val paint = stage.createLacquer(LightColor(1f, 1f, 1f))
-    private val course = RacerCourse(road)
+    // With the ways: x of somebody on one is not measured from the road
+    private val course = RacerCourse(road, ways)
     private val ordered = Channel<LandTile>(Channel.CONFLATED)
     private val finished = Channel<Finished>(Channel.UNLIMITED)
     private val shown = HashMap<LandTile, Slot>()
