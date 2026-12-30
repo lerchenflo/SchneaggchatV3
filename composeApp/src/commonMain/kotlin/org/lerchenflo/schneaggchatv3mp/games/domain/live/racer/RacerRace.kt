@@ -61,7 +61,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     private fun enter(status: DriverStatus) {
         val report = match.reports[status.userId] ?: return
         drivesById[status.userId] = if (status.userId == ownUserId) {
-            OwnDrive(status, report, startsAt, rules, finish, match.epoch, ownLastNumber, send, happenings::add)
+            OwnDrive(status, report, startsAt, rules, finish, match.epoch, ownLastNumber, send, happenings::add, canChangeCar = mode == RacerMode.FREE)
         } else {
             OtherDrive(status, report, startsAt, rules)
         }

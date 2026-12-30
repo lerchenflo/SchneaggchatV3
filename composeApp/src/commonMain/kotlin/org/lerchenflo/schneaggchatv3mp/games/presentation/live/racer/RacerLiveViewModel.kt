@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CARS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ChosenCars
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LAST_CAR_VERSION
@@ -89,6 +90,7 @@ class RacerLiveViewModel(
             is RacerLiveAction.OnLightHornHold -> _state.value.race?.holdLightHorn(action.isHeld)
             RacerLiveAction.OnBoost -> _state.value.race?.boost()
             RacerLiveAction.OnBackOnRoad -> _state.value.race?.backOnRoad()
+            RacerLiveAction.OnNextCar -> takeNextCar()
             is RacerLiveAction.OnBlinkerPress -> _state.value.race?.blink(action.button)
             is RacerLiveAction.OnPictureQualityChoose -> choosePicture(_state.value.picture.copy(chosen = action.quality))
             is RacerLiveAction.OnPictureMeasured -> onPictureMeasured(action.measurement)
@@ -97,6 +99,15 @@ class RacerLiveViewModel(
             RacerLiveAction.OnPlayAgainClick -> viewModelScope.launch { repository.rematch() }
             RacerLiveAction.OnBackToLobbyClick -> viewModelScope.launch { repository.backToLobby() }
         }
+    }
+
+    private fun takeNextCar() {
+        val race = _state.value.race ?: return
+        val own = race.own ?: return
+        val look = race.lookOf(own)
+        val car = look.copy(model = (look.model + 1) % CARS.size)
+        chooseForNextRace(car)
+        moves.trySend(RacerMove.ChooseCar(car))
     }
 
     private fun <T> Flow<T>.collectInto(change: RacerLiveState.(T) -> RacerLiveState) {

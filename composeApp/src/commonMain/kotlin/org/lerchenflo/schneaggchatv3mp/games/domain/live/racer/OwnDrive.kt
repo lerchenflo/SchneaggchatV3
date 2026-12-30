@@ -42,6 +42,8 @@ class OwnDrive(
     private var number: Int,
     private val send: (RacerMove) -> Unit,
     private val tell: (RacerHappening) -> Unit,
+    /** On a free ride the driver takes another car whenever they like. */
+    private val canChangeCar: Boolean = false,
 ) : Drive(status, startsAt) {
 
     private var car = carAt(report.state, report.millis())
@@ -242,11 +244,11 @@ class OwnDrive(
 
     // ── From the server ──
 
-    /** Until the start the driver may still take another car. */
+    /** Until the start, and all through a free ride, the driver may still take another car. */
     override fun follow(status: DriverStatus) {
         val before = values
         super.follow(status)
-        if (values === before || car.time > 0) return
+        if (values === before || car.time > 0 && !canChangeCar) return
         val controls = car.controls
         car = carAt(car.state, car.time).also { it.controls = controls }
     }

@@ -106,6 +106,9 @@ internal sealed interface RacerLiveAction {
 
     data object OnBackOnRoad : RacerLiveAction
 
+    /** On a free ride: into the next car of the list. */
+    data object OnNextCar : RacerLiveAction
+
     /** [button]: LEFT, RIGHT or HAZARD. */
     data class OnBlinkerPress(val button: BlinkerSide) : RacerLiveAction
     /** Null: automatic. */
