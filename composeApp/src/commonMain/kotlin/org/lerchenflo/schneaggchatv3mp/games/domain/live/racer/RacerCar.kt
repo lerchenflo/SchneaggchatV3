@@ -252,28 +252,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             }
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
-            if (isOffRoad) treesNear().forEach { meet(it, millis / 1000.0, events) }
+            if (isOffRoad) treesNear(state, course, land).forEach { meet(it, millis / 1000.0, events) }
             for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
         }
         return events
-    }
-
-    /**
-     * The trees of the land that are close to the car, given in its numbers as if they stood on the road.
-     * Keywords: trees, near, land, offroad, obstacles, collision
-     */
-    private fun treesNear(): List<Obstacle> {
-        val spot = course.toMap(state.place, state.x)
-        val aheadEast = course.aheadEast
-        val aheadNorth = course.aheadNorth
-        fun tiles(at: Double) = floor((at - TREE_NEAR) / LAND_TILE).toInt()..floor((at + TREE_NEAR) / LAND_TILE).toInt()
-        return tiles(spot.east).flatMap { east -> tiles(spot.north).flatMap { north -> land.treesOn(east, north) } }
-            .filter { abs(it.x - spot.east) < TREE_NEAR && abs(it.place - spot.north) < TREE_NEAR }
-            .map {
-                val further = it.x - spot.east
-                val onwards = it.place - spot.north
-                Obstacle(it.id, it.kind, place = state.place + aheadEast * further + aheadNorth * onwards, x = state.x + aheadNorth * further - aheadEast * onwards)
-            }
     }
 
     /**
@@ -554,8 +536,6 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** At the highest speed against an oncoming car about a meter. */
         const val STEP_MS = 10L
 
-        /** A tree farther away than this can't touch a car. */
-        private const val TREE_NEAR = 8.0
         const val SCRAPE_PUSH = 5.0
 
         /** Only this far beside a vehicle the next touch is a new hit. */
@@ -570,6 +550,27 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** There is a barrier behind the start. */
         const val BEHIND_START = -60.0
     }
+}
+
+/** A tree farther away than this can't touch a car. */
+private const val TREE_NEAR = 8.0
+
+/**
+ * The trees of the [land] that are close to a car off the road, given in its numbers as if they stood on the road.
+ * Keywords: trees, near, land, offroad, obstacles, collision
+ */
+fun treesNear(state: CarState, course: RacerCourse, land: RacerLand): List<Obstacle> {
+    val spot = course.toMap(state.place, state.x)
+    val aheadEast = course.aheadEast
+    val aheadNorth = course.aheadNorth
+    fun tiles(at: Double) = floor((at - TREE_NEAR) / LAND_TILE).toInt()..floor((at + TREE_NEAR) / LAND_TILE).toInt()
+    return tiles(spot.east).flatMap { east -> tiles(spot.north).flatMap { north -> land.treesOn(east, north) } }
+        .filter { abs(it.x - spot.east) < TREE_NEAR && abs(it.place - spot.north) < TREE_NEAR }
+        .map {
+            val further = it.x - spot.east
+            val onwards = it.place - spot.north
+            Obstacle(it.id, it.kind, place = state.place + aheadEast * further + aheadNorth * onwards, x = state.x + aheadNorth * further - aheadEast * onwards)
+        }
 }
 
 /** What a car drives on: the road, a way past it, or the open land. */
@@ -594,4 +595,20 @@ fun RaceRules.metresBetween(a: CarState, b: CarState, course: RacerCourse): Doub
     val from = course.toMap(a.place, a.x)
     val to = course.toMap(b.place, b.x)
     return hypot(from.east - to.east, from.north - to.north)
+}
+
+/**
+ * The [other] car in the numbers of the [own] one, as if both were on one straight road: over the map of the [course] when one of them is off the road.
+ * Ramming, leaning and overlap work with it as they do on the road.
+ * Keywords: other, seen, car, map, convert, collision, ram
+ */
+fun RaceRules.seenFrom(own: CarState, other: CarState, course: RacerCourse): CarState {
+    if (groundOf(own) != CarGround.LAND && groundOf(other) != CarGround.LAND) return other
+    val there = course.toMap(other.place, other.x)
+    val otherHeading = course.heading
+    val here = course.toMap(own.place, own.x)
+    val further = there.east - here.east
+    val onwards = there.north - here.north
+    val moved = other.copy(place = own.place + course.aheadEast * further + course.aheadNorth * onwards, x = own.x + course.aheadNorth * further - course.aheadEast * onwards)
+    return moved.turnedBy(wrapped(otherHeading - course.heading))
 }
