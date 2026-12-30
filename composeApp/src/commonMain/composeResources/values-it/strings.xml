@@ -4106,6 +4106,7 @@
     <string name="live_option_last_driver">Ultimo in strada</string>
     <string name="live_setting_kilometers">Distanza</string>
     <string name="live_setting_traffic">Traffico</string>
+    <string name="live_setting_traffic_description">Con «Nessuno» sulla strada ci sono solo i piloti, e il turbo si riempie da solo</string>
     <string name="live_setting_lanes">Corsie per direzione</string>
     <string name="live_setting_track_lanes">Corsie</string>
     <string name="live_setting_pushing">Spinte</string>
@@ -4114,7 +4115,7 @@
     <string name="live_setting_curves">Curve</string>
     <string name="live_setting_curves_description">Troppo veloce in una curva stretta e scivoli verso fuori. Con «Nessuno» la strada è dritta e piana</string>
     <string name="live_setting_drift">Derapate</string>
-    <string name="live_setting_drift_description">Con il freno a mano, o a tutto gas in una curva stretta e lenta, il posteriore parte. Tieni la derapata controsterzando, riempie il turbo</string>
+    <string name="live_setting_drift_description">Con il freno a mano, o a tutto gas in una curva stretta e lenta, il posteriore parte. Sterza verso la curva per aumentarla, controsterza per tenerla. Dritto o senza gas finisce. Riempie il turbo</string>
     <string name="live_option_curves_strong">Forti</string>
     <string name="live_option_curves_extreme">Estreme (passo di montagna)</string>
     <string name="live_setting_impact">Incidenti</string>
@@ -4123,6 +4124,7 @@
     <string name="live_option_impact_soft">Leggeri</string>
     <string name="live_option_impact_hard">Duri</string>
     <string name="live_option_kilometers">%1$s km</string>
+    <string name="live_option_no_traffic">Nessuno</string>
     <string name="live_option_light">Scarso</string>
     <string name="live_option_dense">Intenso</string>
     <string name="live_option_rush_hour">Ora di punta</string>

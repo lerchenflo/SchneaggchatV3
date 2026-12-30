@@ -4112,6 +4112,7 @@
     <string name="live_option_last_driver">Wer am längsten fährt</string>
     <string name="live_setting_kilometers">Strecke</string>
     <string name="live_setting_traffic">Verkehr</string>
+    <string name="live_setting_traffic_description">Bei „Keiner“ sind nur die Fahrer auf der Straße, und der Boost füllt sich von selbst</string>
     <string name="live_setting_lanes">Spuren pro Richtung</string>
     <string name="live_setting_track_lanes">Spuren</string>
     <string name="live_setting_pushing">Schubsen</string>
@@ -4120,7 +4121,7 @@
     <string name="live_setting_curves">Kurven</string>
     <string name="live_setting_curves_description">Zu schnell in einer engen Kurve treibt es dich nach außen. Bei „Keine“ ist die Straße gerade und eben</string>
     <string name="live_setting_drift">Driften</string>
-    <string name="live_setting_drift_description">Mit der Handbremse, oder mit Vollgas in einer engen, langsamen Kurve, bricht das Heck aus. Halte den Drift mit Gegenlenken, er füllt den Boost</string>
+    <string name="live_setting_drift_description">Mit der Handbremse, oder mit Vollgas in einer engen, langsamen Kurve, bricht das Heck aus. Einlenken verstärkt den Drift, Gegenlenken hält ihn. Geradeaus oder ohne Gas endet er. Er füllt den Boost</string>
     <string name="live_option_curves_strong">Stark</string>
     <string name="live_option_curves_extreme">Extrem (Bergpass)</string>
     <string name="live_setting_impact">Unfälle</string>
@@ -4129,6 +4130,7 @@
     <string name="live_option_impact_soft">Leicht</string>
     <string name="live_option_impact_hard">Hart</string>
     <string name="live_option_kilometers">%1$s km</string>
+    <string name="live_option_no_traffic">Keiner</string>
     <string name="live_option_light">Wenig</string>
     <string name="live_option_dense">Dicht</string>
     <string name="live_option_rush_hour">Stoßzeit</string>

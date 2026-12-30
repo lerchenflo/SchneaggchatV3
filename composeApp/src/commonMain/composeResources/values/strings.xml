@@ -4117,6 +4117,7 @@
     <string name="live_option_last_driver">Last one driving</string>
     <string name="live_setting_kilometers">Distance</string>
     <string name="live_setting_traffic">Traffic</string>
+    <string name="live_setting_traffic_description">With "None" only the drivers are on the road, and the boost fills by itself</string>
     <string name="live_setting_lanes">Lanes per direction</string>
     <string name="live_setting_track_lanes">Lanes</string>
     <string name="live_setting_pushing">Pushing</string>
@@ -4125,7 +4126,7 @@
     <string name="live_setting_curves">Curves</string>
     <string name="live_setting_curves_description">Too fast in a tight one and you drift outwards. With "None" the road is straight and flat</string>
     <string name="live_setting_drift">Drifting</string>
-    <string name="live_setting_drift_description">With the e-brake, or full gas in a sharp slow turn, the rear breaks loose. Hold the drift by steering against it, it fills the boost</string>
+    <string name="live_setting_drift_description">With the e-brake, or full gas in a sharp slow turn, the rear breaks loose. Steer in for more, steer against it to hold the drift. Straight or without gas it ends. It fills the boost</string>
     <string name="live_option_curves_strong">Strong</string>
     <string name="live_option_curves_extreme">Extreme (mountain pass)</string>
     <string name="live_setting_impact">Crashes</string>
@@ -4134,6 +4135,7 @@
     <string name="live_option_impact_soft">Soft</string>
     <string name="live_option_impact_hard">Hard</string>
     <string name="live_option_kilometers">%1$s km</string>
+    <string name="live_option_no_traffic">None</string>
     <string name="live_option_light">Light</string>
     <string name="live_option_dense">Dense</string>
     <string name="live_option_rush_hour">Rush hour</string>

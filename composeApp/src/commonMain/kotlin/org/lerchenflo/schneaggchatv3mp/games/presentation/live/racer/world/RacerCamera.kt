@@ -80,7 +80,13 @@ private const val TURNS_AT_MOST = 3.2f
 
 /** In a drift it looks between where the car goes and where its nose points, by this share of the angle, so one sees the car from the side and still the bend. */
 private const val LOOKS_WITH_DRIFT = 0.5
-private const val BEHIND_IN_DRIFT = 1.1f
+
+/** Further back in a drift, by how far across the car stands: all of it from so many radians on. At once it would look like a jump of the car. */
+private const val BEHIND_IN_DRIFT = 0.6f
+private const val FAR_ACROSS = 0.6f
+
+/** In meters per second in a second. The nose of a car that breaks loose turns much faster than any bend, the picture must not tip over with it. */
+private const val SIDE_FORCE_AT_MOST = 30f
 
 /** In meters per second. Slower a car that slides has no direction it goes to. */
 private const val SLIDES_SOMEWHERE_FROM = 5.0
@@ -181,11 +187,11 @@ internal class RacerCamera(private val course: StageCourse?) {
      */
     fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera) {
         passed += seconds
-        sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat(), seconds)
+        sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat().coerceIn(-SIDE_FORCE_AT_MOST, SIDE_FORCE_AT_MOST), seconds)
         speedShare.follow(shareBetween(abs(state.pace).toFloat(), EFFECT_FROM_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
         boost.follow(if (isBoosting) 1f else 0f, seconds)
         narrow.follow(if (isInTunnel) 1f else 0f, seconds)
-        drift.follow(if (state.isDrifting) 1f else 0f, seconds)
+        drift.follow(if (state.isDrifting) shareBetween(abs(state.offCourse).toFloat(), 0f, FAR_ACROSS) else 0f, seconds)
         punch.follow(0f, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)
 

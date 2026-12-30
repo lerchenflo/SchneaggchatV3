@@ -44,8 +44,8 @@ private const val TILTS_AT_MOST = 0.6f
 private const val TILTS_PER_SECOND = 9f
 
 /** In radians, how far the front wheels turn with the wheel turned fully, and at most in a drift. */
-private const val WHEELS_STEER = 0.4
-private const val WHEELS_AT_MOST = 0.6
+private const val WHEELS_STEER = 0.55
+private const val WHEELS_AT_MOST = 0.75
 
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {

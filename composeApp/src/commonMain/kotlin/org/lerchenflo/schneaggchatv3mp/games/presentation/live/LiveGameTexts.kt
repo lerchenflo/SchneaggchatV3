@@ -61,6 +61,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_option_nobody
 import schneaggchatv3mp.composeapp.generated.resources.live_option_race
 import schneaggchatv3mp.composeapp.generated.resources.live_option_respawn
 import schneaggchatv3mp.composeapp.generated.resources.live_option_restart
+import schneaggchatv3mp.composeapp.generated.resources.live_option_no_traffic
 import schneaggchatv3mp.composeapp.generated.resources.live_option_rush_hour
 import schneaggchatv3mp.composeapp.generated.resources.live_option_steigern
 import schneaggchatv3mp.composeapp.generated.resources.live_option_together
@@ -92,6 +93,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_stop_early_d
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_write_seconds
@@ -117,6 +119,7 @@ internal const val TRACK_LANES_SETTING = "trackLanes"
 internal const val PUSHING_SETTING = "pushing"
 private const val CRASH_IMPACT_SETTING = "impact"
 private const val CURVES_SETTING = "curves"
+private const val TRAFFIC_SETTING = "traffic"
 private const val DRIFT_SETTING = "drift"
 
 /** Settings in seconds, their options are plain numbers. */
@@ -204,7 +207,7 @@ internal fun settingTitle(key: String): String = when (key) {
     "onDeath" -> stringResource(Res.string.live_setting_on_death)
     "speed" -> stringResource(Res.string.live_setting_speed)
     KILOMETERS_SETTING -> stringResource(Res.string.live_setting_kilometers)
-    "traffic" -> stringResource(Res.string.live_setting_traffic)
+    TRAFFIC_SETTING -> stringResource(Res.string.live_setting_traffic)
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes)
     TRACK_LANES_SETTING -> stringResource(Res.string.live_setting_track_lanes)
     PUSHING_SETTING -> stringResource(Res.string.live_setting_pushing)
@@ -252,6 +255,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     LANES_SETTING -> stringResource(Res.string.live_setting_lanes_description)
     CRASH_IMPACT_SETTING -> stringResource(Res.string.live_setting_impact_description)
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves_description)
+    TRAFFIC_SETTING -> stringResource(Res.string.live_setting_traffic_description)
     DRIFT_SETTING -> stringResource(Res.string.live_setting_drift_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
@@ -341,6 +345,7 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "LIGHT" -> Res.string.live_option_light
     "DENSE" -> Res.string.live_option_dense
     "RUSH_HOUR" -> Res.string.live_option_rush_hour
+    "NONE" -> if (key == TRAFFIC_SETTING) Res.string.live_option_no_traffic else null
     "TEAMS" -> Res.string.live_option_teams
     "TOGETHER" -> Res.string.live_option_together
     "RACE" -> Res.string.live_option_race

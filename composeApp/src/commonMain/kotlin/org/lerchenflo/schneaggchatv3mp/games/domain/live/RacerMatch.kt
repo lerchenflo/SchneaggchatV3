@@ -140,6 +140,8 @@ data class RacerOverview(
     val curves: RoadCurves = RoadCurves.NONE,
     /** Whether there is a handbrake to drift with. */
     val hasDrift: Boolean = false,
+    /** False: nobody but the drivers is on the road. */
+    val hasTraffic: Boolean = true,
     /** Only in [RacerMode.LAST_DRIVER]: whoever this line reaches is out. */
     val chaser: RacerChaser? = null,
     /** Then the race is over for everybody. Null: not known yet. */

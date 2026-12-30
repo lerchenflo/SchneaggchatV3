@@ -45,7 +45,7 @@ data class CarState(val x: Double, val place: Double, val speed: Double, val sid
     /** False: beyond the rail, on a shortcut. */
     fun isOnRoad(lanes: Int): Boolean = abs(x) <= railX(lanes)
 
-    /** The boost fills there. */
+    /** With traffic the boost fills there, see [roadFillFor]. */
     fun isOnWrongSide(lanes: Int): Boolean = x < 0 && isOnRoad(lanes)
 
     /**
@@ -89,10 +89,12 @@ class DriveEvents {
 }
 
 /**
- * The same for everybody in a race: the [road] with its [shortcuts], the [lanes] for each direction, how much a crash costs and whether there is a handbrake to
- * drift with. A [RacerCar] drives by them.
+ * The same for everybody in a race: the [road] with its [shortcuts], the [lanes] for each direction, how much a crash costs, whether there is a handbrake to
+ * drift with and whether there is any traffic. A [RacerCar] drives by them.
  */
-data class RaceRules(val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD, val hasDrift: Boolean = true) {
+data class RaceRules(
+    val lanes: Int = NORMAL_LANES, val impact: CrashImpact = CrashImpact.HARD, val road: RacerRoad = STRAIGHT_ROAD, val hasDrift: Boolean = true, val hasTraffic: Boolean = true,
+) {
     val shortcuts = RacerShortcuts(road, lanes)
 }
 
@@ -239,7 +241,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val isForced = isForcedLoose(seconds)
         if (side != 0) startDrift(side) else if (isForced) startDrift(sign(controls.steer).toInt())
         if (state.isDrifting) drift(seconds) else drive(seconds)
-        if (state.isOnWrongSide(rules.lanes) && state.speed >= CLOSE_PASS_SPEED) fill(WRONG_SIDE_FILL * seconds)
+        fill(roadFillFor(state.isOnWrongSide(rules.lanes), state.speed, rules.hasTraffic) * seconds)
         goOn(seconds)
     }
 
@@ -252,7 +254,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         turnAtOnce(seconds)
         val slope = rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
         val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, power, slope)
-        val isPushed = time < driftPushUntil && forward > 0 && !controls.hasBrake
+        val isPushed = time < driftPushUntil && forward > 0 && controls.hasGas && !controls.hasBrake
         val pushed = if (isPushed) minOf(forward + DRIFT_PUSH_FORCE * seconds, maxOf(forward, values.topSpeed * power)) else forward
         state = state.moving(pushed, asideAfter(state.aside, seconds))
     }
@@ -284,7 +286,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      */
     private fun drift(seconds: Double) {
         val mostSpeed = if (isBoosting(time)) values.boostSpeed else values.topSpeed * power
-        state = state.driftedOn(controls, wheel(), rules.shortcuts.gripAt(state.place, state.x), mostSpeed, seconds)
+        state = state.driftedOn(controls, wheel(), rules.shortcuts.gripAt(state.place, state.x), mostSpeed, values, seconds)
         driftedFor += seconds
         if (state.speed >= DRIFT_FILL_FROM) fill(DRIFT_FILL * seconds)
         if (!state.isDrifting && driftedFor >= DRIFT_PUSH_AFTER) driftPushUntil = time + DRIFT_PUSH_MS
@@ -330,7 +332,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * Nobody gets through a rail: what goes into it is lost, along it the car goes on. At a flat angle the rail turns the nose along itself.
+     * Nobody gets through a rail: what goes into it is lost, along it the car goes on. Unless it hits nearly straight on, the rail turns the nose along itself.
      * Keywords: rail, wall, hit, friction, slow, edge, side
      */
     private fun meetRail(events: DriveEvents) {
@@ -354,16 +356,17 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
                 if (isUnharmed && pressure > RAIL_PRESS_FROM) spinUntil = maxOf(spinUntil, time + RAIL_PRESS_NO_GAS_MS)
             }
             val pressBrake = if (isUnharmed) RAIL_PRESS_BRAKE_UNHARMED else RAIL_PRESS_BRAKE
-            val lost = (RAIL_FRICTION * into + RAIL_BRAKE * STEP_MS / 1000.0) * rules.impact.share + pressBrake * pressure * STEP_MS / 1000.0
+            val brakes = RAIL_BRAKE * (abs(state.speed) / RAIL_BRAKES_FULLY_FROM).coerceAtMost(1.0)
+            val lost = (RAIL_FRICTION * into + brakes * STEP_MS / 1000.0) * rules.impact.share + pressBrake * pressure * STEP_MS / 1000.0
             state = state.copy(x = if (isRight) right else left, speed = sign(state.speed) * (abs(state.speed) - lost).coerceAtLeast(0.0), sideways = if (into > 0) 0.0 else state.sideways)
-            turnAlongRail(isRight)
         }
+        if (isOver || isAtRail && controls.hasGas && abs(state.pace) < RAIL_FREES_BELOW) turnAlongRail(isRight = state.x > (left + right) / 2)
         // Not a new hit as long as the car stays there
         isAtRail = isOver || isAtRail && minOf(state.x - left, right - state.x) < FREE_GAP
     }
 
     /**
-     * At a flat angle to the rail the nose turns along it, with gas also when the car has come to a stop there. At a steep one nothing happens.
+     * The nose turns along the rail, with gas also when the car has come to a stop there. Nearly straight into it nothing happens.
      * Keywords: rail, wall, turn, nose, along, angle
      */
     private fun turnAlongRail(isRight: Boolean) {
