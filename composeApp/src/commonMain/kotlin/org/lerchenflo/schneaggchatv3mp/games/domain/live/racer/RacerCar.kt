@@ -282,7 +282,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             }
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
-            if (isOffRoad && airHeight < OVER_A_TREE) treesNear(state, course, land).forEach { meet(it, millis / 1000.0, events) }
+            if (isOffRoad) treesNear(state, course, land).forEach {
+                // A jump clears a tree, not a house
+                if (airHeight < OVER_A_TREE || it.kind == ObstacleKind.HOUSE) meet(it, millis / 1000.0, events)
+            }
             for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
             throwOffAfter(events, known)
         }

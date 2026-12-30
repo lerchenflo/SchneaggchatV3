@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.chosenFrom
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ENTRY_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LAND_CELL
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LAND_ENDS
@@ -54,6 +56,11 @@ private val HighMeadow = Color(0xFF868A5E)
 private val Rock = Color(0xFF8B8880)
 private val Snow = Color(0xFFE9EEF2)
 private val Track = Color(0xFF6E5A42)
+private val Fields = listOf(Color(0xFFB7A45A), Color(0xFF7D6548), Color(0xFFC4B53C))
+private const val FIELD_CELLS = 12
+private const val FIELDS_ONE_IN = 3
+private const val FIELDS_UP_TO = 40f
+private const val FIELDS_FLAT = 0.2f
 
 /** After so many times [LAND_TILE] meters to the [east] and to the [north]. */
 internal data class LandTile(val east: Int, val north: Int) {
@@ -182,10 +189,17 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         fun height(a: Int, b: Int) = land.corner(column + a, row + b).height
         val steepness = (hypot(height(1, 0) - height(-1, 0), height(0, 1) - height(0, -1)) / (2 * LAND_CELL)).toFloat()
         val high = height(0, 0).toFloat()
-        val grass = lerp(Meadow, HighMeadow, shareBetween(high + 25f * sin(column * 0.11f) * sin(row * 0.09f), HIGH_FROM, HIGH_FULL))
+        val field = if (high < FIELDS_UP_TO && steepness < FIELDS_FLAT) fieldAt(column, row) else null
+        val grass = field ?: lerp(Meadow, HighMeadow, shareBetween(high + 25f * sin(column * 0.11f) * sin(row * 0.09f), HIGH_FROM, HIGH_FULL))
         val uneven = steepness + 0.12f * sin((column + row * CELLS) * 1.9f)
         val rocky = shareBetween(uneven, ROCK_FROM_STEEPNESS, ONLY_ROCK_FROM_STEEPNESS)
         return lerp(lerp(grass, Rock, rocky), Snow, shareBetween(high + 30f * sin((column + row * CELLS) * 0.7f), SNOW_FROM, SNOW_FULL) * (1f - 0.7f * rocky))
+    }
+
+    /** Flat land in the valley has fields: wheat, ploughed earth or rape, each as large as some squares of the ground. Null: meadow. */
+    private fun fieldAt(column: Int, row: Int): Color? {
+        val number = column.floorDiv(FIELD_CELLS) * 100_003L + row.floorDiv(FIELD_CELLS)
+        return Fields.getOrNull(chosenFrom(road.seed, number, FIELDS_ONE_IN * Fields.size))
     }
 
     // ── Trees ──
@@ -195,6 +209,8 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         val east = tree.x - tile.east * LAND_TILE
         val north = tree.place - tile.north * LAND_TILE
         val isNear = land.corner(floor(tree.x / LAND_CELL).toInt(), floor(tree.place / LAND_CELL).toInt()).fromRoad < NEAR_TREE
+        // A house stands straight, as the box that one runs into
+        if (tree.kind == ObstacleKind.HOUSE) return@forEach standing(cornerAt(tile, east, north)) { house(random) }
         standing(cornerAt(tile, east, north) - Point3(0f, TREE_INTO_GROUND, 0f), turn = random.between(0f, 2 * PI.toFloat())) {
             when {
                 !isNear -> farSpruce(random, random.between(8f, 15f))

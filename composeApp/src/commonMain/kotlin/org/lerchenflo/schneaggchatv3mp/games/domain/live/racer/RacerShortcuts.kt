@@ -187,7 +187,13 @@ enum class ObstacleKind(val halfWidth: Double, val halfLength: Double) {
 
     /** Only slows down. */
     MUD(halfWidth = 1.8, halfLength = 4.0),
+
+    /** Only on the open land. */
+    HOUSE(halfWidth = 4.0, halfLength = 4.0),
 }
+
+/** What can lie on a way. */
+private val ON_WAYS = listOf(ObstacleKind.TREE, ObstacleKind.LOG, ObstacleKind.MUD)
 
 /** [x] and [place] as those of a car. [id] is another one for every obstacle of a race. */
 class Obstacle(val id: Int, val kind: ObstacleKind, val place: Double, val x: Double)
@@ -632,7 +638,7 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int, private val isOpen
             }
             val blocked = if (draw(index, Choice.IS_BLOCKED, 100) >= BLOCKED) null else {
                 val way = draw(index, Choice.BLOCKED_WAY, WAYS)
-                obstacle(0, ObstacleKind.entries[draw(index, Choice.OBSTACLE, ObstacleKind.entries.size)], across = (way + 0.5) * wayWidth, further = ROW_EVERY / 2)
+                obstacle(0, ON_WAYS[draw(index, Choice.OBSTACLE, ON_WAYS.size)], across = (way + 0.5) * wayWidth, further = ROW_EVERY / 2)
             }
             trees.filterNotNull() + listOfNotNull(blocked)
         }

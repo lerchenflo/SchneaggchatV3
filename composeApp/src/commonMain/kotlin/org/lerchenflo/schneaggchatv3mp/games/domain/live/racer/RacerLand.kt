@@ -78,6 +78,13 @@ private const val TRACK_HALF = 2.6
 /** The land is split into squares of so many meters, each with its own trees and a picture of its own. */
 const val LAND_TILE = 120
 private const val TREES_TRIED = 60
+
+private const val FIRST_HOUSE = 100_000_000
+private const val HOUSES_IN_PERCENT = 18
+private const val HOUSE_FROM_ROAD = 40.0
+private const val HOUSE_YARD = 12.0
+private const val STEEPEST_WITH_HOUSE = 0.2
+private const val HOUSE_SEED = 0x51CDL
 private const val FIRST_TREE = 1_000_000
 private const val TILES_ACROSS = 1024
 private const val TREE_FROM_ROAD = 24.0
@@ -327,18 +334,32 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
     }
 
     /**
-     * The trees on the tile after so many times [LAND_TILE] meters to the east and to the north. They are the same for everybody. Their place is that to the north and
+     * The trees and the house on the tile after so many times [LAND_TILE] meters to the east and to the north. They are the same for everybody. Their place is that to the north and
      * their x that to the east, as for a car on a straight road to the north.
      * Keywords: trees, forest, tile, land, obstacles, seed
      */
     fun treesOn(east: Int, north: Int): List<Obstacle> = trees.getOrPut(keyOf(east, north)) {
         val first = FIRST_TREE + ((east + TILES_ACROSS / 2) * TILES_ACROSS + north + TILES_ACROSS / 2) * TREES_TRIED
-        (0 until TREES_TRIED).mapNotNull { index ->
+        val house = houseOn(east, north)
+        listOfNotNull(house) + (0 until TREES_TRIED).mapNotNull { index ->
             fun chosen(choice: Int, below: Int) = chosenFrom(road.seed.inv(), (first + index) * 3L + choice, below)
             val x = (east + chosen(0, 10_000) / 10_000.0) * LAND_TILE
             val place = (north + chosen(1, 10_000) / 10_000.0) * LAND_TILE
-            Obstacle(first + index, ObstacleKind.TREE, place, x).takeIf { hasRoomForTree(x, place) && chosen(2, 100) < 55 + 45 * sin(x * 0.021) * sin(place * 0.017) }
+            Obstacle(first + index, ObstacleKind.TREE, place, x).takeIf { (house == null || hypot(x - house.x, place - house.place) > HOUSE_YARD) && hasRoomForTree(x, place) && chosen(2, 100) < 55 + 45 * sin(x * 0.021) * sin(place * 0.017) }
         }
+    }
+
+    /** Some tiles have a house, where the land is flat enough and far enough from the road. */
+    private fun houseOn(east: Int, north: Int): Obstacle? {
+        val number = (east + TILES_ACROSS / 2) * TILES_ACROSS + north + TILES_ACROSS / 2
+        fun chosen(choice: Int, below: Int) = chosenFrom(road.seed xor HOUSE_SEED, number * 3L + choice, below)
+        if (chosen(0, 100) >= HOUSES_IN_PERCENT) return null
+        val x = (east + (20 + chosen(1, 60)) / 100.0) * LAND_TILE
+        val place = (north + (20 + chosen(2, 60)) / 100.0) * LAND_TILE
+        if (!hasRoomForTree(x, place) || corner((x / LAND_CELL).roundToInt(), (place / LAND_CELL).roundToInt()).fromRoad < HOUSE_FROM_ROAD) return null
+        val spot = MapSpot(x, place)
+        if (hypot(slopeTowards(spot, heading = 0.0), slopeTowards(spot, heading = PI / 2)) > STEEPEST_WITH_HOUSE) return null
+        return Obstacle(FIRST_HOUSE + number, ObstacleKind.HOUSE, place, x)
     }
 
     private fun hasRoomForTree(east: Double, north: Double): Boolean {
