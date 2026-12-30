@@ -39,9 +39,9 @@ data class CarState(val x: Double, val place: Double, val speed: Double, val sid
     val offCourse: Double get() = if (hypot(speed, sideways) < 1) 0.0 else wrapped(turn - atan2(sideways, speed))
 
     /** Across the road: a car that slides takes more room. */
-    fun widthOf(car: CarValues): Double = extentOf(CAR_WIDTH, car.length, turn)
+    fun widthOf(car: CarValues): Double = extentOf(car.width, car.length, turn)
 
-    fun lengthOf(car: CarValues): Double = extentOf(car.length, CAR_WIDTH, turn)
+    fun lengthOf(car: CarValues): Double = extentOf(car.length, car.width, turn)
 
     /** False: beyond the rail, on a shortcut. */
     fun isOnRoad(lanes: Int): Boolean = abs(x) <= railX(lanes)

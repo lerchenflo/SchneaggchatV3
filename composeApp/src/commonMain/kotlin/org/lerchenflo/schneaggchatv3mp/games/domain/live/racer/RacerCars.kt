@@ -9,6 +9,8 @@ class CarValues(kmh: Int, val length: Double, val gas: Double, val steering: Dou
     val boostSpeed: Double get() = topSpeed + BOOST_EXTRA
     /** The motorcycles are the light ones. */
     val isMotorcycle: Boolean get() = weight < MOTORCYCLE_WEIGHT_BELOW
+    /** A motorcycle gets through where no car does. In meters. */
+    val width: Double get() = if (isMotorcycle) MOTORCYCLE_WIDTH else CAR_WIDTH
 
     /**
      * What is left of the grip on this [surface], from 0 to 1.
@@ -28,6 +30,7 @@ const val BOOST_EXTRA = 50 * KMH
 private const val ESTATE = 2
 
 private const val MOTORCYCLE_WEIGHT_BELOW = 0.6
+private const val MOTORCYCLE_WIDTH = 0.8
 
 /** From this model on they are motorcycles. */
 const val FIRST_MOTORCYCLE = 7
