@@ -814,7 +814,7 @@ fun RaceRules.isOnLot(state: CarState): Boolean = hasLot && state.place < 0 && a
 
 /** So long a wheelie counts at most, in seconds, and how much of the boost it fills in one of them. */
 const val LONGEST_WHEELIE = 2.5
-private const val WHEELIE_FILL = 0.12
+const val WHEELIE_FILL = 0.12
 private val WHEELIE_SPEEDS = 1.0..16.0
 private const val WHEELIE_STEERS_UP_TO = 0.3
 
