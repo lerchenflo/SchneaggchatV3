@@ -149,6 +149,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     /** A person drives, so the car also reacts at once, see [turnAtOnceFor]. Computer drivers don't need it. */
     var isSteeredByHand = false
 
+    /** How long the front wheel has been up, in seconds. It counts no longer than [LONGEST_WHEELIE] until the pedals are let go. */
+    private var wheelieFor = 0.0
+
     /** How far the wheel has turned the car at once, in radians. It is part of the [state]. */
     private var turnedAtOnce = 0.0
 
@@ -273,6 +276,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         if (side != 0) startDrift(side) else if (isForced) startDrift(sign(controls.steer).toInt())
         if (state.isDrifting) drift(seconds) else drive(seconds)
         fill(roadFillFor(state.isOnWrongSide(rules.lanes), state.speed, rules.hasTraffic) * seconds)
+        wheelieFor = if (values.isMotorcycle && !isSpinning(time) && canWheelie(state, controls)) wheelieFor + seconds else 0.0
+        if (wheelieFor > 0 && wheelieFor <= LONGEST_WHEELIE) fill(WHEELIE_FILL * seconds)
         goOn(seconds)
     }
 
@@ -682,3 +687,16 @@ fun RaceRules.isDirtAt(place: Double): Boolean {
  * Keywords: lot, parking, free ride, asphalt, drift
  */
 fun RaceRules.isOnLot(state: CarState): Boolean = hasLot && state.place < 0 && abs(state.x) <= LOT_HALF
+
+/** So long a wheelie counts at most, in seconds, and how much of the boost it fills in one of them. */
+const val LONGEST_WHEELIE = 2.5
+private const val WHEELIE_FILL = 0.12
+private val WHEELIE_SPEEDS = 1.0..16.0
+private const val WHEELIE_STEERS_UP_TO = 0.3
+
+/**
+ * Whether a motorcycle that drives so has its front wheel up: full gas from slow, nearly straight on.
+ * Keywords: wheelie, motorcycle, front wheel, gas, trick
+ */
+fun canWheelie(state: CarState, controls: Controls): Boolean =
+    controls.hasGas && !controls.hasBrake && abs(controls.steer) <= WHEELIE_STEERS_UP_TO && state.forward in WHEELIE_SPEEDS

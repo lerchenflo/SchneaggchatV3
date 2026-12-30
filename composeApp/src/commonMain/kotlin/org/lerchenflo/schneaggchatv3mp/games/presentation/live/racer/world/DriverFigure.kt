@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LONGEST_WHEELIE
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.canWheelie
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_MOTORCYCLE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
@@ -51,6 +53,10 @@ private const val WHEELS_AT_MOST = 0.75
 /** How much further a motorcycle leans than a car rolls, and at most, in radians. */
 private const val LEAN_PER_ROLL = 8f
 private const val LEANS_AT_MOST = 0.7f
+
+private const val WHEELIE_ANGLE = 0.6f
+private const val WHEELIE_PER_SECOND = 7f
+private const val REAR_WHEEL_BEHIND = 0.7f
 
 /** After a fall a motorcycle lies on its side: its roll in radians, as long as it is slower than this, in meters per second. */
 private const val LIES_ROLL = 1.45f
@@ -139,9 +145,10 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         z = toWorldZ(state.place) + cos(points) * skid.back
         turn = points + skid.angle
         // On its nose the front wheels would be in the road
-        y = ground + lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
+        val wheelie = wheelieOf(drive, seconds)
+        y = ground + lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD + wheelie * REAR_WHEEL_BEHIND
         frontWheels.follow(frontWheelsOf(drive), seconds)
-        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = if (isMotorcycle && drive.isSpinning(now) && abs(state.speed) < LIES_BELOW_SPEED) LIES_ROLL else if (isMotorcycle) (-motion.roll * LEAN_PER_ROLL).coerceIn(-LEANS_AT_MOST, LEANS_AT_MOST) else motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt + wheelie, roll = if (isMotorcycle && drive.isSpinning(now) && abs(state.speed) < LIES_BELOW_SPEED) LIES_ROLL else if (isMotorcycle) (-motion.roll * LEAN_PER_ROLL).coerceIn(-LEANS_AT_MOST, LEANS_AT_MOST) else motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)
@@ -160,6 +167,21 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val state = drive.shown
         val angle = if (state.isDrifting) -state.offCourse else drive.controls.steer * WHEELS_STEER
         return angle.coerceIn(-WHEELS_AT_MOST, WHEELS_AT_MOST).toFloat()
+    }
+
+    private var wheelieFor = 0f
+    private var wheelieAngle = 0f
+
+    /**
+     * How far the front wheel of a motorcycle is up, in radians.
+     * Keywords: wheelie, pitch, motorcycle, front wheel, picture
+     */
+    private fun wheelieOf(drive: Drive, seconds: Float): Float {
+        val isUp = isMotorcycle && canWheelie(drive.shown, drive.controls)
+        wheelieFor = if (isUp) wheelieFor + seconds else 0f
+        val goal = if (isUp && wheelieFor <= LONGEST_WHEELIE) WHEELIE_ANGLE else 0f
+        wheelieAngle += (goal - wheelieAngle) * (WHEELIE_PER_SECOND * seconds).coerceAtMost(1f)
+        return wheelieAngle
     }
 
     /** How high above the road the land is under the car, in meters. */
