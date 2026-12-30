@@ -280,10 +280,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         turnNose(seconds)
         turnAtOnce(seconds)
         val slope = slopeAhead()
-        val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, power, slope)
+        val surface = surface()
+        val strength = power * values.speedOn(surface)
+        val forward = forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, strength, slope)
         val isPushed = time < driftPushUntil && forward > 0 && controls.hasGas && !controls.hasBrake
-        val pushed = if (isPushed) minOf(forward + DRIFT_PUSH_FORCE * seconds, maxOf(forward, values.topSpeed * power)) else forward
-        state = state.moving(pushed, asideAfter(state.aside, seconds))
+        val pushed = if (isPushed) minOf(forward + DRIFT_PUSH_FORCE * seconds, maxOf(forward, values.topSpeed * strength)) else forward
+        // Loose ground stops a slide later
+        state = state.moving(pushed, asideAfter(state.aside, seconds * values.gripOn(surface)))
     }
 
     /**
@@ -322,8 +325,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: drift, step, boost, fill, push, reward, seconds
      */
     private fun drift(seconds: Double) {
-        val mostSpeed = if (isBoosting(time)) values.boostSpeed else values.topSpeed * power
-        state = state.driftedOn(controls, wheel(), rules.shortcuts.gripAt(state.place, state.x), mostSpeed, values, seconds)
+        val mostSpeed = if (isBoosting(time)) values.boostSpeed else values.topSpeed * power * values.speedOn(surface())
+        state = state.driftedOn(controls, wheel(), grip(), mostSpeed, values, seconds)
         driftedFor += seconds
         if (state.speed >= DRIFT_FILL_FROM) fill(DRIFT_FILL * seconds)
         if (!state.isDrifting && driftedFor >= DRIFT_PUSH_AFTER) driftPushUntil = time + DRIFT_PUSH_MS
@@ -353,11 +356,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         state = state.turnedBy(turning)
     }
 
+    /** Beside the road dirt or grass, on the road and on a way asphalt: a way has its own [RacerShortcuts.gripAt]. */
+    private fun surface(): Surface = if (isOffRoad) land.surfaceAt(state.place, state.x) else Surface.ASPHALT
+
+    private fun grip(): Double = rules.shortcuts.gripAt(state.place, state.x) * values.gripOn(surface())
+
     /**
      * How far the wheel is turned, from -1 to 1, and how much of it the ground and a spin leave.
      * Keywords: steer, wheel, grip, spin, control
      */
-    private fun wheel(): Double = controls.steer.coerceIn(-1.0, 1.0) * rules.shortcuts.gripAt(state.place, state.x) * if (isSpinning(time)) SPIN_CONTROL else 1.0
+    private fun wheel(): Double = controls.steer.coerceIn(-1.0, 1.0) * grip() * if (isSpinning(time)) SPIN_CONTROL else 1.0
 
     /**
      * Moves the car straight on for [seconds], but not past the barrier behind the start.
