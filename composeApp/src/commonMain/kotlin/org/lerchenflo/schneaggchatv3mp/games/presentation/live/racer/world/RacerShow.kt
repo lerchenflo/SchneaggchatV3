@@ -64,6 +64,9 @@ private const val STREAKS_WITHOUT_BOOST = 0.45f
 /** In meters per second. */
 private const val SPARKS_FROM = 3.0
 
+/** No car is so far aside of another one: beyond it the numbers of a way are meant. In meters. */
+private const val FAR_ASIDE = 500f
+
 /** The whole picture of the race: moves on the race itself and everything that is seen of it. */
 internal class RacerShow(private val stage: RunnerStage, private val input: RacerWorldInput, workshop: CoroutineScope) : StageShow {
     private class Driver(val look: CarLook, val figure: DriverFigure)
@@ -144,7 +147,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         if (isAlone) traffic.clear() else traffic.show(race, place, pictureSeconds, reach)
         race.drives.forEach { drive ->
             val figure = figureOf(drive)
-            figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + abs(drive.shown.x - followed.shown.x).toFloat(), stage.quality)
+            // On a way x counts from far off without rails, that is no distance
+            val aside = abs(drive.shown.x - followed.shown.x).toFloat().let { if (it > FAR_ASIDE) 0f else it }
+            figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + aside, stage.quality)
             figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), ground = groundUnder(drive.shown))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }

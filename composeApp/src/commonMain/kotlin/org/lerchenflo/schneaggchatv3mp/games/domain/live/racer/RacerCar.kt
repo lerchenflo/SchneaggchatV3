@@ -629,6 +629,8 @@ enum class CarGround { ROAD, WAY, LAND }
  */
 fun RaceRules.groundOf(state: CarState): CarGround = when {
     shortcuts.holds(state.place, state.x) -> CarGround.WAY
+    // The parking lot counts as road: flat and level with it
+    isOnLot(state) -> CarGround.ROAD
     !hasRails && !state.isOnRoad(lanes) -> CarGround.LAND
     else -> CarGround.ROAD
 }
