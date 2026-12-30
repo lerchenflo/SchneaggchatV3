@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
@@ -251,9 +252,28 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             }
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
+            if (isOffRoad) treesNear().forEach { meet(it, millis / 1000.0, events) }
             for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
         }
         return events
+    }
+
+    /**
+     * The trees of the land that are close to the car, given in its numbers as if they stood on the road.
+     * Keywords: trees, near, land, offroad, obstacles, collision
+     */
+    private fun treesNear(): List<Obstacle> {
+        val spot = course.toMap(state.place, state.x)
+        val aheadEast = course.aheadEast
+        val aheadNorth = course.aheadNorth
+        fun tiles(at: Double) = floor((at - TREE_NEAR) / LAND_TILE).toInt()..floor((at + TREE_NEAR) / LAND_TILE).toInt()
+        return tiles(spot.east).flatMap { east -> tiles(spot.north).flatMap { north -> land.treesOn(east, north) } }
+            .filter { abs(it.x - spot.east) < TREE_NEAR && abs(it.place - spot.north) < TREE_NEAR }
+            .map {
+                val further = it.x - spot.east
+                val onwards = it.place - spot.north
+                Obstacle(it.id, it.kind, place = state.place + aheadEast * further + aheadNorth * onwards, x = state.x + aheadNorth * further - aheadEast * onwards)
+            }
     }
 
     /**
@@ -533,6 +553,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     companion object {
         /** At the highest speed against an oncoming car about a meter. */
         const val STEP_MS = 10L
+
+        /** A tree farther away than this can't touch a car. */
+        private const val TREE_NEAR = 8.0
         const val SCRAPE_PUSH = 5.0
 
         /** Only this far beside a vehicle the next touch is a new hit. */
