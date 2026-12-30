@@ -50,7 +50,11 @@ import schneaggchatv3mp.composeapp.generated.resources.*
 import schneaggchatv3mp.composeapp.generated.resources.live_option_dense
 import schneaggchatv3mp.composeapp.generated.resources.live_option_easy
 import schneaggchatv3mp.composeapp.generated.resources.live_option_everyone
+import schneaggchatv3mp.composeapp.generated.resources.live_option_asphalt
+import schneaggchatv3mp.composeapp.generated.resources.live_option_dirt
 import schneaggchatv3mp.composeapp.generated.resources.live_option_finish
+import schneaggchatv3mp.composeapp.generated.resources.live_option_free_ride
+import schneaggchatv3mp.composeapp.generated.resources.live_option_mixed
 import schneaggchatv3mp.composeapp.generated.resources.live_option_hard
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kilometers
 import schneaggchatv3mp.composeapp.generated.resources.live_option_kreuzjass
@@ -94,6 +98,8 @@ import schneaggchatv3mp.composeapp.generated.resources.live_setting_tasks
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_towers
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_rails
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_rails_description
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_surface
+import schneaggchatv3mp.composeapp.generated.resources.live_setting_surface_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_traffic_description
 import schneaggchatv3mp.composeapp.generated.resources.live_setting_vents
@@ -124,6 +130,7 @@ private const val CURVES_SETTING = "curves"
 private const val TRAFFIC_SETTING = "traffic"
 private const val DRIFT_SETTING = "drift"
 private const val RAILS_SETTING = "rails"
+private const val SURFACE_SETTING = "surface"
 
 /** Settings in seconds, their options are plain numbers. */
 private val SECONDS_SETTINGS = setOf("roundSeconds", "roundLength", "moveSeconds", "clueSeconds", "voteSeconds", "writeSeconds", "guessSeconds", "meetingSeconds", "turnSeconds", "seconds", "drawSeconds")
@@ -218,6 +225,7 @@ internal fun settingTitle(key: String): String = when (key) {
     CURVES_SETTING -> stringResource(Res.string.live_setting_curves)
     DRIFT_SETTING -> stringResource(Res.string.live_setting_drift)
     RAILS_SETTING -> stringResource(Res.string.live_setting_rails)
+    SURFACE_SETTING -> stringResource(Res.string.live_setting_surface)
     "items" -> stringResource(Res.string.live_setting_items)
     "startChips" -> stringResource(Res.string.live_setting_start_chips)
     "meetingSeconds" -> stringResource(Res.string.live_setting_meeting_seconds)
@@ -262,6 +270,7 @@ internal fun settingDescription(key: String): String? = when (key) {
     TRAFFIC_SETTING -> stringResource(Res.string.live_setting_traffic_description)
     DRIFT_SETTING -> stringResource(Res.string.live_setting_drift_description)
     RAILS_SETTING -> stringResource(Res.string.live_setting_rails_description)
+    SURFACE_SETTING -> stringResource(Res.string.live_setting_surface_description)
     LIVE_PINS_SETTING -> stringResource(Res.string.live_setting_live_pins_description)
     MUST_MOVE_SETTING -> stringResource(Res.string.live_setting_must_move_description)
     "fillWithBots", "bots" -> stringResource(Res.string.live_setting_bots_description)
@@ -341,6 +350,10 @@ private fun curvesLabelResource(option: String): StringResource? = when (option)
 }
 
 private fun optionLabelResource(key: String, option: String): StringResource? = when (option) {
+    "FREE" -> if (key == "mode") Res.string.live_option_free_ride else Res.string.live_option_respawn_free
+    "ASPHALT" -> Res.string.live_option_asphalt
+    "MIXED" -> Res.string.live_option_mixed
+    "DIRT" -> Res.string.live_option_dirt
     "POINTS" -> Res.string.live_option_points
     "DUEL" -> Res.string.live_option_duel
     "LAST_RIDER" -> Res.string.live_option_last_rider
@@ -362,7 +375,6 @@ private fun optionLabelResource(key: String, option: String): StringResource? = 
     "PICK" -> Res.string.live_option_pick
     "SHRINK_AND_STOP" -> Res.string.live_option_zone_shrink
     "CLOSE_COMPLETELY" -> Res.string.live_option_zone_close
-    "FREE" -> Res.string.live_option_respawn_free
     "BOT" -> Res.string.live_option_respawn_bot
     "NOBODY" -> Res.string.live_option_nobody
     "NEW_VIEWERS" -> Res.string.live_option_new_viewers

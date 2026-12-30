@@ -146,6 +146,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), ground = groundUnder(drive.shown))
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
+        // Who has left a free ride
+        drivers.forEach { (userId, driver) -> if (race.find(userId) == null) driver.figure.hide() }
         if (!isAlone) showLastingEffects(pictureSeconds, place)
         showLightFromBehind(followed)
         effects.show(pictureSeconds, camera.eye)

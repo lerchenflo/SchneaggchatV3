@@ -13,8 +13,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carOf
 
-/** FINISH: the first over the line wins. LAST_DRIVER: whoever drives the longest. */
-enum class RacerMode { FINISH, LAST_DRIVER }
+/** FINISH: the first over the line wins. LAST_DRIVER: whoever drives the longest. FREE: just driving, without end, ranking or damage. */
+enum class RacerMode { FINISH, LAST_DRIVER, FREE }
 
 /** Which car somebody drives, numbers into the lists of the app. */
 @Serializable
@@ -115,6 +115,12 @@ sealed interface RacerEvent {
 
     /** By the line that chases the last ones, that is the end for them. */
     data class Caught(val userId: String, val at: Long) : RacerEvent
+
+    /** Somebody has joined the running free ride. */
+    data class Joined(val userId: String) : RacerEvent
+
+    /** Their car is gone. */
+    data class Left(val userId: String) : RacerEvent
 
     /** Off a shortcut. With the new [epoch] of that driver they go on from [report], standing on the road. [isOut]: they don't. */
     data class Fell(val userId: String, val epoch: Int, val report: CarReport, val isOut: Boolean) : RacerEvent

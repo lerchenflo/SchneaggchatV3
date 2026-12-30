@@ -166,6 +166,15 @@ sealed interface RacerFrame {
     @SerialName("finished")
     data class Finished(val userId: String, val at: Long, val place: Int, val endsAt: Long? = null) : RacerFrame
 
+    /** Somebody has joined the running free ride. */
+    @Serializable
+    @SerialName("joined")
+    data class Joined(val driver: RacerDriverDto) : RacerFrame
+
+    @Serializable
+    @SerialName("left")
+    data class Left(val userId: String) : RacerFrame
+
     /** The line has reached somebody, they are out. */
     @Serializable
     @SerialName("caught")
@@ -400,6 +409,8 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
             .afterEvent(RacerEvent.Finished(frame.userId, frame.at, frame.place))
         is RacerFrame.Caught -> before.withStatus(frame.userId) { it.copy(outAt = frame.at, isCaught = true) }.afterEvent(RacerEvent.Caught(frame.userId, frame.at))
         is RacerFrame.Fell -> before.afterFall(frame)
+        is RacerFrame.Joined -> before.afterJoin(frame.driver, now)
+        is RacerFrame.Left -> before.afterLeaving(frame.userId)
         is RacerFrame.Car -> before.withStatus(frame.userId) { it.copy(look = CarLook(frame.model, frame.paint), health = carOf(frame.model).health) }
         is RacerFrame.MatchEnd -> before.copy(overview = before.overview.copy(end = RacerEnd(frame.winnerIds, frame.standings.map { it.toStanding() })))
     }
@@ -438,6 +449,19 @@ private fun matchOf(overview: RacerOverview, drivers: List<RacerDriverDto>, vehi
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },
 )
+
+/**
+ * With one more driver, or the same one anew.
+ * Keywords: join, driver, add, free ride
+ */
+private fun RacerMatch.afterJoin(driver: RacerDriverDto, now: Long): RacerMatch = copy(
+    overview = overview.copy(drivers = overview.drivers.filter { it.userId != driver.userId } + driver.toStatus()),
+    reports = reports + (driver.userId to CarReport(maxOf(overview.startsAt, now), CarState(driver.x, driver.place, driver.speed, driver.sideways, driver.turn, driver.turnSpeed, driver.drift))),
+    lastNumbers = lastNumbers + (driver.userId to driver.lastNumber),
+).afterEvent(RacerEvent.Joined(driver.userId))
+
+private fun RacerMatch.afterLeaving(userId: String) =
+    copy(overview = overview.copy(drivers = overview.drivers.filter { it.userId != userId }), reports = reports - userId).afterEvent(RacerEvent.Left(userId))
 
 /** [endsAt] null: nothing new. */
 private fun RacerMatch.endingAt(endsAt: Long?) = copy(overview = overview.copy(endsAt = endsAt ?: overview.endsAt))

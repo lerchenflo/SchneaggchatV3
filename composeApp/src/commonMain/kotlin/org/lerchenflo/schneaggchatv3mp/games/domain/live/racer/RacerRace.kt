@@ -20,7 +20,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     val finish: Double? = match.overview.finish
 
     val road = RacerRoad(match.overview.road, match.overview.curves, finish, match.overview.lanes)
-    val rules = RaceRules(match.overview.lanes, match.overview.impact, road, match.overview.hasDrift, match.overview.hasTraffic, match.overview.hasRails)
+    /** On a free ride nothing gets damaged, whatever the lobby says. */
+    val rules = RaceRules(match.overview.lanes, if (mode == RacerMode.FREE) CrashImpact.NONE else match.overview.impact, road, match.overview.hasDrift, match.overview.hasTraffic, match.overview.hasRails)
 
     /** Since the start of the race, before it negative. In whole milliseconds, that is how hits are counted on both sides. */
     var now = serverNow - startsAt
@@ -121,6 +122,8 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
             is RacerEvent.Finished -> showFinish(event)
             is RacerEvent.Caught -> destroy(event.userId, event.at - startsAt, isCaught = true)
             is RacerEvent.Fell -> showFall(event)
+            is RacerEvent.Joined -> match.overview.drivers.find { it.userId == event.userId }?.let(::enter)
+            is RacerEvent.Left -> drivesById.remove(event.userId)
             is RacerEvent.Corrected -> own?.putTo(event.report, event.epoch, ownLastNumber, now, event.protectedUntil)
             RacerEvent.Renewed -> renew()
         }
@@ -181,6 +184,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun renew() {
+        drivesById.keys.retainAll(match.overview.drivers.map { it.userId }.toSet())
         match.overview.drivers.forEach { status ->
             val drive = drivesById[status.userId] ?: return@forEach enter(status)
             drive.outAt = status.outAt?.minus(startsAt)

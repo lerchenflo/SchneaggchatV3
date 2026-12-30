@@ -4118,6 +4118,12 @@
     <string name="live_setting_kilometers">Distance</string>
     <string name="live_setting_rails">Guard rails</string>
     <string name="live_setting_rails_description">Off: drive anywhere over the land beside the road, up to the fence</string>
+    <string name="live_option_free_ride">Free ride</string>
+    <string name="live_option_asphalt">Asphalt</string>
+    <string name="live_option_mixed">Mixed</string>
+    <string name="live_option_dirt">Dirt</string>
+    <string name="live_setting_surface">Road</string>
+    <string name="live_setting_surface_description">Dirt: only a dirt track without lanes and without traffic</string>
     <string name="live_setting_traffic">Traffic</string>
     <string name="live_setting_traffic_description">With "None" only the drivers are on the road, and the boost fills by itself</string>
     <string name="live_setting_lanes">Lanes per direction</string>
