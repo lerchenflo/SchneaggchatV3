@@ -548,3 +548,27 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         const val BEHIND_START = -60.0
     }
 }
+
+/** What a car drives on: the road, a way past it, or the open land. */
+enum class CarGround { ROAD, WAY, LAND }
+
+/**
+ * Where a car at [state] is.
+ * Keywords: ground, road, way, land, offroad, position
+ */
+fun RaceRules.groundOf(state: CarState): CarGround = when {
+    shortcuts.holds(state.place, state.x) -> CarGround.WAY
+    !hasRails && !state.isOnRoad(lanes) -> CarGround.LAND
+    else -> CarGround.ROAD
+}
+
+/**
+ * How far two cars are apart, in meters. On the road by their numbers, else on the map of the [course], which needs the ways of the race.
+ * Keywords: distance, metres, cars, map, between, apart
+ */
+fun RaceRules.metresBetween(a: CarState, b: CarState, course: RacerCourse): Double {
+    if (groundOf(a) == CarGround.ROAD && groundOf(b) == CarGround.ROAD) return hypot(a.place - b.place, a.x - b.x)
+    val from = course.toMap(a.place, a.x)
+    val to = course.toMap(b.place, b.x)
+    return hypot(from.east - to.east, from.north - to.north)
+}
