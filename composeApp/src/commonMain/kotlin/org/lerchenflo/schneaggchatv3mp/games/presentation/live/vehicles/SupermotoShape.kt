@@ -1,6 +1,8 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
 import androidx.compose.ui.graphics.Color
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -15,6 +17,8 @@ private const val WHEEL = 0.3f
 private const val RIM = 0.215f
 private const val SPOKES = 6
 private const val FRONT_TIRE = 0.12f
+/** So much wider is a tire with knobs. */
+private const val KNOBS = 0.04f
 private const val REAR_TIRE = 0.16f
 private const val BRAKE_DISC = 0.16f
 private val FrontHub = Point3(0f, WHEEL, -0.74f)
@@ -25,14 +29,32 @@ private val Gold = Skin(Finish.CHROME, Color(0xFFB98A2E))
 private val Aluminium = Skin(Finish.DULL, Color(0xFFA4AAB0))
 
 /** Stands at zero and looks towards -z, about 2 m long. Its plastic parts are of [plastic]. */
-internal fun MeshBuilder.supermoto(plastic: Skin) {
-    roadWheel(FrontHub, FRONT_TIRE)
-    roadWheel(RearHub, REAR_TIRE)
+internal fun MeshBuilder.supermoto(plastic: Skin, hasWheels: Boolean = true) {
+    if (hasWheels) {
+        roadWheel(FrontHub, FRONT_TIRE)
+        roadWheel(RearHub, REAR_TIRE)
+    }
     fork()
     handlebar(plastic)
     engineAndFrame()
     exhaust()
     plastics(plastic)
+}
+
+/**
+ * The wheels of a motorcycle on their own, so that they turn. The enduro has wider tires on dark rims.
+ * Keywords: wheels, motorcycle, axle, turn, enduro, supermoto
+ */
+internal fun motorcycleAxles(isEnduro: Boolean): List<VehicleAxle<MeshShape>> = listOf(FrontHub to FRONT_TIRE, RearHub to REAR_TIRE).map { (hub, width) ->
+    val mesh = meshShape { roadWheel(Point3(0f, 0f, 0f), if (isEnduro) width + KNOBS else width, if (isEnduro) CarSkins.Dark else Gold) }
+    VehicleAxle(mesh, at = hub.z, WHEEL, isSteered = hub == FrontHub)
+}
+
+/** What an enduro has on top of a supermoto: guards for the hands, a high screen and a bag behind the seat. */
+internal fun MeshBuilder.enduroGear(plastic: Skin) {
+    for (side in Sides) solid(Point3(side * 0.38f, 1.09f, -0.36f), 0.1f, 0.12f, 0.06f, CarSkins.Plastic)
+    plate(x = 0f, width = 0.22f, plastic, -0.5f to 1.05f, -0.56f to 1.06f, -0.44f to 1.34f, -0.4f to 1.33f)
+    solid(Point3(0f, 1.01f, 0.86f), 0.3f, 0.2f, 0.26f, CarSkins.Plastic)
 }
 
 /** Somebody who sits on it, leaning forward with the hands on the grips. */
@@ -53,10 +75,10 @@ internal fun MeshBuilder.motorcycleRider() {
     }
 }
 
-private fun MeshBuilder.roadWheel(hub: Point3, width: Float) {
+private fun MeshBuilder.roadWheel(hub: Point3, width: Float, rim: Skin = Gold) {
     fun disc(radius: Float, halfWidth: Float, skin: Skin) = pipe(hub - Point3(halfWidth, 0f, 0f), hub + Point3(halfWidth, 0f, 0f), radius, skin, sides = 16)
     disc(WHEEL, width / 2, Tire)
-    disc(RIM, width / 2 + 0.002f, Gold)
+    disc(RIM, width / 2 + 0.002f, rim)
     disc(RIM * 0.86f, width / 2 + 0.004f, CarSkins.Dark)
     for (side in Sides) for (spoke in 0 until SPOKES) {
         val angle = spoke * PI.toFloat() / SPOKES

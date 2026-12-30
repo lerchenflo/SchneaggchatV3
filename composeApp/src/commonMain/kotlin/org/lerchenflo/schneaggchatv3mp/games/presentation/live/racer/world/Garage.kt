@@ -31,8 +31,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.crashCab
 internal val DriverCars: List<DriverCar> = listOf(
     car(SportsCar), car(OldConvertible, paint = RED), car(Estate), car(OffRoader), car(Pickup), car(BigVan, paint = GRAY),
     DriverCar(BLACK, hasAirbag = false) { detail -> VehicleShape.tractor(detail) },
-    DriverCar(RED, hasAirbag = false) { VehicleShape.motorcycle() },
-    DriverCar(GRAY, hasAirbag = false) { VehicleShape.motorcycle() },
+    DriverCar(RED, hasAirbag = false) { VehicleShape.motorcycle(isEnduro = false) },
+    DriverCar(GRAY, hasAirbag = false) { VehicleShape.motorcycle(isEnduro = true) },
 )
 
 /** [paint]: as long as nobody picks another one, a number of [DriverPaints]. */
