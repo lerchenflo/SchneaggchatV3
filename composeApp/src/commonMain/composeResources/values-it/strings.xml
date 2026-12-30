@@ -4185,6 +4185,10 @@
     <string name="live_racer_car_off_roader">Fuoristrada</string>
     <string name="live_racer_car_pickup">Pick-up</string>
     <string name="live_racer_car_big_van">Furgone</string>
+    <string name="live_racer_car_supermoto">Supermoto</string>
+    <string name="live_racer_car_enduro">Enduro</string>
+    <string name="live_racer_strength_supermoto">Veloce e agile, un po’ meglio fuori strada, si fa male facilmente</string>
+    <string name="live_racer_strength_enduro">A suo agio su sterrato ed erba, più lenta sull’asfalto, si fa male facilmente</string>
     <string name="live_racer_car_tractor">Trattorino tagliaerba</string>
     <string name="live_racer_jam_ahead">Coda! Passa nel corridoio al centro</string>
     <string name="live_racer_sharp_bend_ahead">Frena! Curva stretta</string>

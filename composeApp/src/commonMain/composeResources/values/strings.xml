@@ -4196,6 +4196,10 @@
     <string name="live_racer_car_off_roader">Off-roader</string>
     <string name="live_racer_car_pickup">Pickup</string>
     <string name="live_racer_car_big_van">Delivery van</string>
+    <string name="live_racer_car_supermoto">Supermoto</string>
+    <string name="live_racer_car_enduro">Enduro</string>
+    <string name="live_racer_strength_supermoto">Quick and nimble, a bit better beside the road, easy to hurt</string>
+    <string name="live_racer_strength_enduro">At home on dirt and grass, slower on asphalt, easy to hurt</string>
     <string name="live_racer_car_tractor">Lawn mower tractor</string>
     <string name="live_racer_jam_ahead">Traffic jam! Drive through the gap</string>
     <string name="live_racer_sharp_bend_ahead">Brake! Sharp bend</string>

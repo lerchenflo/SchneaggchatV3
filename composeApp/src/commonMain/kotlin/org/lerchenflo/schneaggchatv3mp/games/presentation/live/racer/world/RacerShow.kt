@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_MOTORCYCLE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.groundOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.isDirtAt
@@ -237,7 +238,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             is RacerHappening.Hit -> showHit(happening)
             is RacerHappening.Out -> {
                 if (happening.userId == input.followedId() && !happening.isCaught) camera.hit(strength = 1.6f)
-                if (happening.userId == race.own?.userId && !happening.isCaught && race.own?.fellAt == null) film.start()
+                if (happening.userId == race.own?.userId && !happening.isCaught && race.own?.fellAt == null && race.own?.let { race.lookOf(it).model < FIRST_MOTORCYCLE } == true) film.start()
             }
             is RacerHappening.Fell -> if (happening.userId == input.followedId()) camera.hit(strength = 0.8f)
             is RacerHappening.Ram -> showRam(happening)

@@ -65,6 +65,10 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.HandT
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world.color
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_enduro
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_strength_supermoto
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_enduro
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_supermoto
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_big_van
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_convertible
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_car_estate
@@ -104,6 +108,8 @@ private val CarTexts = listOf(
     CarText(Res.string.live_racer_car_pickup, Res.string.live_racer_strength_pickup),
     CarText(Res.string.live_racer_car_big_van, Res.string.live_racer_strength_big_van),
     CarText(Res.string.live_racer_car_tractor, Res.string.live_racer_strength_tractor),
+    CarText(Res.string.live_racer_car_supermoto, Res.string.live_racer_strength_supermoto),
+    CarText(Res.string.live_racer_car_enduro, Res.string.live_racer_strength_enduro),
 )
 
 /** In the lobby instead of the scenery of the game: the own car for the next race. [modifier] is for its picture. */

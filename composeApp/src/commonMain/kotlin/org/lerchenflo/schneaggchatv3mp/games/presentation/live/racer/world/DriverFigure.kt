@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PictureQuality
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_MOTORCYCLE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
@@ -47,8 +48,14 @@ private const val TILTS_PER_SECOND = 9f
 private const val WHEELS_STEER = 0.55
 private const val WHEELS_AT_MOST = 0.75
 
+/** How much further a motorcycle leans than a car rolls, and at most, in radians. */
+private const val LEAN_PER_ROLL = 8f
+private const val LEANS_AT_MOST = 0.7f
+
 /** The car of somebody in the race. */
 internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, model: Int, private val daytime: Daytime, private val lanes: Int, isOwn: Boolean) {
+    /** A motorcycle leans into a bend, a car away from it. */
+    private val isMotorcycle = model >= FIRST_MOTORCYCLE
     val motion = CarMotion(model)
     private val beams = if (isOwn) HeadBeams(stage, daytime, BEAM_ON_VEHICLES) else null
     private val laneChange = LaneChangeSignal()
@@ -130,7 +137,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         // On its nose the front wheels would be in the road
         y = ground + lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD
         frontWheels.follow(frontWheelsOf(drive), seconds)
-        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
+        car.moveTo(x, z, y = y, turn = turn, pitch = motion.pitch + tilt, roll = if (isMotorcycle) (-motion.roll * LEAN_PER_ROLL).coerceIn(-LEANS_AT_MOST, LEANS_AT_MOST) else motion.roll, driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value)
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
         val signal = blinker.lit(signalOf(drive, chosen, now), now, isQuick = brakeLights.isBrakingHard)

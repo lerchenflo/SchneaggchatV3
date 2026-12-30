@@ -4191,6 +4191,10 @@
     <string name="live_racer_car_off_roader">Geländewagen</string>
     <string name="live_racer_car_pickup">Pick-up</string>
     <string name="live_racer_car_big_van">Lieferwagen</string>
+    <string name="live_racer_car_supermoto">Supermoto</string>
+    <string name="live_racer_car_enduro">Enduro</string>
+    <string name="live_racer_strength_supermoto">Flink und wendig, abseits der Straße etwas besser, leicht zu verletzen</string>
+    <string name="live_racer_strength_enduro">Auf Schotter und Gras zu Hause, auf Asphalt langsamer, leicht zu verletzen</string>
     <string name="live_racer_car_tractor">Rasentraktor</string>
     <string name="live_racer_jam_ahead">Stau! Fahr durch die Rettungsgasse</string>
     <string name="live_racer_sharp_bend_ahead">Bremsen! Scharfe Kurve</string>

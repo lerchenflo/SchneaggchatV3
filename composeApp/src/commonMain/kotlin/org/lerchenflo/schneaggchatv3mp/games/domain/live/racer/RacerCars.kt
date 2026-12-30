@@ -25,6 +25,9 @@ const val BOOST_EXTRA = 50 * KMH
 
 private const val ESTATE = 2
 
+/** From this model on they are motorcycles. */
+const val FIRST_MOTORCYCLE = 7
+
 /** The index is the `model` in the frames. */
 val CARS: List<CarValues> = listOf(
     /* sports car  */ CarValues(kmh = 221, length = 4.45, gas = 0.85, steering = 1.10, health = 75, weight = 0.90),
@@ -34,6 +37,8 @@ val CARS: List<CarValues> = listOf(
     /* pickup      */ CarValues(kmh = 191, length = 4.95, gas = 1.02, steering = 0.92, health = 105, weight = 1.20, offRoad = 0.35),
     /* big van     */ CarValues(kmh = 185, length = 6.00, gas = 1.03, steering = 0.85, health = 140, weight = 1.35),
     /* tractor     */ CarValues(kmh = 163, length = 3.50, gas = 1.40, steering = 1.15, health = 85, weight = 0.70, offRoad = 0.55),
+    /* supermoto   */ CarValues(kmh = 178, length = 2.05, gas = 1.50, steering = 1.30, health = 55, weight = 0.45, offRoad = 0.65),
+    /* enduro      */ CarValues(kmh = 165, length = 2.10, gas = 1.45, steering = 1.25, health = 60, weight = 0.45, offRoad = 1.0),
 )
 
 fun carOf(model: Int): CarValues = CARS.getOrElse(model) { CARS[ESTATE] }

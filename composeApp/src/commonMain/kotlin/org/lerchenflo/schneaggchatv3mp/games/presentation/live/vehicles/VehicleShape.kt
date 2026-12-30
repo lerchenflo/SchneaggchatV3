@@ -50,6 +50,19 @@ internal class VehicleShape(
 
         fun coach(detail: Detail = Detail.FULL) = heavy(coachShape(detail), CoachAxles, COACH_LENGTH, detail)
 
+        /** Both motorcycles: in one piece with its rider, the wheels don't turn yet. */
+        fun motorcycle() = VehicleShape(
+            body = meshShape {
+                supermoto(CarSkins.Lacquer)
+                motorcycleRider()
+            },
+            shadow = contactShadow(MOTORCYCLE_WIDTH, MOTORCYCLE_LENGTH),
+            axles = emptyList(),
+        )
+
+        private const val MOTORCYCLE_WIDTH = 0.8f
+        private const val MOTORCYCLE_LENGTH = 2f
+
         fun tractor(detail: Detail = Detail.FULL) = VehicleShape(
             body = tractorShape(detail),
             shadow = contactShadow(TRACTOR_WIDTH, TRACTOR_LENGTH),

@@ -35,6 +35,24 @@ internal fun MeshBuilder.supermoto(plastic: Skin) {
     plastics(plastic)
 }
 
+/** Somebody who sits on it, leaning forward with the hands on the grips. */
+internal fun MeshBuilder.motorcycleRider() {
+    val suit = CarSkins.Plastic
+    val hip = Point3(0f, 1.02f, 0.2f)
+    val shoulders = Point3(0f, 1.48f, -0.04f)
+    pipe(hip, shoulders, 0.17f, suit, sides = 8)
+    pipe(shoulders + Point3(0f, 0.12f, -0.03f), shoulders + Point3(0f, 0.34f, -0.07f), 0.14f, CarSkins.Lacquer, sides = 10)
+    for (side in Sides) {
+        val shoulder = shoulders + Point3(side * 0.2f, -0.06f, 0f)
+        val elbow = Point3(side * 0.32f, 1.24f, -0.14f)
+        pipe(shoulder, elbow, 0.055f, suit)
+        pipe(elbow, Point3(side * 0.3f, 1.15f, -0.31f), 0.045f, suit)
+        val knee = Point3(side * 0.19f, 0.92f, -0.2f)
+        pipe(hip + Point3(side * 0.1f, 0f, 0f), knee, 0.085f, suit)
+        pipe(knee, Point3(side * 0.2f, 0.45f, 0f), 0.06f, suit)
+    }
+}
+
 private fun MeshBuilder.roadWheel(hub: Point3, width: Float) {
     fun disc(radius: Float, halfWidth: Float, skin: Skin) = pipe(hub - Point3(halfWidth, 0f, 0f), hub + Point3(halfWidth, 0f, 0f), radius, skin, sides = 16)
     disc(WHEEL, width / 2, Tire)
