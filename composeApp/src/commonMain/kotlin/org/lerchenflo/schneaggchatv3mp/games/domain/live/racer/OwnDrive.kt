@@ -70,6 +70,8 @@ class OwnDrive(
     var isStuck = false
         private set
 
+    override val airHeight: Double get() = car.airHeight
+
     /** From 0 to 1. */
     val boostFill: Double get() = car.boostFill
 

@@ -9,6 +9,16 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
+/** The ramps of earth: in this many percent of the squares of this size there is one. All in meters. */
+private const val RAMP_SQUARE = 90.0
+private const val RAMPS_IN_PERCENT = 35
+private const val RAMP_LONG = 16.0
+private const val RAMP_DROP = 4.0
+private const val RAMP_WIDE = 8.0
+private const val RAMP_HIGH = 2.2
+private const val RAMPS_FROM_ROAD = 22.0
+private const val RAMP_SEED = 0x7A3BL
+
 /** The parking lot of a free ride, behind the start: so long, and so far to each side of the middle of the road. In meters. */
 const val LOT_LENGTH = 240.0
 const val LOT_HALF = 50.0
@@ -242,7 +252,27 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         val wild = smooth((fromAny - LEVEL_ASIDE) / BLENDS_WITHIN)
         val land = sum / weights + if (isPass) passCrags(east, north, fromAny) else hillsAt(east, north, fromAny) * hills / weights + crags(east, north, fromAny)
         val height = (beside - BELOW_ROAD) * (1 - wild) + land * wild
-        return Corner(levelledForLot(shifted(height, east, north, fromRoad), east, north), fromAny, place)
+        val ramped = if (fromAny in RAMPS_FROM_ROAD..FENCE_AT - RAMPS_FROM_ROAD) height + rampAt(east, north) else height
+        return Corner(levelledForLot(shifted(ramped, east, north, fromRoad), east, north), fromAny, place)
+    }
+
+    /**
+     * How much a ramp of earth raises the ground here. Some squares of the land have one: up over its length to the north or to the south, then a sharp drop.
+     * Keywords: ramp, jump, land, bump, height, offroad
+     */
+    private fun rampAt(east: Double, north: Double): Double {
+        val column = floor(east / RAMP_SQUARE).toInt()
+        val row = floor(north / RAMP_SQUARE).toInt()
+        fun chosen(choice: Int, below: Int) = chosenFrom(road.seed xor RAMP_SEED, keyOf(column, row) * 4 + choice, below)
+        if (chosen(0, 100) >= RAMPS_IN_PERCENT) return 0.0
+        val middleEast = (column + 0.3 + chosen(1, 40) / 100.0) * RAMP_SQUARE
+        val middleNorth = (row + 0.3 + chosen(2, 40) / 100.0) * RAMP_SQUARE
+        val aside = abs(east - middleEast)
+        // From its foot to its top
+        val up = (north - middleNorth) * (if (chosen(3, 2) == 0) 1 else -1) + RAMP_LONG / 2
+        if (aside >= RAMP_WIDE || up <= 0 || up >= RAMP_LONG + RAMP_DROP) return 0.0
+        val climbed = if (up <= RAMP_LONG) up / RAMP_LONG else 1 - (up - RAMP_LONG) / RAMP_DROP
+        return RAMP_HIGH * climbed * smooth((RAMP_WIDE - aside) / LAND_CELL)
     }
 
     /** Around the parking lot the ground is level and slowly becomes the land. The lot lies behind the start, where the road goes straight north. */

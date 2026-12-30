@@ -76,6 +76,9 @@ fun CarState.straightOn(seconds: Double, shortcuts: RacerShortcuts): CarState {
     return copy(x = shortcuts.xAfter(place, to, x + sideways * seconds), place = to).turnedBy(shortcuts.turnBetween(place, to, x) - turnsAway)
 }
 
+/** So far off a spot of the map its place on the road may be, in meters. */
+private const val LOST_FROM = 2.0
+
 /**
  * As [straightOn], for a car off the road: straight on over the map of the [course] and back to the nearest place of the road. x may be far out then.
  * Keywords: move, offroad, map, land, straight, step, seconds
@@ -87,8 +90,12 @@ fun CarState.straightOnMap(seconds: Double, course: RacerCourse, shortcuts: Race
     val north = from.north + (course.aheadNorth * speed - course.aheadEast * sideways) * seconds
     val to = course.toRoad(east, north, around = place)
     // The last search has left the course at the new place
+    val newHeading = course.heading
+    // Far inside of a hairpin there may be no place of the road that fits: then the car stops and stays, it is not thrown elsewhere
+    val found = course.toMap(to.place, to.x)
+    if (hypot(found.east - east, found.north - north) > LOST_FROM) return copy(speed = 0.0, sideways = 0.0)
     // Also from the land one can get onto a way, where it leaves the road
-    val turned = wrapped(heading - course.heading) + shortcuts.turnBetween(place, to.place, to.x)
+    val turned = wrapped(heading - newHeading) + shortcuts.turnBetween(place, to.place, to.x)
     return copy(x = shortcuts.xAfter(place, to.place, to.x), place = to.place).turnedBy(turned)
 }
 
@@ -151,6 +158,15 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /** How long the front wheel has been up, in seconds. It counts no longer than [LONGEST_WHEELIE] until the pedals are let go. */
     private var wheelieFor = 0.0
+
+    /** How high above the land the car is, in meters: after it has driven over a ramp or a crest. */
+    var airHeight = 0.0
+        private set
+
+    /** How fast the car goes up, and the ground under it a step ago. Null: not known, the car is on the road. */
+    private var climb = 0.0
+    private var groundBefore: Double? = null
+    private val isFlying: Boolean get() = airHeight > FLIES_FROM
 
     /** How far the wheel has turned the car at once, in radians. It is part of the [state]. */
     private var turnedAtOnce = 0.0
@@ -229,6 +245,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: correct, server, place, set, reset, teleport, boost, protect
      */
     fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil, protectedUntil: Long = this.protectedUntil) {
+        // A small correction does not end a jump
+        if (hypot(next.place - state.place, next.x - state.x) > ENDS_A_JUMP) {
+            airHeight = 0.0
+            groundBefore = null
+        }
         state = next
         this.boostUntil = boostUntil
         this.protectedUntil = protectedUntil
@@ -258,7 +279,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             }
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
-            if (isOffRoad) treesNear(state, course, land).forEach { meet(it, millis / 1000.0, events) }
+            if (isOffRoad && airHeight < OVER_A_TREE) treesNear(state, course, land).forEach { meet(it, millis / 1000.0, events) }
             for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
             throwOffAfter(events, known)
         }
@@ -270,7 +291,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: step, drive, physics, drift, tires, seconds
      */
     private fun move(seconds: Double) {
-        if (rules.shortcuts.isInAir(state.place, state.x)) return goOn(seconds)
+        if (isFlying || rules.shortcuts.isInAir(state.place, state.x)) {
+            goOn(seconds)
+            return followGround(seconds)
+        }
         val side = if (isSpinning(time)) 0 else driftFrom(state, controls, wheel())
         val isForced = isForcedLoose(seconds)
         if (side != 0) startDrift(side) else if (isForced) startDrift(sign(controls.steer).toInt())
@@ -279,6 +303,38 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         wheelieFor = if (values.isMotorcycle && !isSpinning(time) && canWheelie(state, controls)) wheelieFor + seconds else 0.0
         if (wheelieFor > 0 && wheelieFor <= LONGEST_WHEELIE) fill(WHEELIE_FILL * seconds)
         goOn(seconds)
+        followGround(seconds)
+    }
+
+    /**
+     * Off the road the car follows the ground up and down. Where that falls away faster than a car does, it flies until it meets it again.
+     * Keywords: jump, air, fly, ramp, ground, gravity, land
+     */
+    private fun followGround(seconds: Double) {
+        if (!isOffRoad) {
+            airHeight = 0.0
+            groundBefore = null
+            return
+        }
+        val spot = course.toMap(state.place, state.x)
+        val ground = land.heightAt(spot.east, spot.north)
+        val before = groundBefore
+        groundBefore = ground
+        if (before == null) {
+            climb = 0.0
+            return
+        }
+        val falling = climb - FALLS * seconds
+        val height = before + airHeight + falling * seconds
+        if (height > ground) {
+            airHeight = height - ground
+            climb = falling
+        } else {
+            airHeight = 0.0
+            // The ground is made of flat triangles: without the springs every edge between two would throw the car
+            val rises = ((ground - before) / seconds).coerceIn(-STEEPEST_CLIMB, STEEPEST_CLIMB)
+            climb += (rises - climb) * (seconds / SPRINGS_SECONDS).coerceAtMost(1.0)
+        }
     }
 
     /**
@@ -575,6 +631,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     companion object {
         /** At the highest speed against an oncoming car about a meter. */
         const val STEP_MS = 10L
+
+        /** From this height on the car is in the air, below that its springs take it. In meters. */
+        private const val FLIES_FROM = 0.3
+        private const val STEEPEST_CLIMB = 7.0
+
+        /** Twice as hard as gravity, or a car would sail over every crest. In meters per second in a second. */
+        private const val FALLS = 2 * GRAVITY
+        private const val SPRINGS_SECONDS = 0.15
+        private const val OVER_A_TREE = 2.5
+        private const val ENDS_A_JUMP = 10.0
 
         /** A hit of at least this strength, from 0 to 1, throws a rider off, and so long it takes to get back on. */
         const val THROWN_OFF_FROM = 0.35

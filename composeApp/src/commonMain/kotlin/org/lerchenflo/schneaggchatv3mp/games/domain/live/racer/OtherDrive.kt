@@ -40,6 +40,8 @@ class OtherDrive(
 
     override fun isSpinning(now: Long): Boolean = now < spinUntil
 
+    override val airHeight: Double get() = car.airHeight
+
     /** Until the start the driver may still take another car. */
     override fun follow(status: DriverStatus) {
         val before = values
