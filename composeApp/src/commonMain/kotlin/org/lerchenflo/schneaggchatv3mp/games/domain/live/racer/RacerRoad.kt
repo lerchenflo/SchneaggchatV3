@@ -101,7 +101,7 @@ private const val LONGER_FOR_WAY = 40
 private const val PASS_SLOPE_AT_WAY = 0.045
 private const val SLOPE_CHANGES_WITHIN = 40.0
 
-/** The pass goes over a top and through a valley in turn, always in a hairpin with an even number: those have no way. So many of them lie between two such, and one or two pairs more. */
+/** The pass goes over a top and through a valley in turn, always in a hairpin with an even number: those have no way. So many of them lie between two such, and up to so many pairs more. */
 private const val HAIRPINS_UNTIL_TOP = 4
 private const val PAIRS_MORE = 2
 

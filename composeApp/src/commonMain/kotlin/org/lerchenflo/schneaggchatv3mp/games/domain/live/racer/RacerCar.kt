@@ -9,14 +9,17 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.sign
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * [speed]: along the road, below 0 against the direction of the race. [sideways]: across it, to the right. [turn]: from the direction of the road to where the
  * nose points, from -PI to PI and positive to the right. [turnSpeed]: how fast the nose turns in the world, in a second, without the bend of the road.
  * [drift]: 1 while its driver drifts to the right, -1 to the left, else 0, see [driftedOn]. [wheelie]: how far the front wheel of a motorcycle is up, in radians.
+ * [trick]: what its rider does in the air right now.
  */
 data class CarState(
     val x: Double, val place: Double, val speed: Double, val sideways: Double, val turn: Double = 0.0, val turnSpeed: Double = 0.0, val drift: Int = 0, val wheelie: Double = 0.0,
+    val trick: Trick = Trick.NONE,
 ) {
     /** Along the nose, below 0 backwards, and across it. */
     val forward: Double get() = speed * cos(turn) + sideways * sin(turn)
@@ -163,6 +166,14 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /** How fast the front wheel goes up, in radians per second, and how long ago the brake was let go, in seconds. */
     private var wheelieSpeed = 0.0
+
+    /** When the last trick began. Whoever wants one a bit too early gets it as soon as the motorcycle is high enough, until [trickWantedUntil]. */
+    private var trickSince = LONG_AGO
+    private var trickWantedUntil = Long.MIN_VALUE
+
+    /** How much of the running trick is done, from 0 to 1. */
+    val trickShare: Double get() = if (state.trick == Trick.NONE) 0.0 else ((time - trickSince) / TRICK_MS.toDouble()).coerceIn(0.0, 1.0)
+
     private var sinceBrake = Double.MAX_VALUE
 
     /** How high above the land the car is, in meters: after it has driven over a ramp or a crest. */
@@ -171,6 +182,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /** How fast the car goes up, in meters per second. */
     private var climb = 0.0
+
+    /** How fast the ground gets farther away below a flying car, in meters per second. */
+    private var leavesGround = 0.0
 
     /** How high the ground was under the car a step ago, on the map. Null: not known, the car is on the road. */
     private var groundBefore: Double? = null
@@ -223,6 +237,28 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         return true
     }
 
+    /** The rider wants a trick, which one depends on the pedals and the wheel at that moment, see [trickBy]. */
+    fun trick() {
+        trickWantedUntil = time + TRICK_WAITS_MS
+    }
+
+    /** Whether a trick could begin now: only on a motorcycle, and only if it stays in the air long enough for it. */
+    val canTrick: Boolean
+        get() = values.isMotorcycle && state.trick == Trick.NONE && !isSpinning(time) && (isFlying && airTimeLeft() >= TRICK_NEEDS_SECONDS || jumpsFor(TRICK_NEEDS_SECONDS))
+
+    /**
+     * How many seconds the car still flies if the ground goes on as steep as it is here.
+     * Keywords: flight, jump, air, time, left, land
+     */
+    private fun airTimeLeft(): Double = (leavesGround + sqrt(leavesGround * leavesGround + 2 * FALLS * airHeight)) / FALLS
+
+    /**
+     * Whether the car is in the gap of a shortcut now and still so many [seconds] later.
+     * Keywords: jump, gap, shortcut, air, time
+     */
+    private fun jumpsFor(seconds: Double): Boolean =
+        rules.shortcuts.isInAir(state.place, state.x) && rules.shortcuts.isInAir(state.place + state.speed * seconds, state.x)
+
     /**
      * By another car. A hard push from the side takes away the control for a moment. With [turning] (see [turningBy]) the nose turns too.
      * Keywords: push, ram, hit, shove, spin, turn, protect
@@ -265,6 +301,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         time = at
         turnedAtOnce = 0.0
         if (next.wheelie == 0.0) wheelieSpeed = 0.0
+        // The news of a trick come several times and later than it began here, it goes on then
+        if (next.trick == Trick.NONE) trickSince = LONG_AGO else if (at - trickSince !in 0..TRICK_MS) trickSince = at
         touching.clear()
         passing.clear()
         isAtRail = false
@@ -393,18 +431,45 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      */
     private fun move(seconds: Double) {
         if (isFlying || rules.shortcuts.isInAir(state.place, state.x)) {
+            turnOver(seconds)
             goOn(seconds)
             return followGround(seconds)
         }
+        if (state.trick != Trick.NONE) landTrick()
         if (values.isMotorcycle) balance(seconds)
         val isUp = state.wheelie > 0
-        val side = if (isUp || isSpinning(time)) 0 else driftFrom(state, controls, wheel())
+        val side = if (isUp || isSpinning(time)) 0 else driftFrom(state, controls, controls.steer)
         if (side != 0) startDrift(side)
         if (state.isDrifting) drift(seconds) else drive(seconds)
         fill(roadFillFor(state.isOnWrongSide(rules.lanes), state.speed, rules.hasTraffic) * seconds)
         if (state.isInWheelie) fill(WHEELIE_FILL * seconds)
         goOn(seconds)
         followGround(seconds)
+    }
+
+    /**
+     * A step of a trick in the air, or the start of one. It fills the boost.
+     * Keywords: trick, air, flip, spin, boost, motorcycle, jump
+     */
+    private fun turnOver(seconds: Double) {
+        if (state.trick == Trick.NONE) {
+            if (time >= trickWantedUntil || !canTrick) return
+            state = state.copy(trick = trickBy(controls), wheelie = 0.0)
+            trickSince = time
+            trickWantedUntil = Long.MIN_VALUE
+        }
+        fill(TRICK_FILL * seconds)
+        if (time - trickSince >= TRICK_MS) state = state.copy(trick = Trick.NONE)
+    }
+
+    /**
+     * The wheels touch the ground during a trick. Nearly all the way around, or hardly begun, is fine. Else the rider falls off, but only on the own phone: for the others that comes with the news.
+     * Keywords: trick, land, fall, crash, motorcycle, ground
+     */
+    private fun landTrick() {
+        val isUpright = trickShare !in TRICK_FAILS_FROM..TRICK_FAILS_UNTIL
+        state = state.copy(trick = Trick.NONE)
+        if (!isUpright && isSteeredByHand) throwOff()
     }
 
     /**
@@ -462,6 +527,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val falling = climb - FALLS * seconds
         val height = before + airHeight + falling * seconds
         if (height > ground) {
+            leavesGround = (height - ground - airHeight) / seconds
             airHeight = height - ground
             climb = falling
         } else {
@@ -523,8 +589,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      */
     private fun drift(seconds: Double) {
         val mostSpeed = if (isBoosting(time)) values.boostSpeed else minOf(values.topSpeed * power * values.speedOn(surface()), driftedFrom + DRIFT_GAINS)
-        state = state.driftedOn(controls, wheel(), grip(), mostSpeed, values, seconds)
-        if (state.speed >= DRIFT_FILL_FROM) fill(DRIFT_FILL * seconds)
+        state = state.driftedOn(controls, controls.steer, grip(), mostSpeed, values, seconds)
+        if (state.speed >= DRIFT_FILL_FROM && controls.steer * state.drift >= DRIFT_FILL_FROM_STEER) fill(DRIFT_FILL * seconds)
     }
 
     /**
@@ -708,7 +774,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: fall, rider, motorcycle, off, flip, protect
      */
     private fun throwOff() {
-        state = state.copy(speed = 0.0, sideways = 0.0, turnSpeed = 0.0, wheelie = 0.0)
+        state = state.copy(speed = 0.0, sideways = 0.0, turnSpeed = 0.0, wheelie = 0.0, trick = Trick.NONE)
         loseControl(GETS_BACK_ON_MS)
         protectedUntil = maxOf(protectedUntil, time + GETS_BACK_ON_MS + PROTECTED_MS)
     }
@@ -773,6 +839,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** From this height on the car is in the air, below that its springs take it. In meters. */
         private const val FLIES_FROM = 0.3
+
+        /** Before every race, in milliseconds. */
+        private const val LONG_AGO = Long.MIN_VALUE / 2
         private const val STEEPEST_CLIMB = 7.0
 
         /** A bit harder than gravity, or a car would sail over every crest. In meters per second in a second. */
@@ -915,6 +984,35 @@ fun RaceRules.isOnLot(state: CarState): Boolean = hasLot && state.place < 0 && a
 /** The front wheel of a motorcycle, in radians from the ground: there it balances, and there it tips over backwards. */
 const val WHEELIE_BALANCE = 0.85
 const val WHEELIE_FLIPS = 1.35
+
+/** What the rider of a motorcycle does in the air. The app and the server tell each other the number of it, so new ones only come at the end. */
+enum class Trick { NONE, BACKFLIP, FRONT_FLIP, SPIN_RIGHT, SPIN_LEFT }
+
+/** How many milliseconds every trick takes. One can only begin with a bit more air time left than its rider needs to land upright. */
+const val TRICK_MS = 650L
+private const val TRICK_NEEDS_SECONDS = 0.62
+private const val TRICK_WAITS_MS = 300L
+
+/** The wheel has to be turned this far for a spin. */
+private const val TRICK_SPINS_FROM_STEER = 0.4
+
+/** Whoever lands between these shares of a trick falls off. */
+private const val TRICK_FAILS_FROM = 0.1
+private const val TRICK_FAILS_UNTIL = 0.85
+
+/** Of the boost for every second of a trick. */
+const val TRICK_FILL = 0.3
+
+/**
+ * The trick for these [controls]: to a side with the wheel turned, over the front wheel with the brake, else backwards.
+ * Keywords: trick, choose, flip, spin, brake, wheel
+ */
+private fun trickBy(controls: Controls): Trick = when {
+    controls.steer >= TRICK_SPINS_FROM_STEER -> Trick.SPIN_RIGHT
+    controls.steer <= -TRICK_SPINS_FROM_STEER -> Trick.SPIN_LEFT
+    controls.hasBrake -> Trick.FRONT_FLIP
+    else -> Trick.BACKFLIP
+}
 
 /** From this angle on a wheelie fills the boost, by so much in a second. */
 private const val WHEELIE_COUNTS_FROM = 0.4

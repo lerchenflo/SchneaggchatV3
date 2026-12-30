@@ -29,19 +29,21 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_keys_shift
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_keys_space
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_light_horn
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_look_back
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_trick
 
 private val KEY_WIDTH = 84.dp
 
 /**
- * All keys of the race with what they do, for a computer. The same ones as in [driveWithKeys]. [hasDrift]: there is a handbrake.
+ * All keys of the race with what they do, for a computer. The same ones as in [driveWithKeys]. [hasDrift]: there is a handbrake. [hasTricks]: the own vehicle is a motorcycle.
  * Keywords: keys, keyboard, guide, help, controls, computer
  */
 @Composable
-internal fun KeyGuide(hasDrift: Boolean, modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
+internal fun KeyGuide(hasDrift: Boolean, hasTricks: Boolean, modifier: Modifier = Modifier) = HudSurface(modifier = modifier) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(12.dp)) {
         KeyLine(stringResource(Res.string.live_racer_keys_arrows), stringResource(Res.string.live_racer_keys_drive))
         if (hasDrift) KeyLine(stringResource(Res.string.live_racer_keys_space), stringResource(Res.string.live_racer_handbrake))
         KeyLine(stringResource(Res.string.live_racer_keys_shift), stringResource(Res.string.live_racer_boost))
+        if (hasTricks) KeyLine("T", stringResource(Res.string.live_racer_trick))
         KeyLine("L", stringResource(Res.string.live_racer_light_horn))
         KeyLine("Q  E", stringResource(Res.string.live_racer_keys_blink))
         KeyLine("H", stringResource(Res.string.live_racer_hazard_lights))
@@ -60,5 +62,5 @@ private fun KeyLine(key: String, meaning: String) = Row(horizontalArrangement = 
 @Preview
 @Composable
 private fun KeyGuidePreview() {
-    SchneaggchatTheme { KeyGuide(hasDrift = true) }
+    SchneaggchatTheme { KeyGuide(hasDrift = true, hasTricks = true) }
 }

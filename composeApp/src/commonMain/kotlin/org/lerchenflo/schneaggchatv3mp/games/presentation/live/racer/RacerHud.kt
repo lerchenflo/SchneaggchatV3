@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Autorenew
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Bolt
@@ -78,6 +79,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_racer_sharp_bend_ahe
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_tilt
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_by_touch
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_here
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_trick
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_metres
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -156,6 +158,7 @@ internal fun BoxScope.DrivingControls(
         }
     }
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
+        numbers.canTrick?.let { TrickButton(isPossible = it, onClick = { onAction(RacerLiveAction.OnTrick) }) }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             if (hasPad) handbrake()
             if (numbers.canChangeCar) NextCarButton(onClick = { onAction(RacerLiveAction.OnNextCar) })
@@ -180,7 +183,7 @@ internal fun BoxScope.DrivingControls(
 internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: () -> Unit, numbers: RacerNumbers, needle: State<Float>, isWide: Boolean, hasDrift: Boolean, onAction: (RacerLiveAction) -> Unit) {
     var isGuideOpen by rememberSaveable { mutableStateOf(true) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-        AnimatedVisibility(visible = isGuideOpen) { KeyGuide(hasDrift) }
+        AnimatedVisibility(visible = isGuideOpen) { KeyGuide(hasDrift, hasTricks = numbers.canTrick != null) }
         Row(horizontalArrangement = Arrangement.spacedBy(BLINKER_GAP), verticalAlignment = Alignment.Bottom) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SignalButtons(steering, onPictureClick, numbers, isWide, onAction) }
             KeyGuideButton(onPress = { isGuideOpen = !isGuideOpen })
@@ -189,6 +192,7 @@ internal fun BoxScope.KeyboardControls(steering: RacerSteering, onPictureClick: 
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)) {
         if (numbers.canChangeCar) NextCarButton(onClick = { onAction(RacerLiveAction.OnNextCar) })
         if (numbers.isStuck) BackOnRoadButton(onClick = { onAction(RacerLiveAction.OnBackOnRoad) })
+        numbers.canTrick?.let { TrickButton(isPossible = it, onClick = { onAction(RacerLiveAction.OnTrick) }) }
         BoostButton(fill = numbers.boostFill, isBoosting = numbers.isBoosting, onClick = { onAction(RacerLiveAction.OnBoost) })
         Dial(numbers, needle, size = LARGE_DIAL_SIZE)
     }
@@ -374,6 +378,24 @@ private fun LookBackButton(steering: RacerSteering) = RoundButton(
     onRelease = { steering.looksBack = false },
 ) {
     Icon(imageVector = Icons.Default.Cameraswitch, contentDescription = null, modifier = Modifier.size(26.dp))
+}
+
+/**
+ * For a motorcycle, lit as soon as it is high enough in the air. The wheel and the brake choose the trick.
+ * Keywords: trick, button, air, flip, spin, motorcycle
+ */
+@Composable
+private fun TrickButton(isPossible: Boolean, onClick: () -> Unit) {
+    val color = if (isPossible) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
+    ProgressButton(stringResource(Res.string.live_racer_trick), color, progress = if (isPossible) 1f else 0f, onClick) {
+        Icon(imageVector = Icons.Default.Autorenew, contentDescription = null, modifier = Modifier.size(34.dp))
+    }
+}
+
+@Preview
+@Composable
+private fun TrickButtonPreview() {
+    SchneaggchatTheme { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { listOf(false, true).forEach { TrickButton(isPossible = it, onClick = {}) } } }
 }
 
 @Composable

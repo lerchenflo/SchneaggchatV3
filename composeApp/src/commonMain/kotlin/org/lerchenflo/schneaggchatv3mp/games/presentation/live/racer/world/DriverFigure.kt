@@ -6,6 +6,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Trick
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -58,6 +59,10 @@ private const val SETTLES_WITHIN_SECONDS = 0.07f
 private const val HALF_PI = PI.toFloat() / 2
 
 private const val REAR_WHEEL_BEHIND = 0.7f
+
+/** In a flip a motorcycle turns around a point so high above its wheels, in meters. */
+private const val TURNS_AROUND_HEIGHT = 0.8f
+private const val FULL_TURN = 2 * PI.toFloat()
 
 /** After a fall a motorcycle lies on its side: its roll in radians, as long as it is slower than this, in meters per second. */
 private const val LIES_ROLL = 1.45f
@@ -174,8 +179,13 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         frontWheels.follow(frontWheelsOf(drive), seconds)
         val angle = -turn
         val lean = if (!isMotorcycle) motion.roll else if (drive.isSpinning(now) && abs(state.speed) < LIES_BELOW_SPEED) LIES_ROLL else -motion.intoTurn
+        val round = FULL_TURN * drive.trickShare.toFloat().let { it * it * (3 - 2 * it) }
+        val flip = if (state.trick == Trick.BACKFLIP) round else if (state.trick == Trick.FRONT_FLIP) -round else 0f
+        val spin = if (state.trick == Trick.SPIN_LEFT) round else if (state.trick == Trick.SPIN_RIGHT) -round else 0f
+        // It turns around its middle and not around its wheels
+        val further = sin(flip) * TURNS_AROUND_HEIGHT
         car.moveTo(
-            x, z, y = y, turn = turn, pitch = tiltFor(noseRise.value, angle, slope.road) + motion.pitch + wheelie, roll = tiltFor(sideRise.value, angle + HALF_PI, slope.road) + lean,
+            x - sin(turn) * further, z - cos(turn) * further, y = y + (1 - cos(flip)) * TURNS_AROUND_HEIGHT, turn = turn + spin, pitch = tiltFor(noseRise.value, angle, slope.road) + motion.pitch + wheelie + flip, roll = tiltFor(sideRise.value, angle + HALF_PI, slope.road) + lean,
             driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value,
             ground = land, groundPitch = tiltFor(slope.towards(angle), angle, slope.road), groundRoll = tiltFor(slope.towards(angle + HALF_PI), angle + HALF_PI, slope.road),
         )

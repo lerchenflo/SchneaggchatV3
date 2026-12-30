@@ -20,6 +20,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Trick
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.treesNear
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
@@ -187,7 +188,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             val aside = abs(drive.shown.x - followed.shown.x).toFloat().let { if (it > FAR_ASIDE) 0f else it }
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + aside, stage.quality)
             figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), slope = slopeUnder(drive.shown), landAt = ::landAt)
-            if (isAlone && drive !== followed || film.isInside) figure.hide()
+            // Through the rider's eyes the own motorcycle would turn right through the picture in a trick
+            val isInTheWay = input.isFromInside() && drive === followed && drive.shown.trick != Trick.NONE
+            if (isAlone && drive !== followed || film.isInside || isInTheWay) figure.hide()
         }
         // Who has left a free ride
         drivers.forEach { (userId, driver) -> if (race.find(userId) == null) driver.figure.hide() }
@@ -288,7 +291,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             is RacerHappening.CloseCall -> camera.hit(strength = 0.12f)
             is RacerHappening.LightHorn -> race.find(happening.userId)?.let { traffic.answer(race, it.state.place) }
             is RacerHappening.Boost -> if (happening.userId == input.followedId()) camera.hit(strength = 0.35f)
-            is RacerHappening.Finished, RacerHappening.BoostReady -> Unit
+            is RacerHappening.Finished, is RacerHappening.TrickDone, RacerHappening.BoostReady -> Unit
         }
     }
 

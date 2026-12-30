@@ -85,6 +85,9 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     /** How high above the land it flies after a ramp or a crest, in meters. */
     open val airHeight: Double get() = 0.0
 
+    /** How much of the trick in the [state] is done, from 0 to 1. */
+    open val trickShare: Double get() = 0.0
+
     /**
      * How high above the road or the way the car is drawn, in meters: in a jump over a gap, below 0 while it falls. Without [airHeight].
      * Keywords: lift, height, jump, fall, air, picture

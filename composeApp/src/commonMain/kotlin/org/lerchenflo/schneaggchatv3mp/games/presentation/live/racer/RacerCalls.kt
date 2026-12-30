@@ -11,17 +11,21 @@ import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Trick
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.RaceCall
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.Vibration
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.rememberVibrator
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_backflip
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_boost_ready
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_caught
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_crash
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_fell
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_finished
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_front_flip
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_rammed_you
+import schneaggchatv3mp.composeapp.generated.resources.live_racer_spin
 import schneaggchatv3mp.composeapp.generated.resources.live_racer_steer_against
 import schneaggchatv3mp.composeapp.generated.resources.live_runner_close
 
@@ -53,6 +57,12 @@ private fun wordFor(happening: RacerHappening, ownUserId: String): StringResourc
         else -> null
     }
     RacerHappening.BoostReady -> Res.string.live_racer_boost_ready
+    is RacerHappening.TrickDone -> when (happening.trick) {
+        Trick.NONE -> null
+        Trick.BACKFLIP -> Res.string.live_racer_backflip
+        Trick.FRONT_FLIP -> Res.string.live_racer_front_flip
+        Trick.SPIN_RIGHT, Trick.SPIN_LEFT -> Res.string.live_racer_spin
+    }
     is RacerHappening.Boost, is RacerHappening.Hit, is RacerHappening.LightHorn -> null
 }
 
@@ -61,7 +71,7 @@ private fun vibrationFor(happening: RacerHappening, ownUserId: String): Vibratio
     is RacerHappening.Ram -> Vibration.PUSH.takeIf { happening.isReal && (ownUserId == happening.fromId || ownUserId == happening.toId) }
     is RacerHappening.CloseCall -> Vibration.TICK
     is RacerHappening.Fell -> Vibration.CRASH.takeIf { happening.userId == ownUserId }
-    RacerHappening.BoostReady -> Vibration.CONFIRM
+    RacerHappening.BoostReady, is RacerHappening.TrickDone -> Vibration.CONFIRM
     is RacerHappening.Boost, is RacerHappening.Finished, is RacerHappening.LightHorn, is RacerHappening.Out -> null
 }
 

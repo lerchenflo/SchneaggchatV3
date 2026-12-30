@@ -359,7 +359,7 @@ private const val DRIFT_TIGHT_ANGLE = 0.62
 private const val DRIFT_ANGLE_SECONDS = 0.16
 
 /** The same two for the bend it drives, in shares of the tightest one that the tires alone would hold. The full one is tighter than that, so a drift is worth it. */
-private const val DRIFT_WIDE_BEND = 0.25
+private const val DRIFT_WIDE_BEND = 0.05
 private const val DRIFT_TIGHT_BEND = 1.3
 private const val DRIFT_CIRCLES_AT_MOST = 2.0
 
@@ -385,11 +385,14 @@ private const val DRIFT_ENDS_TURNING = 1.2
 const val DRIFT_FILL = 0.12
 const val DRIFT_FILL_FROM = 50 * KMH
 
+/** Whoever turns the wheel farther than this against a drift goes nearly straight on and gets nothing for it. */
+const val DRIFT_FILL_FROM_STEER = -0.5
+
 /** With gas a drift gets only so much faster than the car was when it began, in meters per second. */
 const val DRIFT_GAINS = 10 * KMH
 
 /**
- * To which side a drift begins now, 1 to the right and -1 to the left, 0: none. [steer] is what the ground leaves of the wheel.
+ * To which side a drift begins now, 1 to the right and -1 to the left, 0: none. [steer] is the wheel itself, on every ground.
  * Keywords: drift, start, handbrake, e-brake, side, rear, loose
  */
 fun driftFrom(state: CarState, controls: Controls, steer: Double): Int = when {
@@ -441,8 +444,8 @@ private fun driftAcceleration(pace: Double, controls: Controls, mostSpeed: Doubl
 }
 
 /**
- * The [car] so many [seconds] later in its drift, it does not move on yet. The side of the drift is 0 as soon as the tires hold again. [steer] is what the ground
- * leaves of the wheel, [grip] what it leaves of the tires, [mostSpeed] is the top speed or that of the boost.
+ * The [car] so many [seconds] later in its drift, it does not move on yet. The side of the drift is 0 as soon as the tires hold again. [steer] is the wheel
+ * itself, [grip] what the ground leaves of the tires, [mostSpeed] is the top speed or that of the boost.
  * Keywords: drift, step, angle, course, nose, circle, counter steer, tires
  */
 fun CarState.driftedOn(controls: Controls, steer: Double, grip: Double, mostSpeed: Double, car: CarValues, seconds: Double): CarState {

@@ -4176,6 +4176,10 @@
     <string name="live_racer_back_on_road">Back to the road</string>
     <string name="live_racer_boost">Boost</string>
     <string name="live_racer_boost_ready">Boost ready!</string>
+    <string name="live_racer_trick">Trick</string>
+    <string name="live_racer_backflip">Backflip!</string>
+    <string name="live_racer_front_flip">Front flip!</string>
+    <string name="live_racer_spin">360 spin!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>
     <string name="live_racer_steer_by_tilt">Steer by tilting</string>
     <string name="live_racer_steer_by_touch">Steer with your finger</string>

@@ -28,6 +28,9 @@ private const val LONGEST_FALL_MILLIS = 3_000L
 private const val STUCK_WITHIN = 3.0
 private const val STUCK_AFTER_MILLIS = 3_000L
 
+/** Whoever had done this share of a trick in the last picture and has not fallen off has made it. */
+private const val TRICK_TOLD_FROM = 0.5
+
 /** No vehicle farther away can be touched before the next picture. */
 private const val NEAR_METERS = 120.0
 
@@ -74,6 +77,10 @@ class OwnDrive(
         private set
 
     override val airHeight: Double get() = car.airHeight
+    override val trickShare: Double get() = car.trickShare
+
+    /** Whether a trick can begin right now, null: this car can't do any. */
+    val canTrick: Boolean? get() = car.canTrick.takeIf { values.isMotorcycle }
 
     /** From 0 to 1. */
     val boostFill: Double get() = car.boostFill
@@ -116,6 +123,11 @@ class OwnDrive(
         send(RacerMove.Boost(startsAt + now))
     }
 
+    /** Only for a motorcycle in the air, see [RacerCar.trick]. */
+    fun trick() {
+        if (isDriving) car.trick()
+    }
+
     /** Also before the start. */
     fun blink(button: BlinkerSide, now: Long) {
         if (!isDriving) return
@@ -137,6 +149,8 @@ class OwnDrive(
         fellAt?.let { return goOnAfterFall(it, now) }
         val wasBoostReady = car.boostFill >= 1
         val before = state.place
+        val trick = state.trick
+        val trickShare = car.trickShare
         val startedAt = car.time
         val near = traffic.filter { it.placeAt(now) - state.place in -NEAR_METERS..NEAR_METERS }
         val events = car.advance(now, near)
@@ -145,6 +159,7 @@ class OwnDrive(
         tellBlinker(now)
         tellHorn(now)
         events.closePasses.forEach { tell(RacerHappening.CloseCall(it.vehicle, it.gap)) }
+        if (state.trick == Trick.NONE && trickShare >= TRICK_TOLD_FROM && !car.isSpinning(car.time)) tell(RacerHappening.TrickDone(trick))
         if (!wasBoostReady && car.boostFill >= 1) tell(RacerHappening.BoostReady)
         if (now - reportedAt >= REPORT_INTERVAL_MILLIS) report()
         events.hits.forEach(::meet)

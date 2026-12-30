@@ -256,6 +256,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         drivable?.boost(now)
     }
 
+    /** The own rider wants a trick in the air. */
+    fun trick() {
+        drivable?.trick()
+    }
+
     /** [button]: the one for left, for right or for the hazard lights. */
     fun blink(button: BlinkerSide) {
         own?.blink(button, now)

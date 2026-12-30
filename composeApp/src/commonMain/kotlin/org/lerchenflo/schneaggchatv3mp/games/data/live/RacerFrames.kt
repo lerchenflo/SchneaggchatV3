@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.TrafficJam
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CrashImpact
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Aside
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Trick
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Controls
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LANE_CHANGE_MS
@@ -93,6 +94,8 @@ sealed interface RacerFrame {
         val drift: Int = 0,
         /** How far the front wheel of a motorcycle is up, in radians. */
         val wheelie: Double = 0.0,
+        /** The number of the [Trick] in the air. */
+        val trick: Int = 0,
     ) : RacerFrame
 
     @Serializable
@@ -333,6 +336,8 @@ sealed interface RacerInput {
         val wheelie: Double,
         /** How high above the ground the car is in a jump, in meters. */
         val air: Double,
+        /** The number of the [Trick] in the air. */
+        val trick: Int,
     ) : RacerInput
 
     @Serializable
@@ -392,6 +397,7 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
     drift = state.drift,
     wheelie = state.wheelie,
     air = airHeight,
+    trick = state.trick.ordinal,
 )
 
 /** [now]: the server's clock, a snapshot doesn't tell from when it is. */
@@ -501,7 +507,7 @@ private fun RacerMatch.withStatus(userId: String, change: (DriverStatus) -> Driv
 private fun DriverStatus.damaged(health: Int?, outAt: Long? = null, wreckId: Int? = null) =
     copy(health = health ?: this.health, outAt = outAt ?: this.outAt, wreckId = wreckId ?: this.wreckId)
 
-private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed, drift, wheelie), Controls(steer, hasGas = gas, hasBrake = brake, hasHandbrake = handbrake))
+private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed, drift, wheelie, Trick.entries.getOrElse(trick) { Trick.NONE }), Controls(steer, hasGas = gas, hasBrake = brake, hasHandbrake = handbrake))
 
 private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0, turn, turnSpeed, drift, wheelie))
 

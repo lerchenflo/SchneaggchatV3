@@ -4165,6 +4165,10 @@
     <string name="live_racer_back_on_road">Torna sulla strada</string>
     <string name="live_racer_boost">Turbo</string>
     <string name="live_racer_boost_ready">Turbo pronto!</string>
+    <string name="live_racer_trick">Acrobazia</string>
+    <string name="live_racer_backflip">Backflip!</string>
+    <string name="live_racer_front_flip">Frontflip!</string>
+    <string name="live_racer_spin">Giro completo!</string>
     <string name="live_racer_rank">%1$d/%2$d</string>
     <string name="live_racer_steer_by_tilt">Guida inclinando</string>
     <string name="live_racer_steer_by_touch">Guida con il dito</string>

@@ -103,6 +103,7 @@ internal sealed interface RacerLiveAction {
     data class OnCarChoose(val car: CarLook) : RacerLiveAction
     data class OnLightHornHold(val isHeld: Boolean) : RacerLiveAction
     data object OnBoost : RacerLiveAction
+    data object OnTrick : RacerLiveAction
 
     data object OnBackOnRoad : RacerLiveAction
 
