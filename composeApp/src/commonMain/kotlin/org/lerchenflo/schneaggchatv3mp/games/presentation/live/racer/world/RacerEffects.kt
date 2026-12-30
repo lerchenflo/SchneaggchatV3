@@ -39,37 +39,44 @@ internal class RacerEffects(stage: RunnerStage) {
     /** [speed]: of the car right after it. */
     fun crash(crash: Crash, car: DriverFigure, speed: Float) {
         if (crash.isAlongSide) return scrape(car, side = -sign(crash.turns), count = 4 + (14 * crash.strength).toInt(), speed)
-        val (x, _, z) = car.placeOn(aside = -crash.turns * HALF_WIDTH, ahead = car.length / 2)
-        sparks.burst(4 + (30 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed)
-        smoke.burst((14 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed)
+        val (x, ground, z) = car.placeOn(aside = -crash.turns * HALF_WIDTH, ahead = car.length / 2)
+        val y = ground + DOOR_HEIGHT
+        sparks.burst(4 + (30 * crash.strength).toInt(), x, y, z, speed)
+        smoke.burst((14 * crash.strength).toInt(), x, y, z, speed)
         if (crash.strength < MIDDLE_FROM) return
-        parts.burst((14 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed * PARTS_KEEP_SPEED)
-        splinters.burst((26 * crash.strength).toInt(), x, DOOR_HEIGHT, z, speed * PARTS_KEEP_SPEED)
+        parts.burst((14 * crash.strength).toInt(), x, y, z, speed * PARTS_KEEP_SPEED)
+        splinters.burst((26 * crash.strength).toInt(), x, y, z, speed * PARTS_KEEP_SPEED)
     }
 
     /** [side]: 1 along its right one. */
     fun scrape(car: DriverFigure, side: Float, count: Int, speed: Float) =
-        car.placeOn(aside = side * HALF_WIDTH, ahead = 0f).let { sparks.burst(count, it.x, DOOR_HEIGHT, it.z, speed) }
+        car.placeOn(aside = side * HALF_WIDTH, ahead = 0f).let { sparks.burst(count, it.x, it.y + DOOR_HEIGHT, it.z, speed) }
 
     fun ram(from: DriverFigure, to: DriverFigure, strength: Float, speed: Float) =
-        sparks.burst(6 + (18 * strength).toInt(), (from.x + to.x) / 2, DOOR_HEIGHT, (from.z + to.z) / 2, speed)
+        sparks.burst(6 + (18 * strength).toInt(), (from.x + to.x) / 2, (from.ground + to.ground) / 2 + DOOR_HEIGHT, (from.z + to.z) / 2, speed)
 
-    fun smokeFromTires(car: DriverFigure, speed: Float) = car.placeOn(aside = 0f, ahead = -car.length / 4).let { smokeFromTires(it.x, it.z, speed) }
+    fun smokeFromTires(car: DriverFigure, speed: Float) = car.placeOn(aside = 0f, ahead = -car.length / 4).let { smokeAt(it, speed) }
 
     /**
      * Both rear wheels smoke in a drift.
      * Keywords: drift, smoke, tires, rear, wheels
      */
     fun smokeFromDrift(car: DriverFigure, speed: Float) {
-        for (side in listOf(-1, 1)) car.placeOn(aside = side * HALF_WIDTH, ahead = -car.length / 3).let { smokeFromTires(it.x, it.z, speed) }
+        for (side in listOf(-1, 1)) car.placeOn(aside = side * HALF_WIDTH, ahead = -car.length / 3).let { smokeAt(it, speed) }
     }
 
-    fun smokeFromTires(x: Float, z: Float, speed: Float) = smoke.burst(1, x, 0.1f, z, speed * 0.4f)
+    /**
+     * From a vehicle on the road.
+     * Keywords: smoke, tires, traffic, road, slide
+     */
+    fun smokeFromTires(x: Float, z: Float, speed: Float) = smokeAt(Point3(x, 0f, z), speed)
+
+    private fun smokeAt(ground: Point3, speed: Float) = smoke.burst(1, ground.x, ground.y + 0.1f, ground.z, speed * 0.4f)
 
     fun smokeFromEngine(car: DriverFigure, speed: Float) =
         car.placeOn(aside = 0f, ahead = car.length * ENGINE_AHEAD).let { engineSmoke.burst(1, it.x, car.y + BONNET_HEIGHT, it.z, speed * SMOKE_DRIVES_ALONG) }
 
     fun boost(car: DriverFigure, speed: Float) {
-        for (side in listOf(-1, 1)) car.placeOn(aside = side * EXHAUST_ASIDE, ahead = -car.length / 2).let { flames.burst(1, it.x, EXHAUST_HEIGHT, it.z, speed) }
+        for (side in listOf(-1, 1)) car.placeOn(aside = side * EXHAUST_ASIDE, ahead = -car.length / 2).let { flames.burst(1, it.x, it.y + EXHAUST_HEIGHT, it.z, speed) }
     }
 }

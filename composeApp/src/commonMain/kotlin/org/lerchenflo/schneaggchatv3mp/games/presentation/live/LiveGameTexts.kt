@@ -129,7 +129,7 @@ private const val CRASH_IMPACT_SETTING = "impact"
 private const val CURVES_SETTING = "curves"
 private const val TRAFFIC_SETTING = "traffic"
 private const val DRIFT_SETTING = "drift"
-private const val RAILS_SETTING = "rails"
+internal const val RAILS_SETTING = "rails"
 private const val SURFACE_SETTING = "surface"
 
 /** Settings in seconds, their options are plain numbers. */

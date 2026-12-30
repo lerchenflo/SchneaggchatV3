@@ -205,7 +205,11 @@ class RacerCourse(private val road: RacerRoad, private val ways: List<Shortcut> 
      */
     fun toRoad(east: Double, north: Double, around: Double): RoadSpot {
         val reach = ((around - SEARCHED_WITHIN) / COURSE_NODE).toInt()..((around + SEARCHED_WITHIN) / COURSE_NODE).toInt()
-        val nearest = reach.minBy { number -> node(number).let { (it.east - east) * (it.east - east) + (it.north - north) * (it.north - north) } }
+        fun farFrom(number: Int): Double = node(number).let { (it.east - east) * (it.east - east) + (it.north - north) * (it.north - north) }
+        var nearest = reach.minBy(::farFrom)
+        // Where the search ends the road may still come nearer
+        val onwards = if (nearest == reach.last) 1 else if (nearest == reach.first) -1 else 0
+        while (onwards != 0 && farFrom(nearest + onwards) < farFrom(nearest)) nearest += onwards
         var place = nearest.toDouble() * COURSE_NODE
         repeat(MOST_SEARCH_STEPS) {
             val ahead = aheadOf(place, east, north)

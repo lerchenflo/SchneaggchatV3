@@ -135,13 +135,36 @@ const val MUD_BRAKES = 1.5
 fun isAgainst(state: CarState, car: CarValues, obstacle: Obstacle, gain: Double): Boolean =
     overlap(state.x - obstacle.x, state.widthOf(car), 2 * obstacle.kind.halfWidth) > 0 && overlap((state.place - obstacle.place) / gain, state.lengthOf(car), 2 * obstacle.kind.halfLength) > 0
 
+/** How deep a car is inside of an obstacle, [across] the road and [along] it in meters. Below 0 there is a gap. */
+class ObstacleDepth(val across: Double, val along: Double) {
+    /** The car touches it with its side, not with its front or rear. */
+    val isBeside: Boolean get() = across < along
+}
+
 /**
- * 0 to 1, from the speed and how much of the [obstacle] is in the way. [state]: the car just before.
- * Keywords: obstacle, tree, log, strength, hit, speed
+ * How deep a [car] at [state] is inside of an [obstacle] on the road or on the open land.
+ * Keywords: depth, inside, obstacle, house, overlap, wall
  */
-fun obstacleStrength(state: CarState, obstacle: Obstacle, own: Double = CAR_WIDTH): Double {
+fun depthIn(state: CarState, car: CarValues, obstacle: Obstacle): ObstacleDepth = ObstacleDepth(
+    across = overlap(state.x - obstacle.x, state.widthOf(car), 2 * obstacle.kind.halfWidth),
+    along = overlap(state.place - obstacle.place, state.lengthOf(car), 2 * obstacle.kind.halfLength),
+)
+
+/**
+ * How fast a [car] drives into the wall of a [house], in meters per second. Along the wall or away from it 0.
+ * Keywords: house, wall, speed, into, hit, solid
+ */
+fun speedIntoHouse(state: CarState, car: CarValues, house: Obstacle): Double =
+    (if (depthIn(state, car, house).isBeside) -state.sideways * sideOf(state.x, house.x) else -state.speed * sideOf(state.place, house.place)).coerceAtLeast(0.0)
+
+/**
+ * 0 to 1, from the speed and how much of the [obstacle] is in the way of the [car], at a house from the speed into its wall. [state]: the car just before.
+ * Keywords: obstacle, tree, log, house, strength, hit, speed
+ */
+fun obstacleStrength(state: CarState, car: CarValues, obstacle: Obstacle): Double {
+    if (obstacle.kind == ObstacleKind.HOUSE) return (speedIntoHouse(state, car, obstacle) / REAR_HARDEST).coerceIn(0.0, 1.0)
     val width = 2 * obstacle.kind.halfWidth
-    val covered = (overlap(state.x - obstacle.x, own, width) / minOf(own, width)).coerceIn(0.0, 1.0)
+    val covered = (overlap(state.x - obstacle.x, car.width, width) / minOf(car.width, width)).coerceIn(0.0, 1.0)
     return (abs(state.speed) / REAR_HARDEST * (OBSTACLE_EDGE_STRENGTH + (1 - OBSTACLE_EDGE_STRENGTH) * covered)).coerceIn(0.0, 1.0)
 }
 

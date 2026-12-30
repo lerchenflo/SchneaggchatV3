@@ -125,7 +125,9 @@ internal class Breakdown(from: CarState, lanes: Int, isOver: Boolean) : CarEndin
 
     /** Nearly along the road again, whichever way it pointed. */
     private val stopsAt = (if (abs(pointed) > HALF_TURN / 2) sideOf(pointed) * HALF_TURN else 0f) - side * between(0.05f, 0.3f)
-    override val ownGoal = RestingPlace(x = side * (railX(lanes) - CAR_WIDTH / 2 - FROM_RAIL).toFloat(), z = toWorldZ(from.place + from.speed * ROLL_OUT_SECONDS / 2))
+
+    // Beside the road, or where it is on the open land
+    override val ownGoal = RestingPlace(x = side * maxOf(abs(from.x), railX(lanes) - CAR_WIDTH / 2 - FROM_RAIL).toFloat(), z = toWorldZ(from.place + from.speed * ROLL_OUT_SECONDS / 2))
 
     override var turn = pointed
         private set

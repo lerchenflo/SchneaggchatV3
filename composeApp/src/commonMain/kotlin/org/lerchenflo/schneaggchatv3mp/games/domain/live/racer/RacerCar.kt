@@ -83,11 +83,17 @@ private const val LOST_FROM = 2.0
  * As [straightOn], for a car off the road: straight on over the map of the [course] and back to the nearest place of the road. x may be far out then.
  * Keywords: move, offroad, map, land, straight, step, seconds
  */
-fun CarState.straightOnMap(seconds: Double, course: RacerCourse, shortcuts: RacerShortcuts): CarState {
+fun CarState.straightOnMap(seconds: Double, course: RacerCourse, shortcuts: RacerShortcuts): CarState = movedOnMap(speed * seconds, sideways * seconds, course, shortcuts)
+
+/**
+ * The car so many meters [ahead] in the direction of the road and [aside] to the right of it, over the map of the [course]. It keeps its speed.
+ * Keywords: move, offroad, map, land, shift, meters
+ */
+fun CarState.movedOnMap(ahead: Double, aside: Double, course: RacerCourse, shortcuts: RacerShortcuts): CarState {
     val from = course.toMap(place, x)
     val heading = course.heading
-    val east = from.east + (course.aheadEast * speed + course.aheadNorth * sideways) * seconds
-    val north = from.north + (course.aheadNorth * speed - course.aheadEast * sideways) * seconds
+    val east = from.east + course.aheadEast * ahead + course.aheadNorth * aside
+    val north = from.north + course.aheadNorth * ahead - course.aheadEast * aside
     val to = course.toRoad(east, north, around = place)
     // The last search has left the course at the new place
     val newHeading = course.heading
@@ -131,15 +137,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         private set
 
     /** Only without rails. Both keep what was asked for, so every car has its own. */
-    private val course by lazy { RacerCourse(rules.road) }
+    private val course by lazy { RacerCourse(rules.road, rules.shortcuts.all) }
     private val land by lazy { RacerLand(rules.road, rules.shortcuts.all, railX(rules.lanes), rules.hasLot) }
 
-    /** There are no rails here and no way has the car. The ways keep their rails for now. */
-    private val isOpen: Boolean get() = !rules.hasRails && !rules.shortcuts.holds(state.place, state.x)
-    /** The ways with their places on the map. */
-    private val wayCourse by lazy { RacerCourse(rules.road, rules.shortcuts.all) }
-
-    private val isOffRoad: Boolean get() = isOpen && !state.isOnRoad(rules.lanes) && !rules.isOnLot(state)
+    private val isOffRoad: Boolean get() = rules.groundOf(state) == CarGround.LAND
 
     /** [advance] has come this far. */
     var time = startAt
@@ -166,8 +167,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     var airHeight = 0.0
         private set
 
-    /** How fast the car goes up, and the ground under it a step ago. Null: not known, the car is on the road. */
+    /** How fast the car goes up, in meters per second. */
     private var climb = 0.0
+
+    /** How high the ground was under the car a step ago, on the map. Null: not known, the car is on the road. */
     private var groundBefore: Double? = null
     private val isFlying: Boolean get() = airHeight > FLIES_FROM
 
@@ -251,9 +254,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         // A small correction does not end a jump
         if (hypot(next.place - state.place, next.x - state.x) > ENDS_A_JUMP) {
             airHeight = 0.0
-            groundBefore = null
+            climb = 0.0
         }
         state = next
+        // Compared with the ground at the old place the car would seem to fall or to climb
+        groundBefore = if (isOffRoad || airHeight > 0) groundHeight() else null
         this.boostUntil = boostUntil
         this.protectedUntil = protectedUntil
         time = at
@@ -282,14 +287,48 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             }
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
-            if (isOffRoad) treesNear(state, course, land).forEach {
-                // A jump clears a tree, not a house
-                if (airHeight < OVER_A_TREE || it.kind == ObstacleKind.HOUSE) meet(it, millis / 1000.0, events)
-            }
-            for (vehicle in vehicles) meet(vehicle, before, time - millis, events)
+            if (isOffRoad) meetLand(millis / 1000.0, events)
+            if (airHeight < OVER_A_CAR) for (vehicle in vehicles) meet(vehicle, before, time - millis, events) else passing.clear()
             throwOffAfter(events, known)
         }
         return events
+    }
+
+    /**
+     * The trees and houses around a car on the open land. A tree counts again when the car has been away from it.
+     * Keywords: trees, houses, land, near, obstacles, collision
+     */
+    private fun meetLand(seconds: Double, events: DriveEvents) {
+        val near = treesNear(state, course, land)
+        struck.removeAll { id -> id >= FIRST_TREE && near.none { it.id == id } }
+        for (obstacle in near) when {
+            obstacle.kind == ObstacleKind.HOUSE -> if (airHeight < OVER_A_HOUSE) meetHouse(obstacle, events)
+            airHeight < OVER_A_TREE -> meet(obstacle, seconds, events)
+        }
+    }
+
+    /**
+     * Nobody gets into a [house]: the car is moved out of it and loses the speed into its wall. Fast enough that is a crash.
+     * Keywords: house, wall, solid, crash, push out, land
+     */
+    private fun meetHouse(house: Obstacle, events: DriveEvents) {
+        val depth = depthIn(state, values, house)
+        if (depth.across <= 0 || depth.along <= 0) return
+        val into = speedIntoHouse(state, values, house)
+        val strength = obstacleStrength(state, values, house)
+        val isCrash = into >= HOUSE_CRASH_FROM && !isProtected(time)
+        if (depth.isBeside) {
+            if (into > 0) state = state.copy(sideways = 0.0)
+            state = state.movedOnMap(ahead = 0.0, aside = depth.across * sideOf(state.x, house.x), course, rules.shortcuts)
+        } else {
+            if (into > 0) state = state.copy(speed = 0.0)
+            state = state.movedOnMap(ahead = depth.along * sideOf(state.place, house.place), aside = 0.0, course, rules.shortcuts)
+        }
+        if (!isCrash) return
+        events.hits += Hit(time, HitKind.TREE, vehicle = null, strength, house)
+        losePower(powerLost(strength))
+        loseControl(spinMillis(strength, rules.impact))
+        protectedUntil = time + protectedMillis(strength)
     }
 
     /**
@@ -305,15 +344,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val room = rules.shortcuts.roomAt(state.place, state.x)
         val half = state.widthOf(values) / 2
         if (state.x in room.left + half..room.right - half) return true
-        val spot = wayCourse.toMap(state.place, state.x)
-        val heading = wayCourse.heading
-        val to = wayCourse.toRoad(spot.east, spot.north, around = state.place)
+        val spot = course.toMap(state.place, state.x)
+        val heading = course.heading
+        val to = course.toRoad(spot.east, spot.north, around = state.place)
         if (abs(to.x) > railX(rules.lanes) + FENCE_AT - half) return false
-        // The last search has left the course at the new place of the road
-        // Past the edge itself: farther on the numbers of the way end
-        if (state.x !in room.left..room.right) {
-            state = state.copy(place = to.place, x = to.x).turnedBy(wrapped(heading - wayCourse.heading))
-        }
+        // Past the edge the numbers of the way end. The last search has left the course at the new place of the road
+        if (state.x !in room.left..room.right) state = state.copy(place = to.place, x = to.x).turnedBy(wrapped(heading - course.heading))
         return true
     }
 
@@ -323,23 +359,32 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      */
     private fun enterWay() {
         val way = rules.shortcuts.at(state.place)?.takeIf { state.x * it.side > railX(rules.lanes) && state.place in it.leaves..it.joins } ?: return
-        val spot = wayCourse.toMap(state.place, state.x)
-        val roadHeading = wayCourse.heading
+        val spot = course.toMap(state.place, state.x)
+        val roadHeading = course.heading
         var along = way.alongAt(state.place)
         var aside = 0.0
+        // The reverse of [RacerCourse.goTo], that moves somebody beside the middle of a way a bit near its ends
         repeat(WAY_SEARCH_STEPS) {
-            wayCourse.goAlongWay(way, along.coerceIn(0.0, way.length))
-            val east = spot.east - wayCourse.east
-            val north = spot.north - wayCourse.north
-            along += east * wayCourse.aheadEast + north * wayCourse.aheadNorth
-            aside = east * wayCourse.aheadNorth - north * wayCourse.aheadEast
+            along = along.coerceIn(WAY_ENDS / 2, way.length - WAY_ENDS / 2)
+            course.goTo(way.leaves + along * way.gain, way.middle + aside, watched = way.middle)
+            val further = spot.east - course.east - course.aheadNorth * aside
+            val onwards = spot.north - course.north + course.aheadEast * aside
+            if (hypot(further, onwards) < WAY_FOUND_WITHIN) return getOnto(way, along, aside, roadHeading)
+            along += further * course.aheadEast + onwards * course.aheadNorth
+            aside += further * course.aheadNorth - onwards * course.aheadEast
         }
+    }
+
+    /**
+     * The car gets the numbers of the [way] when it is between its edges, [along] it and [aside] of its middle in meters. The course has to be there.
+     * Keywords: way, enter, numbers, edge, convert, shortcut
+     */
+    private fun getOnto(way: Shortcut, along: Double, aside: Double, roadHeading: Double) {
         // At its ends a way is entered where it leaves the road
         if (along < WAY_ENDS || along > way.length - WAY_ENDS || way.tunnel?.contains(along) == true || way.bridge?.contains(along) == true) return
         val inner = way.innerEdgeAt(along) - ENTRY_WIDTH / 2
         if (aside * way.side !in inner..inner + way.widthAt(along)) return
-        val wayHeading = wayCourse.heading
-        state = state.copy(place = way.leaves + along * way.gain, x = way.middle + aside).turnedBy(wrapped(roadHeading - wayHeading))
+        state = state.copy(place = way.leaves + along * way.gain, x = way.middle + aside).turnedBy(wrapped(roadHeading - course.heading))
     }
 
     /**
@@ -367,13 +412,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: jump, air, fly, ramp, ground, gravity, land
      */
     private fun followGround(seconds: Double) {
-        if (!isOffRoad) {
-            airHeight = 0.0
+        // Who has jumped off the land flies on over the road and over a way
+        if (!isOffRoad && airHeight == 0.0) {
             groundBefore = null
             return
         }
-        val spot = course.toMap(state.place, state.x)
-        val ground = land.heightAt(spot.east, spot.north)
+        val ground = groundHeight()
         val before = groundBefore
         groundBefore = ground
         if (before == null) {
@@ -388,9 +432,18 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         } else {
             airHeight = 0.0
             // The ground is made of flat triangles: without the springs every edge between two would throw the car
-            val rises = ((ground - before) / seconds).coerceIn(-STEEPEST_CLIMB, STEEPEST_CLIMB)
+            val rises = ((ground - before) / seconds).coerceAtMost(STEEPEST_CLIMB)
             climb += (rises - climb) * (seconds / SPRINGS_SECONDS).coerceAtMost(1.0)
         }
+    }
+
+    /**
+     * How high the land, the road or the way under the car is, in meters above the start of the road.
+     * Keywords: height, ground, land, road, way, under
+     */
+    private fun groundHeight(): Double {
+        course.goTo(state.place, state.x)
+        return course.height + if (isOffRoad) land.liftAt(state.place, state.x) else 0.0
     }
 
     /**
@@ -504,7 +557,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         // With rails the lot ends in a wall beside the road
         val isLeavingLot = rules.hasLot && rules.hasRails && before.place < 0 && state.place >= 0 && !state.isOnRoad(rules.lanes)
         if (isLeavingLot) state = before.copy(speed = 0.0, sideways = 0.0, turn = state.turn)
-        if (!rules.hasRails && wasOffRoad) enterWay()
+        if (wasOffRoad && !isFlying) enterWay()
         if (state.place >= if (rules.hasLot) BEHIND_LOT else BEHIND_START) return
         // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops
         state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0, turn = state.turn) else state.copy(place = if (rules.hasLot) BEHIND_LOT else BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
@@ -607,7 +660,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         }
         struck += obstacle.id
         if (isProtected(time)) return
-        val strength = obstacleStrength(state, obstacle, values.width)
+        val strength = obstacleStrength(state, values, obstacle)
         if (obstacle.kind == ObstacleKind.LOG) {
             events.hits += Hit(time, HitKind.LOG, vehicle = null, strength, obstacle)
             state = state.copy(speed = speedAfterLog(state.speed, strength, rules.impact))
@@ -695,11 +748,23 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** Twice as hard as gravity, or a car would sail over every crest. In meters per second in a second. */
         private const val FALLS = 2 * GRAVITY
-        private const val WAY_SEARCH_STEPS = 4
-        private const val WAY_ENDS = 8.0
+
+        /** So long the springs take to follow the ground. */
         private const val SPRINGS_SECONDS = 0.15
+
+        /** From these heights on a car flies over it, in meters. Who is put farther away than [ENDS_A_JUMP] stands on the ground there. */
+        private const val OVER_A_CAR = 1.8
         private const val OVER_A_TREE = 2.5
+        private const val OVER_A_HOUSE = 6.5
         private const val ENDS_A_JUMP = 10.0
+
+        /** So fast into the wall of a house, in meters per second, is a crash. */
+        private const val HOUSE_CRASH_FROM = 3.0
+
+        /** The place on a way under the car is searched in so many steps until it is as near as this. Not so close to both ends of the way. In meters. */
+        private const val WAY_SEARCH_STEPS = 8
+        private const val WAY_FOUND_WITHIN = 0.05
+        private const val WAY_ENDS = 8.0
 
         /** A hit of at least this strength, from 0 to 1, throws a rider off, and so long it takes to get back on. */
         const val THROWN_OFF_FROM = 0.35
@@ -772,7 +837,7 @@ fun RaceRules.metresBetween(a: CarState, b: CarState, course: RacerCourse): Doub
 }
 
 /**
- * The [other] car in the numbers of the [own] one, as if both were on one straight road: over the map of the [course] when one of them is off the road.
+ * The [other] car in the numbers of the [own] one, as if both were on one straight road or way: over the map of the [course] when one of them is off the road.
  * Ramming, leaning and overlap work with it as they do on the road.
  * Keywords: other, seen, car, map, convert, collision, ram
  */
@@ -783,7 +848,7 @@ fun RaceRules.seenFrom(own: CarState, other: CarState, course: RacerCourse): Car
     val here = course.toMap(own.place, own.x)
     val further = there.east - here.east
     val onwards = there.north - here.north
-    val moved = other.copy(place = own.place + course.aheadEast * further + course.aheadNorth * onwards, x = own.x + course.aheadNorth * further - course.aheadEast * onwards)
+    val moved = other.copy(place = own.place + (course.aheadEast * further + course.aheadNorth * onwards) * shortcuts.wayGainAt(own.place, own.x), x = own.x + course.aheadNorth * further - course.aheadEast * onwards)
     return moved.turnedBy(wrapped(otherHeading - course.heading))
 }
 

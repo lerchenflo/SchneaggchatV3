@@ -29,14 +29,14 @@ private const val PASS_PIECES_BEHIND = 6
 /** What comes one after the other, places in [RoadMeshes.pieces]. After the last one it begins again. */
 private val Journey = listOf(0, 1, 2, 4, 3, 5, 5, 2, 0, 1, 0, 3, 2, 1)
 
-internal class RoadShapes(lanes: Int) {
+internal class RoadShapes(lanes: Int, hasRails: Boolean) {
     val pieces: List<MeshShape> =
         listOf(Countryside.WOODS, Countryside.WOODS, Countryside.FIELDS, Countryside.FIELDS, Countryside.BRIDGE, Countryside.VILLAGE)
-            .map { roadPiece(it, lanes) }
+            .map { roadPiece(it, lanes, hasRails) }
     val detours: Map<DetourLook, MeshShape> = DetourLooks
-        .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes) }
-    val plain = plainRoad(lanes)
-    val passPiece: MeshShape = passPiece(lanes)
+        .associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, hasRails = hasRails) }
+    val plain = plainRoad(lanes, hasRails)
+    val passPiece: MeshShape = passPiece(lanes, hasRails = hasRails)
     val finish: MeshShape = finishGate(lanes)
 }
 
@@ -50,12 +50,12 @@ internal class PlainRoad<Shape>(val piece: Shape, val detours: Map<DetourLook, S
 }
 
 /**
- * Works out the shapes with only the rails beside the road.
+ * Works out the shapes with nothing but the rails beside the road, or not even those.
  * Keywords: road, plain, build, shapes, surroundings
  */
-private fun plainRoad(lanes: Int): PlainRoad<MeshShape> = PlainRoad(
-    piece = plainRoadPiece(lanes),
-    detours = DetourLooks.associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, hasPosts = false) },
+private fun plainRoad(lanes: Int, hasRails: Boolean): PlainRoad<MeshShape> = PlainRoad(
+    piece = plainRoadPiece(lanes, hasRails),
+    detours = DetourLooks.associateWith { detourPiece(it.piece, it.side.toFloat(), lanes, hasPosts = false, hasRails) },
 )
 
 private val DetourLooks = DetourPiece.entries.flatMap { piece -> listOf(-1, 1).map { DetourLook(piece, it) } }
@@ -71,8 +71,8 @@ internal class RoadMeshes(
     val finish: StageMesh,
 )
 
-private val LastingRoads = (1..MOST_LANES).map { lanes ->
-    LastingMeshes(build = { RoadShapes(lanes) }, upload = { shapes, uploadOne ->
+private fun lastingRoads(hasRails: Boolean) = (1..MOST_LANES).map { lanes ->
+    LastingMeshes(build = { RoadShapes(lanes, hasRails) }, upload = { shapes, uploadOne ->
         RoadMeshes(
             pieces = shapes.pieces.map(uploadOne),
             detours = shapes.detours.mapValues { uploadOne(it.value) },
@@ -83,8 +83,14 @@ private val LastingRoads = (1..MOST_LANES).map { lanes ->
     })
 }
 
-/** With this many lanes for each direction. */
-internal fun lastingRoad(lanes: Int) = LastingRoads[lanes - 1]
+private val RoadsWithRails = lastingRoads(hasRails = true)
+private val OpenRoads = lastingRoads(hasRails = false)
+
+/**
+ * With this many [lanes] for each direction. Without [hasRails] one drives off the road there, so no rail is seen either.
+ * Keywords: road, meshes, lanes, rails, open, lasting
+ */
+internal fun lastingRoad(lanes: Int, hasRails: Boolean = true) = (if (hasRails) RoadsWithRails else OpenRoads)[lanes - 1]
 
 /**
  * Where the rails of the piece of a pass with this [number] are open: a way leaves the road there or comes back.
@@ -108,20 +114,23 @@ internal class RoadView(
     private val isPass: Boolean = false,
     private val isDirtAt: (Double) -> Boolean = { false },
     private val hasLot: Boolean = false,
+    private val hasRails: Boolean = true,
 ) {
     /** Every one has its own paint, that is what knows how it bends. */
     private class Piece(val thing: StageThing, val paint: MaterialInstance)
 
-    private val meshes = stage.meshes(lastingRoad(lanes))
+    private val meshes = stage.meshes(lastingRoad(lanes, hasRails))
     private val count = if (isPass) PASS_PIECES else PIECES
     private val pieces = List(count) { createPaint().let { Piece(stage.add(meshes.pieces[0], it, litAs = LitThings.ROAD), it) } }
     private val numbers = arrayOfNulls<Int>(count)
     private var surroundings = Surroundings.EVERYTHING
     private val lot by lazy { stage.mesh(lotPiece(lanes)) }
     private val cover by lazy { stage.mesh(dirtCover(lanes)) }
+
     /** Over the pieces that are dirt track, made when the first one is. */
     private val covers = arrayOfNulls<Piece>(count)
     private val sign by lazy { stage.mesh(dirtSign(lanes)) }
+
     /** Where a dirt stretch begins. */
     private val signs = arrayOfNulls<Piece>(count)
 
@@ -190,7 +199,7 @@ internal class RoadView(
     }
 
     private fun passPieceAt(number: Int): StageMesh {
-        val gaps = shortcuts.railGapsIn(number)
+        val gaps = if (hasRails) shortcuts.railGapsIn(number) else emptyList()
         return if (gaps.isEmpty()) meshes.passPiece else openPieces.getOrPut(number) { stage.mesh(passPiece(lanes, gaps)) }
     }
 

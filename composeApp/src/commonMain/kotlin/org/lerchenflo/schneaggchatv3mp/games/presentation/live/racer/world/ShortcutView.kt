@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ENTRY_WIDTH
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FENCE_AT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Obstacle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
@@ -11,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRoad
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerShortcuts
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -65,9 +67,10 @@ private fun Shortcut.railedParts(): List<ClosedFloatingPointRange<Double>> {
 
 /**
  * The rails on both sides of a [shortcut], at the edges that hold a car, so that everybody sees where one can drive. They begin at the rail of the road.
+ * [isOpenAt]: at a place of the map one drives over the edge, so there is no rail.
  * Keywords: rail, shortcut, way, edge, mesh, both sides
  */
-private fun railsBeside(shortcut: Shortcut, course: StageCourse, origin: Point3): MeshShape = meshShape {
+private fun railsBeside(shortcut: Shortcut, course: StageCourse, origin: Point3, isOpenAt: (Point3) -> Boolean): MeshShape = meshShape {
     fun steps(range: ClosedFloatingPointRange<Double>): List<Double> {
         val count = ceil((range.endInclusive - range.start) / RAIL_STEP).toInt().coerceAtLeast(1)
         return (0..count).map { range.start + (range.endInclusive - range.start) * it / count }
@@ -92,15 +95,23 @@ private fun railsBeside(shortcut: Shortcut, course: StageCourse, origin: Point3)
         val out = if (isOuter) steps(shortcut.joins + outerEndsEarlier(shortcut.angleAtEnd)..shortcut.to) else listOf(shortcut.joins)
         val feet = into.filter { part.start == 0.0 }.map { atRoad(it, isOuter) } + steps(part).map { onWay(it, isOuter) } + out.filter { part.endInclusive == shortcut.length }.map { atRoad(it, isOuter) }
         // Seen from the way the right one goes back from left to right
-        wayRail(if (isOuter == shortcut.side > 0) feet.reversed() else feet)
+        (if (isOuter == shortcut.side > 0) feet.reversed() else feet).splitAt { isOpenAt(it.at + origin) }.forEach(::wayRail)
     }
 }
+
+/**
+ * What is left of a list without everything that [isGone], one list for each stretch in between.
+ * Keywords: split, parts, stretches, gaps, filter
+ */
+private fun <Item> List<Item>.splitAt(isGone: (Item) -> Boolean): List<List<Item>> =
+    fold(mutableListOf(mutableListOf<Item>())) { parts, item -> parts.apply { if (isGone(item)) add(mutableListOf()) else last() += item } }
 
 /** The land around all shortcuts of a race, what stands in the way there, and the signs before them. */
 internal class ShortcutView(private val stage: RunnerStage, private val race: RacerRace, private val workshop: CoroutineScope, daytime: Daytime) {
     private val shortcuts = race.rules.shortcuts
     private val paint = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows, rear = LAMPS)) }
-    private val obstacleMeshes by lazy { ObstacleKind.entries.associateWith { stage.mesh(obstacleShape(it)) } }
+    /** A house stands on the land, never on a way. */
+    private val obstacleMeshes by lazy { (ObstacleKind.entries - ObstacleKind.HOUSE).associateWith { stage.mesh(obstacleShape(it)) } }
     private val scenes = shortcuts.all.map(::Scene)
 
     fun show(place: Double, reach: ViewReach, seconds: Float) = scenes.forEach { it.show(place, reach, seconds) }
@@ -151,8 +162,17 @@ internal class ShortcutView(private val stage: RunnerStage, private val race: Ra
 
         private fun landOf(course: StageCourse, random: Random): Land {
             val way = PassWayLand(shortcut, course)
-            return Land(way.origin, listOf(way.way(), railsBeside(shortcut, course, way.origin), way.surroundings(random)), shownWhenPlain = 2)
+            return Land(way.origin, listOf(way.way(), railsBeside(shortcut, course, way.origin, ::isOpenAt), way.surroundings(random)), shownWhenPlain = 2)
         }
+
+        private val roadCourse by lazy { RacerCourse(race.road) }
+
+        /**
+         * Whether a car gets over the edge of the way at this place of the map: without rails, as far as there is land beside the road.
+         * Keywords: open, edge, rail, land, fence, way
+         */
+        private fun isOpenAt(at: Point3): Boolean =
+            !race.rules.hasRails && abs(roadCourse.toRoad(at.x.toDouble(), -at.z.toDouble(), around = (shortcut.from + shortcut.to) / 2).x) < railX(race.rules.lanes) + FENCE_AT
 
         /** Only one in every picture, or it would stutter. */
         private fun uploadNext(land: Land, isNear: Boolean) {

@@ -104,7 +104,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
      * A place on the car on the ground, in meters from its middle: [aside] to its right and [ahead] to its nose.
      * Keywords: point, place, car, front, rear, side, rotate
      */
-    fun placeOn(aside: Float, ahead: Float): Point3 = Point3(x + cos(turn) * aside - sin(turn) * ahead, 0f, z - sin(turn) * aside - cos(turn) * ahead)
+    fun placeOn(aside: Float, ahead: Float): Point3 = Point3(x + cos(turn) * aside - sin(turn) * ahead, ground, z - sin(turn) * aside - cos(turn) * ahead)
 
     /**
      * The nearer and the better the [quality], the finer the car is drawn. [distance]: from whoever the camera follows, in meters.
@@ -128,14 +128,18 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         skid.start(crash)
     }
 
-    /** [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. [lift]: see [Drive.liftAt]. */
-    fun show(drive: Drive, now: Long, lift: Float, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null, ground: Float = 0f) {
+    /**
+     * [pictureSeconds]: with slow motion. [chosen]: what the driver has switched on. [wreck]: what the car has become in the traffic. [lift]: see [Drive.liftAt].
+     * [landAt]: how high the land is above the road, at an x and a z of the picture.
+     * Keywords: show, driver, car, picture, move, lights, ground
+     */
+    fun show(drive: Drive, now: Long, lift: Float, seconds: Float, pictureSeconds: Float = seconds, chosen: Signal = Signal.NONE, wreck: Vehicle? = null, landAt: (Float, Float) -> Float = { _, _ -> 0f }) {
         val state = drive.shown
-        this.ground = ground
+        ground = landAt(state.x.toFloat(), toWorldZ(state.place)) + drive.airHeight.toFloat()
         tiltWith(lift + ground, state.pace.toFloat(), seconds)
         drive.outAt?.takeIf { drive.fellAt == null }?.let { outAt ->
             val ending = ending ?: endingFrom(state, drive.isCaught, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
-            return showEnding(ending, wreck, now, pictureSeconds)
+            return showEnding(ending, wreck, now, pictureSeconds, landAt)
         }
         lastState = state
         motion.follow(state, seconds)
@@ -155,7 +159,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal))
         // Blinks as long as a second crash is not counted
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
-        beams?.moveTo(x, z, turn)
+        beams?.moveTo(x, z, turn, y = ground)
         beams?.switch(isOn = true, isFlashing)
     }
 
@@ -184,7 +188,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         return wheelieAngle
     }
 
-    /** How high above the road the land is under the car, in meters. */
+    /** How high above the road the car is on the land or over it, in meters. */
     var ground = 0f
         private set
 
@@ -235,11 +239,12 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         return CrashFlight(state, crash, lanes, length = car.length, height = car.height, isOver)
     }
 
-    private fun showEnding(ending: CarEnding, wreck: Vehicle?, now: Long, seconds: Float) {
+    private fun showEnding(ending: CarEnding, wreck: Vehicle?, now: Long, seconds: Float, landAt: (Float, Float) -> Float) {
         ending.follow(seconds, goal = wreck?.let { RestingPlace(it.xAt(now).toFloat(), toWorldZ(it.placeAt(now))) })
         x = ending.x
-        y = ending.y
         z = ending.z
+        ground = landAt(x, z)
+        y = ground + ending.y
         turn = ending.turn
         car.moveTo(x, z, y = y, turn = turn, pitch = ending.pitch, roll = ending.roll)
         car.switch(daytime.lights(isBraking = false, isFlashing = false, signal = blinker.lit(Signal.HAZARDS, now)))

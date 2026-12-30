@@ -72,12 +72,15 @@ internal fun pavedHalf(lanes: Int): Float = LANE * lanes + SHOULDER
 private fun MeshBuilder.besideRoad(side: Float, lanes: Int, draw: MeshBuilder.() -> Unit) =
     standing(Point3(side * (pavedHalf(lanes) - PAVED_HALF), 0f, 0f), draw = draw)
 
-/** [PIECE_LENGTH] of the road with everything beside it, from z = 0 towards -z. Any one fits behind any other with as many [lanes]. */
-internal fun roadPiece(countryside: Countryside, lanes: Int): MeshShape = meshShape {
+/**
+ * [PIECE_LENGTH] of the road with everything beside it, from z = 0 towards -z. Any one fits behind any other with as many [lanes].
+ * Keywords: road, piece, rails, countryside, surroundings, mesh
+ */
+internal fun roadPiece(countryside: Countryside, lanes: Int, hasRails: Boolean = true): MeshShape = meshShape {
     asphalt(lanes)
     lines(lanes)
     for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
-        guardRail(side)
+        if (hasRails) guardRail(side)
         delineators(side)
         gravel(side)
         verge(side)
@@ -96,11 +99,11 @@ internal class RailGap(val side: Int, val along: ClosedFloatingPointRange<Float>
  * A piece of a mountain pass, cut finely enough for its hairpins, with [gaps] in its rails. The land around it is a [LandShape].
  * Keywords: pass, mountain, piece, road, rail, gap, hairpin
  */
-internal fun passPiece(lanes: Int, gaps: List<RailGap> = emptyList()): MeshShape = meshShape {
+internal fun passPiece(lanes: Int, gaps: List<RailGap> = emptyList(), hasRails: Boolean = true): MeshShape = meshShape {
     asphalt(lanes, PASS_STEP)
     lines(lanes, PASS_STEP)
     for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
-        railsBetween(gaps.filter { it.side == side.toInt() }).forEach { guardRail(side, it, steps = PASS_STEPS) }
+        if (hasRails) railsBetween(gaps.filter { it.side == side.toInt() }).forEach { guardRail(side, it, steps = PASS_STEPS) }
         gravel(side, PASS_STEP)
         verge(side, PASS_STEPS)
     }
@@ -136,11 +139,11 @@ internal enum class DetourPiece(val rail: ClosedFloatingPointRange<Float>) {
  * As [roadPiece] with nothing beside the road but its rails. For slow devices.
  * Keywords: road, piece, plain, simple, slow, hills
  */
-internal fun plainRoadPiece(lanes: Int): MeshShape = meshShape {
+internal fun plainRoadPiece(lanes: Int, hasRails: Boolean = true): MeshShape = meshShape {
     asphalt(lanes)
     lines(lanes)
     for (side in listOf(-1f, 1f)) besideRoad(side, lanes) {
-        guardRail(side)
+        if (hasRails) guardRail(side)
         gravel(side)
         verge(side)
     }
@@ -150,17 +153,17 @@ internal fun plainRoadPiece(lanes: Int): MeshShape = meshShape {
  * As [roadPiece], the shortcut is on the [side]. [hasPosts]: the white ones beside the rail.
  * Keywords: road, piece, shortcut, detour, surroundings
  */
-internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, hasPosts: Boolean = true): MeshShape = meshShape {
+internal fun detourPiece(piece: DetourPiece, side: Float, lanes: Int, hasPosts: Boolean = true, hasRails: Boolean = true): MeshShape = meshShape {
     asphalt(lanes)
     lines(lanes)
     besideRoad(side, lanes) {
-        guardRail(side, piece.rail)
+        if (hasRails) guardRail(side, piece.rail)
         gravel(side)
         verge(side)
         if (hasPosts) delineators(side, piece.rail)
     }
     besideRoad(-side, lanes) {
-        guardRail(-side)
+        if (hasRails) guardRail(-side)
         gravel(-side)
         verge(-side)
         if (hasPosts) delineators(-side)

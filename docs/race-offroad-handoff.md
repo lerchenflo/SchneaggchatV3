@@ -2,14 +2,15 @@
 
 Read this first, then `docs/race-offroad-motorcycles-plan.md`: decisions, design, contract with the server, steps. The plan is approved. Delete this file when step 4 is done.
 
-## Where it stands (2026-12-30, second evening run)
-- App `main`: local commits up to "houses to run into and fields in the valley", nothing pushed. Desktop, Android and iOS compile; 10 game tests pass. Nothing tried on a phone.
+## Where it stands (2026-12-30, after the review)
+- All of today's work was reviewed and fixed: houses are solid, jumps go on over the road, ways are entered without a jump, no rails in the picture without `rails`, a wooden fence at the end of the land, camera and effects at the height of the land, motorcycles no longer crash the app (they had no lamps).
+- App and server need the same shared files: the trees moved (none on ramps any more).
 - Done: everything of the plan except tricks in the air. Land, off-road driving, `rails`, back-to-road button, trees and houses solid, ramps and jumps, shortcuts left and entered from the side, contacts and hits with vehicle widths, free ride with parking lot (poles, cones), `surface` with dirt and mixed (signs), two motorcycles with turning wheels, fields.
 - Missing: tricks in the air (plan step 11, user: not important). Slower traffic on dirt is a server task, sent.
 - Open: phone test, above all how jumps feel (`FALLS`, `FLIES_FROM`, `STEEPEST_CLIMB` in `RacerCar.kt`, `RAMP_*` in `RacerLand.kt`). Then decide whether the default of `rails` becomes false (server told to keep true).
 
 ## Server session
-- Name "Handler file implementation", reach it with `ListAgents` + `SendMessage`. It copies the shared files from the newest commit; told up to 6c27f49bf. Its commits are not pushed to beta (needs the user's OK).
+- Name "Handler file implementation", reach it with `ListAgents` + `SendMessage`. Only the app session changes the shared race files, only the server session its own files. It copies from commits, never from the working tree.
 
 ## Step 4, what to know
 - The car keeps `place` and `x` off the road. Off the road it moves on the map (`CarState.straightOnMap`): `toMap`, straight on, `toRoad(around = place)`.

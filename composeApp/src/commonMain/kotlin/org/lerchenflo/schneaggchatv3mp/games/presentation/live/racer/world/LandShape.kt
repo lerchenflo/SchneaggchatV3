@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Obstacle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.chosenFrom
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ENTRY_WIDTH
@@ -56,6 +57,7 @@ private val HighMeadow = Color(0xFF868A5E)
 private val Rock = Color(0xFF8B8880)
 private val Snow = Color(0xFFE9EEF2)
 private val Track = Color(0xFF6E5A42)
+private val Wood = Color(0xFF7A6247)
 private val Fields = listOf(Color(0xFFB7A45A), Color(0xFF7D6548), Color(0xFFC4B53C))
 private const val FIELD_CELLS = 12
 private const val FIELDS_ONE_IN = 3
@@ -70,8 +72,9 @@ internal data class LandTile(val east: Int, val north: Int) {
 
 /**
  * The shapes of the land around a [road] with its [ways], tile by tile. All of it has exactly the height that [RacerLand] gives a car. Works away from the main thread.
+ * [hasFence]: one can drive on it, up to a fence.
  */
-internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lanes: Int, hasLot: Boolean = false) {
+internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lanes: Int, hasLot: Boolean = false, private val hasFence: Boolean = false) {
     /** Of a [LandTile], seen from its [LandTile.origin]. */
     class Shapes(val ground: MeshShape, val trees: MeshShape)
 
@@ -106,7 +109,10 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
      */
     fun shapesOf(tile: LandTile): Shapes? {
         val ground = meshShape { ground(tile) }
-        return if (ground.cornerCount == 0) null else Shapes(ground, meshShape { trees(tile) })
+        return if (ground.cornerCount == 0) null else Shapes(ground, meshShape {
+            trees(tile)
+            if (hasFence) fence(tile)
+        })
     }
 
     // ── Ground ──
@@ -209,8 +215,8 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         val east = tree.x - tile.east * LAND_TILE
         val north = tree.place - tile.north * LAND_TILE
         val isNear = land.corner(floor(tree.x / LAND_CELL).toInt(), floor(tree.place / LAND_CELL).toInt()).fromRoad < NEAR_TREE
-        // A house stands straight, as the box that one runs into
-        if (tree.kind == ObstacleKind.HOUSE) return@forEach standing(cornerAt(tile, east, north)) { house(random) }
+        // Straight beside the road, as the box that one runs into
+        if (tree.kind == ObstacleKind.HOUSE) return@forEach standing(cornerAt(tile, east, north), turn = -roadHeadingAt(tree)) { house(random) }
         standing(cornerAt(tile, east, north) - Point3(0f, TREE_INTO_GROUND, 0f), turn = random.between(0f, 2 * PI.toFloat())) {
             when {
                 !isNear -> farSpruce(random, random.between(8f, 15f))
@@ -220,7 +226,58 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         }
     }
 
+    /**
+     * The direction of the road next to a [house], in radians to the right of the north.
+     * Keywords: house, road, heading, direction, turn
+     */
+    private fun roadHeadingAt(house: Obstacle): Float {
+        course.toRoad(house.x, house.place, around = land.corner(floor(house.x / LAND_CELL).toInt(), floor(house.place / LAND_CELL).toInt()).place)
+        return course.heading.toFloat()
+    }
+
+    // ── Fence ──
+
+    /**
+     * The wooden fence where nobody gets any further, through every cell that it crosses. A way that leads through it stays free.
+     * Keywords: fence, wood, border, edge, land, end
+     */
+    private fun MeshBuilder.fence(tile: LandTile) {
+        for (b in 0 until CELLS) for (a in 0 until CELLS) {
+            val ends = Around.map { (east, north) -> a + east to b + north }
+            val corners = ends.map { (east, north) -> land.corner(tile.east * CELLS + east, tile.north * CELLS + north) }
+            if (corners.any { it.fromRoad < FENCE_FROM_ROAD || abs(it.toFence) > 3 * LAND_CELL }) continue
+            val crossed = ends.indices.mapNotNull { index ->
+                val next = (index + 1) % ends.size
+                val from = corners[index].toFence
+                val to = corners[next].toFence
+                if (from > 0 == to > 0) return@mapNotNull null
+                val share = from / (from - to)
+                cornerAt(tile, mix(ends[index].first, ends[next].first, share), mix(ends[index].second, ends[next].second, share))
+            }
+            if (crossed.size == 2) fenceBetween(crossed[0], crossed[1])
+        }
+    }
+
+    /** In meters, from the corners of the cells [from] and [to]. */
+    private fun mix(from: Int, to: Int, share: Double): Double = (from + (to - from) * share) * LAND_CELL
+
+    /**
+     * A post and two bars to where the next one stands.
+     * Keywords: fence, post, bars, wood, mesh
+     */
+    private fun MeshBuilder.fenceBetween(from: Point3, to: Point3) {
+        box(from - Point3(0f, TREE_INTO_GROUND, 0f), 0.16f, FENCE_HIGH + TREE_INTO_GROUND, 0.16f, Wood)
+        if ((to - from).length < 0.1f) return
+        for (height in listOf(FENCE_HIGH * 0.5f, FENCE_HIGH * 0.88f)) tube(from + Point3(0f, height, 0f), to + Point3(0f, height, 0f), 0.06f, 0.06f, Wood, sides = 4)
+    }
+
     private companion object {
+        /** The corners of a cell, one after the other around it. */
+        val Around = listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1)
+        const val FENCE_HIGH = 1.3f
+
+        /** Closer to a road or a way than this there is none, in meters. */
+        const val FENCE_FROM_ROAD = 3.0
         const val LEAF_TREES = 0.3f
         const val DARK_TUNNEL_HALF = 3.2f
         const val WIDE_TUNNEL_HEIGHT = 6.2f

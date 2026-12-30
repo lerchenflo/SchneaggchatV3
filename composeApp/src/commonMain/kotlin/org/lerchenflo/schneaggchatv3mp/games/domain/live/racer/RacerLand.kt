@@ -17,6 +17,7 @@ private const val RAMP_DROP = 4.0
 private const val RAMP_WIDE = 8.0
 private const val RAMP_HIGH = 2.2
 private const val RAMPS_FROM_ROAD = 22.0
+private const val RAMPS_BEGIN_WITHIN = 8.0
 private const val RAMP_SEED = 0x7A3BL
 
 /** The parking lot of a free ride, behind the start: so long, and so far to each side of the middle of the road. In meters. */
@@ -79,13 +80,16 @@ private const val TRACK_HALF = 2.6
 const val LAND_TILE = 120
 private const val TREES_TRIED = 60
 
+/** Some tiles have one house. All but the percent in meters. */
 private const val FIRST_HOUSE = 100_000_000
 private const val HOUSES_IN_PERCENT = 18
 private const val HOUSE_FROM_ROAD = 40.0
 private const val HOUSE_YARD = 12.0
 private const val STEEPEST_WITH_HOUSE = 0.2
 private const val HOUSE_SEED = 0x51CDL
-private const val FIRST_TREE = 1_000_000
+
+/** The ids of the trees and houses of the land begin here, those of the obstacles on the ways are lower. */
+const val FIRST_TREE = 1_000_000
 private const val TILES_ACROSS = 1024
 private const val TREE_FROM_ROAD = 24.0
 private const val TREE_FROM_ROAD_ON_PASS = 9.0
@@ -115,8 +119,8 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
     /** Here the ground is as high as [height], also so many meters around it, and farther away it becomes the usual one until [endsAt]. */
     private class Shift(val east: Double, val north: Double, val height: Double, val fullWithin: Double, val endsAt: Double)
 
-    /** Of the ground. [fromRoad]: to the edge of the nearest road or way, endless where there is none near. [place]: of the nearest road. */
-    class Corner(val height: Double, val fromRoad: Double, val place: Double)
+    /** Of the ground. [fromRoad]: to the edge of the nearest road or way, endless where there is none near. [place]: of the nearest road. [toFence]: how far the fence around the land is away, below 0 behind it. */
+    class Corner(val height: Double, val fromRoad: Double, val place: Double, val toFence: Double)
 
     private val isPass = road.curves == RoadCurves.EXTREME
     private val course = RacerCourse(road)
@@ -255,12 +259,16 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
             sum += height * weight
             hills += point.hills * weight
         }
-        if (weights == 0.0) return Corner(beside, fromAny, place)
+        // Behind the start it goes across the land, where nobody gets any further
+        val toFence = minOf(FENCE_AT - fromRoad, if (place < 0) north - (if (hasLot) RacerCar.BEHIND_LOT else RacerCar.BEHIND_START) else FENCE_AT)
+        if (weights == 0.0) return Corner(beside, fromAny, place, toFence)
         val wild = smooth((fromAny - LEVEL_ASIDE) / BLENDS_WITHIN)
         val land = sum / weights + if (isPass) passCrags(east, north, fromAny) else hillsAt(east, north, fromAny) * hills / weights + crags(east, north, fromAny)
         val height = (beside - BELOW_ROAD) * (1 - wild) + land * wild
-        val ramped = if (fromAny in RAMPS_FROM_ROAD..FENCE_AT - RAMPS_FROM_ROAD) height + rampAt(east, north) else height
-        return Corner(levelledForLot(shifted(ramped, east, north, fromRoad), east, north), fromAny, place)
+        // Only between the road and the fence, a ramp that reaches farther gets lower there
+        val ramps = smooth(minOf(fromAny - RAMPS_FROM_ROAD, FENCE_AT - RAMPS_FROM_ROAD - fromAny) / RAMPS_BEGIN_WITHIN)
+        val ramped = if (ramps > 0) height + rampAt(east, north) * ramps else height
+        return Corner(levelledForLot(shifted(ramped, east, north, fromRoad), east, north), fromAny, place, toFence)
     }
 
     /**
@@ -357,6 +365,8 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         val x = (east + (20 + chosen(1, 60)) / 100.0) * LAND_TILE
         val place = (north + (20 + chosen(2, 60)) / 100.0) * LAND_TILE
         if (!hasRoomForTree(x, place) || corner((x / LAND_CELL).roundToInt(), (place / LAND_CELL).roundToInt()).fromRoad < HOUSE_FROM_ROAD) return null
+        val half = ObstacleKind.HOUSE.halfWidth
+        if (listOf(-half, half).any { a -> listOf(-half, half).any { b -> rampAt(x + a, place + b) > 0 } }) return null
         val spot = MapSpot(x, place)
         if (hypot(slopeTowards(spot, heading = 0.0), slopeTowards(spot, heading = PI / 2)) > STEEPEST_WITH_HOUSE) return null
         return Obstacle(FIRST_HOUSE + number, ObstacleKind.HOUSE, place, x)
@@ -366,6 +376,7 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         if (hasLot && abs(east) < LOT_HALF + LOT_LEVEL_ASIDE && north in -LOT_LENGTH - LOT_LEVEL_ASIDE..LOT_LEVEL_ASIDE) return false
         val here = corner((east / LAND_CELL).roundToInt(), (north / LAND_CELL).roundToInt())
         if (here.fromRoad < if (isPass) TREE_FROM_ROAD_ON_PASS else TREE_FROM_ROAD) return false
+        if (rampAt(east, north) > 0) return false
         val spot = MapSpot(east, north)
         return here.fromRoad < FENCE_AT && hypot(slopeTowards(spot, heading = 0.0), slopeTowards(spot, heading = PI / 2)) < STEEPEST_WITH_TREES
     }

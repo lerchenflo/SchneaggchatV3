@@ -34,7 +34,7 @@ private const val LOOKED_FOR_ALONG = 1_500
 private const val LOOKED_AGAIN_AFTER = 20.0
 
 /** The land around the followed car, see [LandShape]. It is worked out beside the pictures, one tile after the other. */
-internal class LandView(private val stage: RunnerStage, private val road: RacerRoad, ways: List<Shortcut>, lanes: Int, workshop: CoroutineScope, hasLot: Boolean = false) {
+internal class LandView(private val stage: RunnerStage, private val road: RacerRoad, ways: List<Shortcut>, lanes: Int, workshop: CoroutineScope, hasLot: Boolean = false, hasFence: Boolean = false) {
     private class Finished(val tile: LandTile, val shapes: LandShape.Shapes?)
 
     /** Used again for another tile when the car has left this one behind. */
@@ -58,7 +58,7 @@ internal class LandView(private val stage: RunnerStage, private val road: RacerR
 
     init {
         workshop.launch(Dispatchers.Default) {
-            val shape = LandShape(road, ways, lanes, hasLot)
+            val shape = LandShape(road, ways, lanes, hasLot, hasFence)
             for (tile in ordered) finished.send(Finished(tile, shape.shapesOf(tile)))
         }
     }

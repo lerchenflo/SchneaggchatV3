@@ -150,7 +150,7 @@ fun LiveGamesRoot(
     // Stays for the whole lobby, so a rematch finds it ready as well
     when (state.lobby?.gameId) {
         LiveGameId.RUNNER_LIVE -> RunnerWarmUp(isRaceOpen = state.lobby?.playedGameId != null, lanes = trackLanesOf(state.lobby?.settings))
-        LiveGameId.RACER_LIVE -> RacerWarmUp(isRaceOpen = state.lobby?.playedGameId != null, lanes = lanesOf(state.lobby?.settings))
+        LiveGameId.RACER_LIVE -> RacerWarmUp(isRaceOpen = state.lobby?.playedGameId != null, lanes = lanesOf(state.lobby?.settings), hasRails = state.lobby?.settings?.get(RAILS_SETTING) != "false")
         else -> Unit
     }
     // From the countdown on: Android explains it over the picture the first time, that has to be read before the race

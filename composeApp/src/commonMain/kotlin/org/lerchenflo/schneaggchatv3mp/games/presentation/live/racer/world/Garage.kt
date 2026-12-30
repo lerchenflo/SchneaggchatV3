@@ -90,12 +90,15 @@ internal object RacerMeshes {
 
     val crashCabin = LastingMeshes(build = { crashCabinShapes() }, upload = { shapes, uploadOne -> shapes.map(uploadOne) })
 
-    /** Enough for a race to begin on a road with this many [lanes] for each direction. */
-    suspend fun prepare(lanes: Int) {
+    /**
+     * Enough for a race to begin on a road with this many [lanes] for each direction, with or without rails.
+     * Keywords: prepare, meshes, cars, traffic, road, race
+     */
+    suspend fun prepare(lanes: Int, hasRails: Boolean = true) {
         drivers.forEach { it.simple.prepare() }
         traffic.values.forEach { it.prepare() }
         carWithBicycles.prepare()
-        lastingRoad(lanes).prepare()
+        lastingRoad(lanes, hasRails).prepare()
         crashCabin.prepare()
     }
 

@@ -3,6 +3,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 import kotlinx.coroutines.CoroutineScope
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_MOTORCYCLE
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FIRST_TREE
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.groundOf
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.isDirtAt
@@ -17,6 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.carsBehind
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.treesNear
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.ConfettiRain
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
@@ -76,8 +79,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     private val daytime = Daytime.of(race.startsAt)
     private val course = race.road.takeIf { it.curves != RoadCurves.NONE }?.toCourse(race.rules.shortcuts).also { stage.course = it }
     private val garage = Garage(stage, workshop)
-    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty(), isDirtAt = race.rules::isDirtAt, hasLot = race.rules.hasLot)
-    private val land = LandView(stage, race.road, race.rules.shortcuts.all, race.rules.lanes, workshop, race.rules.hasLot)
+    private val road = RoadView(stage, seed = race.startsAt, race.finish, daytime, race.rules.lanes, race.rules.shortcuts, isPass = race.road.hairpins.isNotEmpty(), isDirtAt = race.rules::isDirtAt, hasLot = race.rules.hasLot, hasRails = race.rules.hasRails)
+    private val land = LandView(stage, race.road, race.rules.shortcuts.all, race.rules.lanes, workshop, race.rules.hasLot, hasFence = !race.rules.hasRails)
     private val shortcuts = ShortcutView(stage, race, workshop, daytime)
     private val bendSigns = BendSigns(stage, race.road, race.rules.shortcuts, race.rules.lanes)
     private val chaser = race.chaser?.let { ChaserLine(stage, it, race.rules.lanes) }
@@ -96,12 +99,18 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     /** Only without rails: the height of the land that cars stand on there. It keeps what was asked for, so it is not the one of the [LandView]. */
     private val ground by lazy { RacerLand(race.road, race.rules.shortcuts.all, railX(race.rules.lanes), race.rules.hasLot) }
 
+    /** Also only without rails, to find what stands on the land. */
+    private val map by lazy { RacerCourse(race.road, race.rules.shortcuts.all) }
+
     /**
-     * How high above the road a car stands in the land beside it, in meters. 0 on the road and on a way.
+     * How high the open land is above the road, in meters, at an [x] and a [z] of the picture. 0 on the road and on a way.
      * Keywords: ground, height, land, offroad, lift, car
      */
-    private fun groundUnder(state: CarState): Float =
-        if (race.rules.groundOf(state) == CarGround.LAND) ground.liftAt(state.place, state.x).toFloat() else 0f
+    private fun landAt(x: Float, z: Float): Float {
+        if (race.rules.hasRails) return 0f
+        val state = CarState(x.toDouble(), place = -z.toDouble(), speed = 0.0, sideways = 0.0)
+        return if (race.rules.groundOf(state) == CarGround.LAND) ground.liftAt(state.place, state.x).toFloat() else 0f
+    }
 
     private var lastNanos: Long? = null
     private var lastFollowed: String? = null
@@ -150,7 +159,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             // On a way x counts from far off without rails, that is no distance
             val aside = abs(drive.shown.x - followed.shown.x).toFloat().let { if (it > FAR_ASIDE) 0f else it }
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + aside, stage.quality)
-            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), ground = groundUnder(drive.shown))
+            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), landAt = ::landAt)
             if (isAlone && drive !== followed || film.isInside) figure.hide()
         }
         // Who has left a free ride
@@ -170,20 +179,20 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val figure = figureOf(followed)
         val isTurnedAround = abs(followed.state.turn) > PI / 2
         val direction = if (isTurnedAround) -1 else 1
-        lightFromBehind.moveTo(figure.x + direction * car.sideways.toFloat(), figure.z + direction * car.gap.toFloat(), turn = if (isTurnedAround) PI.toFloat() else 0f)
+        lightFromBehind.moveTo(figure.x + direction * car.sideways.toFloat(), figure.z + direction * car.gap.toFloat(), turn = if (isTurnedAround) PI.toFloat() else 0f, y = figure.ground)
         lightFromBehind.switch(isOn = true, isFlashing = flasher != null)
     }
 
     private fun showFrom(followed: Drive, seconds: Float, camera: StageCamera) {
         val figure = figureOf(followed)
         val room = race.rules.shortcuts.roomAt(followed.shown.place, followed.shown.x)
-        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera)
+        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, seconds, camera, ::landAt)
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
-        val watched = Point3(figure.x, 0f, figure.z)
+        val watched = Point3(figure.x, figure.ground, figure.z)
         traffic.showTo(camera.eye, watched)
         race.drives.forEach { figureOf(it).showTo(camera.eye, watched) }
-        streaks.show(windOf(followed), seconds, from = Point3(figure.x, 0f, camera.eye.z))
+        streaks.show(windOf(followed), seconds, from = Point3(figure.x, figure.ground, camera.eye.z))
         showSigns(followed, camera.eye)
     }
 
@@ -256,9 +265,11 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
 
     private fun showHit(hit: RacerHappening.Hit) {
         val figure = findFigure(hit.userId) ?: return
-        val obstacle = hit.id?.takeIf { hit.kind == HitKind.TREE || hit.kind == HitKind.LOG }?.let(shortcuts::find)
-        val vehicle = hit.id?.takeIf { obstacle == null }?.let(race.traffic::find)
-        val crash = crashOf(hit, before = figure.lastState ?: return, vehicle, obstacle, race.now)
+        val before = figure.lastState ?: return
+        val isObstacle = hit.kind == HitKind.TREE || hit.kind == HitKind.LOG
+        val obstacle = hit.id?.takeIf { isObstacle }?.let { id -> if (id >= FIRST_TREE) treesNear(before, map, ground).find { it.id == id } else shortcuts.find(id) }
+        val vehicle = hit.id?.takeUnless { isObstacle }?.let(race.traffic::find)
+        val crash = crashOf(hit, before, vehicle, obstacle, race.now)
         if (hit.kind == HitKind.TREE) obstacle?.let { shortcuts.fell(it, crash.turns) }
         val impact = race.rules.impact
         val felt = crash.weakenedTo(impact.share)

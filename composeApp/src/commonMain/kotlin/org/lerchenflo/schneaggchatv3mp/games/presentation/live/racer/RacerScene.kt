@@ -72,7 +72,7 @@ internal fun RacerScene(
     val currentSteering by rememberUpdatedState(steering)
     // The other cars get their details during the race
     val prepare = suspend {
-        RacerMeshes.prepare(race.rules.lanes)
+        RacerMeshes.prepare(race.rules.lanes, race.rules.hasRails)
         RacerMeshes.of(ownCar).detailed.prepare()
     }
     StageView(files = files ?: return, key = race, onShown = onShown, onFailed = onFailed, modifier = modifier, look = Daytime.of(race.startsAt).look, prepare = prepare, control = control, frameRate = frameRate) { stage ->
@@ -124,10 +124,13 @@ internal fun GarageScene(car: CarLook, hand: HandTurn, onShown: () -> Unit, onFa
     }
 }
 
-/** For the lobby, see [LobbyWarmUp]. [lanes]: as chosen for the next race. */
+/**
+ * For the lobby, see [LobbyWarmUp]. [lanes] and [hasRails]: as chosen for the next race.
+ * Keywords: warm up, lobby, prepare, meshes, road, race
+ */
 @Composable
-internal fun RacerWarmUp(isRaceOpen: Boolean, lanes: Int) {
-    LobbyWarmUp(isRaceOpen, prepare = { RacerMeshes.prepare(lanes) }, fill = ::fillWithRacerSample)
+internal fun RacerWarmUp(isRaceOpen: Boolean, lanes: Int, hasRails: Boolean) {
+    LobbyWarmUp(isRaceOpen, prepare = { RacerMeshes.prepare(lanes, hasRails) }, fill = ::fillWithRacerSample)
     // Somebody may change it while everybody is waiting
-    LaunchedEffect(lanes) { withContext(Dispatchers.Default) { lastingRoad(lanes).prepare() } }
+    LaunchedEffect(lanes, hasRails) { withContext(Dispatchers.Default) { lastingRoad(lanes, hasRails).prepare() } }
 }

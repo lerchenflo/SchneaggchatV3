@@ -25,10 +25,10 @@ internal class HeadBeams(stage: RunnerStage, daytime: Daytime, onVehicles: Float
     private val flashBeams = stage.beams(FLASH_ON_ROAD, FLASH_REACH, onVehicles)
 
     /**
-     * To a car whose middle is there and that points [turn] to the left, in radians.
+     * To a car whose middle is there, [y] above the road, and that points [turn] to the left, in radians.
      * Keywords: headlights, beam, move, turn, car, light
      */
-    fun moveTo(x: Float, z: Float, turn: Float = 0f) = (beams + flashBeams).forEach { it.moveTo(x - sin(turn) * BEAM_AHEAD, BEAM_HEIGHT, z - cos(turn) * BEAM_AHEAD, turn = turn) }
+    fun moveTo(x: Float, z: Float, turn: Float = 0f, y: Float = 0f) = (beams + flashBeams).forEach { it.moveTo(x - sin(turn) * BEAM_AHEAD, y + BEAM_HEIGHT, z - cos(turn) * BEAM_AHEAD, turn = turn) }
 
     fun switch(isOn: Boolean, isFlashing: Boolean = false) {
         beams.forEach { it.isShown = isOn }

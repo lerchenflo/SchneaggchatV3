@@ -21,7 +21,7 @@ private const val SMALLEST = 0.8f
 private const val BIGGEST = 2.2f
 
 /** Where the signs above a car begin, over a high roof too. */
-internal val DriverFigure.signsFrom: Float get() = maxOf(ABOVE_ROAD, height + ABOVE_ROOF)
+internal val DriverFigure.signsFrom: Float get() = ground + maxOf(ABOVE_ROAD, height + ABOVE_ROOF)
 
 /** 0: not shown at all. [distance]: from the camera to the car. */
 internal fun signSize(distance: Float): Float =

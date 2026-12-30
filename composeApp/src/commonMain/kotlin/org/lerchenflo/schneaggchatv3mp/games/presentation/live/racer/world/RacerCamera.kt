@@ -46,6 +46,7 @@ private const val OPENING_IN_BOOST = 12f
 
 private const val LOOKS_AHEAD = 11f
 private const val LOOKS_AT_HEIGHT = 0.95f
+
 /** Of its height, so that a car that flies stays in the picture. */
 private const val LOOKS_AFTER_FLIGHT = 1.3f
 
@@ -94,6 +95,9 @@ private const val SLIDES_SOMEWHERE_FROM = 5.0
 /** So far over the edge of the road it may stand, beside a car that stands across, but never closer to it than that. */
 private const val OVER_EDGE = 1.2f
 private const val CLOSEST = 3.6f
+
+/** Never lower above the land, in meters: behind a car that drives down a slope the land is higher. */
+private const val ABOVE_LAND = 0.9f
 
 /** Behind the end of the car in a narrow tunnel with tight bends, from further back it would look through the wall. */
 private const val BEHIND_IN_TUNNEL = 2.7f
@@ -182,10 +186,10 @@ internal class RacerCamera(private val course: StageCourse?) {
 
     /**
      * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way, [isInTunnel]: in a narrow one.
-     * [untilStart]: in seconds, before the start it comes down from high above the land.
+     * [untilStart]: in seconds, before the start it comes down from high above the land. [landAt]: how high the land is above the road, at an x and a z of the picture.
      * Keywords: camera, chase, behind, eye, target, picture, follow
      */
-    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera) {
+    fun follow(car: DriverFigure, state: CarState, room: RoomAcross, isInTunnel: Boolean, isBoosting: Boolean, around: Float, untilStart: Float, seconds: Float, camera: StageCamera, landAt: (Float, Float) -> Float = { _, _ -> 0f }) {
         passed += seconds
         sideForce.follow(if (state.isSliding) 0f else (state.forward * state.turnSpeed).toFloat().coerceIn(-SIDE_FORCE_AT_MOST, SIDE_FORCE_AT_MOST), seconds)
         speedShare.follow(shareBetween(abs(state.pace).toFloat(), EFFECT_FROM_SPEED.toFloat(), FULL_EFFECT_SPEED.toFloat()), seconds)
@@ -211,8 +215,9 @@ internal class RacerCamera(private val course: StageCourse?) {
         val high = comeDown(untilStart, seconds)
         // In the land beside the road everything goes up and down with the car
         val onLand = Point3(0f, car.ground, 0f)
+        val eye = chase * (1f - share) + beside * share + shake() + FromBehind * high + onLand
         camera.lookFrom(
-            eye = chase * (1f - share) + beside * share + shake() + FromBehind * high + onLand,
+            eye = eye.copy(y = maxOf(eye.y, landAt(eye.x, eye.z) + ABOVE_LAND)),
             target = ahead * (1f - share) + Point3(car.x, CAR_MIDDLE, car.z) * share + LooksOverLand * high + onLand,
             opening = mix(OPENING, OPENING_UPRIGHT, upright) + (OPENING_AT_TOP_SPEED * fast + OPENING_IN_BOOST * boost.value) * (1f - share),
             tilt = sideForce.value * TILT_PER_FORCE * if (looksBack) -1 else 1,
