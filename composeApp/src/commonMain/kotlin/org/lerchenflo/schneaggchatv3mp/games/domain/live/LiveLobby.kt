@@ -159,11 +159,14 @@ data class LiveLobby(
     /** The match is over and the lobby not open again: until then nothing in it can be changed. */
     val isMatchOver: Boolean get() = phase == LiveLobbyPhase.ENDED
 
+    /** The last game of the party has no result to look at, but another one follows: the lobby shows the wins until then. */
+    private val isPartyGameBrokenOff: Boolean get() = isMatchOver && !hasResult && party?.isOver == false
+
     /** This lobby as the server sent it after [known]: the result stays until the user leaves it or the next match starts. */
     fun withResultOf(known: LiveLobby?): LiveLobby {
         val before = known?.takeIf { it.lobbyId == lobbyId }
         val shownGameId = when (phase) {
-            LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true) before.shownResultGameId else gameId
+            LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true && !before.isPartyGameBrokenOff) before.shownResultGameId else gameId.takeUnless { isPartyGameBrokenOff }
             LiveLobbyPhase.LOBBY -> before?.shownResultGameId
             LiveLobbyPhase.STARTING, LiveLobbyPhase.RUNNING -> null
         }

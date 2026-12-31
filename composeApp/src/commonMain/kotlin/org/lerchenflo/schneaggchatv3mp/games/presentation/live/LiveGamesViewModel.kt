@@ -79,7 +79,7 @@ class LiveGamesViewModel(
                 hasKickVotes = repository.takesKickVotes,
                 separatesOutChat = repository.separatesOutChat,
                 openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting },
-                isLeaveDialogShown = isLeaveDialogShown && lobby != null,
+                isLeaveDialogShown = isLeaveDialogShown && isSameLobby && lobby?.phase == LiveLobbyPhase.RUNNING,
                 isPartyWinnerShown = isPartyWinnerShown && lobby?.party?.isOver == true,
                 isEndPartyDialogShown = isEndPartyDialogShown && lobby?.endsPartyWhenLeftBy(ownUserId) == true,
             )
