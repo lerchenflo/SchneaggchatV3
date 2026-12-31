@@ -8,6 +8,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Between two corners of the ground, in meters. */
 const val LAND_CELL = 4
@@ -39,8 +40,15 @@ private const val LOT_BLENDS_WITHIN = 30.0
 const val FENCE_AT = 150.0
 const val LAND_ENDS = 165.0
 
-/** Everything of a road within this many meters decides about the height of a place, the less the further it is. */
-private const val FELT_WITHIN = 180.0
+/**
+ * Everything of a road within this many meters decides about the height of a place, the less the further it is. Up to [FELT_FULLY_WITHIN] only by its distance: fading earlier, two legs of a
+ * pass would leave a wall in the middle between them instead of an even slope.
+ */
+private const val FELT_WITHIN = 250.0
+private const val FELT_FULLY_WITHIN = 150.0
+
+/** In square meters: closer than about 30 m the nearest road counts much more, so that the land beside it begins as high as it is. */
+private const val NEAR_COUNTS_MORE = 1000.0
 
 /** The points of the road and of the ways are kept in squares of this size. */
 private const val SQUARE = 60
@@ -51,6 +59,7 @@ private const val AFTER_FINISH = 420
 /** From the edge of the road: level so far that no triangle of the ground cuts into the road, then it slowly becomes the land. */
 private const val LEVEL_ASIDE = 6.0
 private const val BLENDS_WITHIN = 5.0
+private const val BLENDS_WITHIN_ON_PASS = 14.0
 private const val BELOW_ROAD = 0.35
 
 /** From the edge of the road, in meters, and how high the verge is there. */
@@ -278,8 +287,9 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         forEachNear(points, east, north, FELT_WITHIN) { point ->
             val further = east - point.east
             val onwards = north - point.north
-            val distance = hypot(further, onwards)
-            if (distance >= FELT_WITHIN) return@forEachNear
+            val squared = further * further + onwards * onwards
+            if (squared >= FELT_WITHIN * FELT_WITHIN) return@forEachNear
+            val distance = sqrt(squared)
             val height = point.height + point.rise * (further * point.aheadEast + onwards * point.aheadNorth).coerceIn(-POINT_EVERY.toDouble(), POINT_EVERY.toDouble())
             if (distance - point.half < fromAny) {
                 fromAny = distance - point.half
@@ -289,7 +299,7 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
                 fromRoad = distance - point.half
                 place = point.place
             }
-            val weight = minOf(1.0, 1 / (distance * distance * distance)) * (1 - smooth(distance / FELT_WITHIN))
+            val weight = minOf(1.0, (1 + NEAR_COUNTS_MORE / squared) / squared) * (1 - smooth((distance - FELT_FULLY_WITHIN) / (FELT_WITHIN - FELT_FULLY_WITHIN)))
             weights += weight
             sum += height * weight
             hills += point.hills * weight
@@ -297,7 +307,7 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         // Behind the start it goes across the land, where nobody gets any further
         val toFence = minOf(FENCE_AT - fromRoad, if (place < 0) north - (if (hasLot) RacerCar.BEHIND_LOT else RacerCar.BEHIND_START) + FENCE_BEHIND_CAR else FENCE_AT)
         if (weights == 0.0) return Corner(beside, fromAny, place, toFence)
-        val wild = smooth((fromAny - LEVEL_ASIDE) / BLENDS_WITHIN)
+        val wild = smooth((fromAny - LEVEL_ASIDE) / if (isPass) BLENDS_WITHIN_ON_PASS else BLENDS_WITHIN)
         val land = sum / weights + if (isPass) passCrags(east, north, fromAny) else hillsAt(east, north, fromAny) * hills / weights + crags(east, north, fromAny)
         val height = (beside - BELOW_ROAD) * (1 - wild) + land * wild
         // Only between the road and the fence, a ramp that reaches farther gets lower there

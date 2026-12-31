@@ -4,6 +4,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -19,6 +20,10 @@ private const val SEARCHED_WITHIN = 880.0
 private const val MOST_SEARCH_STEPS = 12
 private const val FOUND_WITHIN = 1e-6
 private const val HALVED_TIMES = 30
+
+/** The same for a way, and so close to the spot is found, in meters. */
+private const val WAY_SEARCH_STEPS = 8
+private const val WAY_FOUND_WITHIN = 0.02
 
 /** On the inside of a bend a search never takes longer steps than by this share of the way to its center. */
 private const val LEAST_TO_CENTER = 0.15
@@ -225,6 +230,26 @@ class RacerCourse(private val road: RacerRoad, private val ways: List<Shortcut> 
             if (aheadOf(place, east, north) > 0) from = place else to = place
         }
         return RoadSpot(place, asideOf(east, north))
+    }
+
+    /**
+     * Where a spot on the map is on a [way], [around]: about so many meters along it. The place is counted along the way and x from its middle, the course is there then. Null: it is
+     * not beside the way, or closer to one of its ends than [endsAfter]. The reverse of [goTo], that moves somebody beside the middle of a way a bit near its ends.
+     * Keywords: way, shortcut, convert, map, along, aside, search, reverse
+     */
+    fun toWay(way: Shortcut, east: Double, north: Double, around: Double, endsAfter: Double): RoadSpot? {
+        var along = around
+        var aside = 0.0
+        repeat(WAY_SEARCH_STEPS) {
+            along = along.coerceIn(0.0, way.length - WAY_FOUND_WITHIN)
+            goTo(way.leaves + along * way.gain, way.middle + aside, watched = way.middle)
+            val further = east - this.east - aheadNorth * aside
+            val onwards = north - this.north + aheadEast * aside
+            if (hypot(further, onwards) < WAY_FOUND_WITHIN) return RoadSpot(along, aside).takeIf { along in endsAfter..way.length - endsAfter }
+            along += further * aheadEast + onwards * aheadNorth
+            aside += further * aheadNorth - onwards * aheadEast
+        }
+        return null
     }
 
     /**

@@ -107,9 +107,19 @@ fun CarState.movedOnMap(ahead: Double, aside: Double, course: RacerCourse, short
     val found = course.toMap(to.place, to.x)
     if (hypot(found.east - east, found.north - north) > LOST_FROM) return copy(speed = 0.0, sideways = 0.0)
     // Also from the land one can get onto a way, where it leaves the road
-    val turned = wrapped(heading - newHeading) + shortcuts.turnBetween(place, to.place, to.x)
-    return copy(x = shortcuts.xAfter(place, to.place, to.x), place = to.place).turnedBy(turned)
+    val onRoad = copy(place = to.place, x = to.x).turnedBy(wrapped(heading - newHeading))
+    if (shortcuts.xAfter(place, to.place, to.x) == to.x) return onRoad
+    // Also from the land one can get onto a way, where it leaves the road or joins it. Until the car is really beside it, it keeps the numbers of the road
+    val way = shortcuts.at(to.place) ?: return onRoad
+    val onWay = course.toWay(way, east, north, around = way.alongAt(to.place), endsAfter = 0.0) ?: return onRoad
+    return onWay(way, onWay).turnedBy(wrapped(heading - course.heading))
 }
+
+/**
+ * The car at a [spot] of a [way], as [RacerCourse.toWay] finds it. It keeps its speed and its direction.
+ * Keywords: way, shortcut, numbers, place, convert, car
+ */
+private fun CarState.onWay(way: Shortcut, spot: RoadSpot): CarState = copy(place = way.leaves + spot.place * way.gain, x = way.middle + spot.x)
 
 /** What the driver does. [steer] from -1 (left) to 1 (right). */
 data class Controls(val steer: Double = 0.0, val hasGas: Boolean = false, val hasBrake: Boolean = false, val hasHandbrake: Boolean = false)
@@ -480,30 +490,24 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val way = rules.shortcuts.at(state.place)?.takeIf { state.x * it.side > railX(rules.lanes) && state.place in it.leaves..it.joins } ?: return
         val spot = course.toMap(state.place, state.x)
         val roadHeading = course.heading
-        var along = way.alongAt(state.place)
-        var aside = 0.0
-        // The reverse of [RacerCourse.goTo], that moves somebody beside the middle of a way a bit near its ends
-        repeat(WAY_SEARCH_STEPS) {
-            along = along.coerceIn(WAY_ENDS / 2, way.length - WAY_ENDS / 2)
-            course.goTo(way.leaves + along * way.gain, way.middle + aside, watched = way.middle)
-            val further = spot.east - course.east - course.aheadNorth * aside
-            val onwards = spot.north - course.north + course.aheadEast * aside
-            if (hypot(further, onwards) < WAY_FOUND_WITHIN) return getOnto(way, along, aside, roadHeading)
-            along += further * course.aheadEast + onwards * course.aheadNorth
-            aside += further * course.aheadNorth - onwards * course.aheadEast
-        }
+        val landHeight = land.heightAt(spot.east, spot.north)
+        val at = course.toWay(way, spot.east, spot.north, around = way.alongAt(state.place), endsAfter = WAY_ENDS) ?: return
+        getOnto(way, at, roadHeading, landHeight)
     }
 
     /**
-     * The car gets the numbers of the [way] when it is between its edges, [along] it and [aside] of its middle in meters. The course has to be there.
+     * The car gets the numbers of the [way] when it is between its edges [at] this spot of it and as high as the land, which is [landHeight] meters above the start of the road.
+     * The course has to be there.
      * Keywords: way, enter, numbers, edge, convert, shortcut
      */
-    private fun getOnto(way: Shortcut, along: Double, aside: Double, roadHeading: Double) {
-        // At its ends a way is entered where it leaves the road
-        if (along < WAY_ENDS || along > way.length - WAY_ENDS || way.tunnel?.contains(along) == true || way.bridge?.contains(along) == true) return
+    private fun getOnto(way: Shortcut, at: RoadSpot, roadHeading: Double, landHeight: Double) {
+        val along = at.place
+        if (way.tunnel?.contains(along) == true || way.bridge?.contains(along) == true) return
         val inner = way.innerEdgeAt(along) - ENTRY_WIDTH / 2
-        if (aside * way.side !in inner..inner + way.widthAt(along)) return
-        state = state.copy(place = way.leaves + along * way.gain, x = way.middle + aside).turnedBy(wrapped(roadHeading - course.heading))
+        if (at.x * way.side !in inner..inner + way.widthAt(along)) return
+        // In the hole of a jump or below a bridge the way is far above the land, on the hill over a tunnel far below it
+        if (abs(course.height - landHeight) > WAY_STEP) return
+        state = state.onWay(way, at).turnedBy(wrapped(roadHeading - course.heading))
     }
 
     /**
@@ -737,6 +741,9 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val before = state
         val wasOffRoad = isOffRoad
         state = if (wasOffRoad) state.straightOnMap(seconds, course, rules.shortcuts) else state.straightOn(seconds, rules.shortcuts)
+        // Beside the end of a way the numbers alone would put the car up to a meter aside
+        val hasLeftWay = !rules.hasRails && rules.shortcuts.holds(before.place, before.x) && !rules.shortcuts.holds(state.place, state.x)
+        if (hasLeftWay) before.straightOnMap(seconds, course, rules.shortcuts).takeIf { !rules.shortcuts.holds(it.place, it.x) }?.let { state = it }
         // With rails the lot ends in a wall beside the road
         val isLeavingLot = rules.hasLot && rules.hasRails && before.place < 0 && state.place >= 0 && !state.isOnRoad(rules.lanes)
         if (isLeavingLot) state = before.copy(speed = 0.0, sideways = 0.0, turn = state.turn)
@@ -975,10 +982,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** So fast into the wall of a house, in meters per second, is a crash. */
         private const val HOUSE_CRASH_FROM = 3.0
 
-        /** The place on a way under the car is searched in so many steps until it is as near as this. Not so close to both ends of the way. In meters. */
-        private const val WAY_SEARCH_STEPS = 8
-        private const val WAY_FOUND_WITHIN = 0.05
+        /** Closer to both ends of a way than this, in meters, nobody gets onto it from the land beside it. */
         private const val WAY_ENDS = 8.0
+
+        /** Nor where it is so much higher or lower than the land under the car, in meters. */
+        private const val WAY_STEP = 1.0
 
         /** A hit of at least this strength, from 0 to 1, throws a rider off, and so long it takes to get back on. */
         const val THROWN_OFF_FROM = 0.35
