@@ -7,9 +7,17 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import platform.UIKit.UIApplication
 import platform.UIKit.unregisterForRemoteNotifications
 import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotification
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNNotificationSound
 import platform.UserNotifications.UNUserNotificationCenter
+import kotlin.time.Instant
+
+/** Field of the `game_invite` push that names the lobby. */
+private const val LOBBY_ID_FIELD = "lobbyId"
+
+/** `ExpiringNotifications.expiresAtKey` on the Swift side, in seconds. */
+private const val EXPIRES_AT_FIELD = "expiresAt"
 
 class IosNotifier(private val permissionManager: PermissionManager) : Notifier {
 
@@ -32,6 +40,7 @@ class IosNotifier(private val permissionManager: PermissionManager) : Notifier {
             setTitle(content.title)
             setBody(content.body)
             setSound(UNNotificationSound.defaultSound())
+            content.liveLobbyId?.let { setUserInfo(gameInviteUserInfo(it, content.expiresAt)) }
         }
         val request = UNNotificationRequest.requestWithIdentifier(
             identifier = content.id.toString(),
@@ -40,6 +49,30 @@ class IosNotifier(private val permissionManager: PermissionManager) : Notifier {
         )
         unc.addNotificationRequest(request) { error ->
             if (error != null) println("[Notifier.ios] addNotificationRequest error: ${error.localizedDescription}")
+        }
+    }
+
+    /**
+     * What a tap ([IosPushDelegateBridge.onNotificationTap]) and the removal of outdated notifications
+     * read, with the field names of the push.
+     * Keywords: ios, notification, user info, game, invite, lobby, tap, expiry
+     */
+    private fun gameInviteUserInfo(lobbyId: String, expiresAt: Instant?): Map<Any?, *> = buildMap<Any?, Any> {
+        put("_class", "game_invite")
+        put(LOBBY_ID_FIELD, lobbyId)
+        expiresAt?.let { put(EXPIRES_AT_FIELD, it.toEpochMilliseconds() / 1000.0) }
+    }
+
+    // A push has an identifier only the server knows, so the invite is found by its lobby
+    override fun cancelGameInvite(lobbyId: String) {
+        val center = UNUserNotificationCenter.currentNotificationCenter()
+        center.getDeliveredNotificationsWithCompletionHandler { delivered ->
+            val identifiers = delivered.orEmpty()
+                .filterIsInstance<UNNotification>()
+                .map { it.request }
+                .filter { it.content.userInfo[LOBBY_ID_FIELD] == lobbyId }
+                .map { it.identifier }
+            if (identifiers.isNotEmpty()) center.removeDeliveredNotificationsWithIdentifiers(identifiers)
         }
     }
 
