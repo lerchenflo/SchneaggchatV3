@@ -53,12 +53,9 @@ Index and rules: `todo/Todo.md`. Ids (`game-N`) are stable: grep the id. Paths: 
   - **Colors:** every snail has the same color on all phones with the same theme, other themes shift all of them. In the meeting the names stand next to the colors, so it still works.
   - **Ideas left out:** ready-made phrases in the meeting ("I was with the cow!"), more than one map.
   - **Decide:** free text in public lobbies (same question as Undercover in `game-19`). *(night run 2026-12-23)*
-- [ ] `game-24` **M** *(night run)* **Online games: look at what is still unseen on an emulator.** Everything else of the older list was played by touch in the night of 2026-12-24, most of it sideways and dark too, and the bugs found are fixed. Needs a local Docker server.
-  - Jass: Steigern with three players, the levels of the computer players.
-  - Schneagg.io: driving against a rock, cubes at a cut. Salt!: 4 of the 8 tasks, no trail in front of the snail. Draw & Guess: the disabled paper button in a round with one color.
-  - Names of players who left, after reopening the app at the end: fixed in five games, only seen in Schneagg.io. Look at Rodeo, Blockfall, Undercover and Word Guess.
-  - Chess: reopening the app during a game, two apps against each other.
+- [ ] `game-24` **M** *(night run)* **Online games: look at what is still unseen on an emulator.** Everything else was played by touch until 2026-12-31 and the bugs found are fixed. Needs a local Docker server.
   - Schneaggguess: pins for a player who is out in a duel, phone sideways, Map / List switch, opened list, search, pop-up, map position after a pick in the list, the free region (needs photos and the map, so internet).
-  - Searching in the invite sheet; offline Odd One Out; Schneagg Rodeo alone: one long run with the new balance. *(night runs 2026-12-23 and 2026-12-24)*
+  - Rodeo alone: one long run. Chess with two real apps (a script was the second player).
+  - Salt!: when the server refuses a task (`BAD_TASK`, `TOO_FAR`), the app shows nothing. *(night runs 2026-12-23 and 2026-12-24, run 2026-12-31)*
 - [ ] `game-56` **S** **Schneaggman: two of the four ghosts look the same** (found while playing, night run 2026-12-24). There are 3 colors for 4 ghosts, so two always look alike (`ghostColor` in `C/games/presentation/live/maze/MazeBoard.kt`): the user decides whether a fourth color comes and which. The speed of the computer's ghosts stays: measured on 2026-12-25, a simulated middling player wins about 40 % against 4 ghosts and half against 3.
 - [ ] `game-47` **S** **Vori texts of the live games** (user, 2026-12-24): on 2026-12-31 468 `live_*` keys are missing, also all of Brennerautobahn (rails, road, drifting, tricks), before that Schneaggo, "Messy pile", the vents in Salt! and `live_notice_no_answer` (only with the `vori-translator` skill, when the user asks).
