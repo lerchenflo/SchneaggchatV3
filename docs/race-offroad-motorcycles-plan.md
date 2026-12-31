@@ -112,7 +112,7 @@ Each step can be driven and is reviewed on its own, at most 5 app files plus tex
 
 **A. The map**
 
-Handoff with checks, tools and open points: `docs/race-offroad-handoff.md`.
+Built and accepted by the user on 2026-12-31. Open points: `game-116` to `game-120` in `todo/games.md`.
 State on 2026-12-30: steps 1 and 2 built, step 3 built without houses and fields, compiled, nobody has looked at it yet. The server session has the contract for `hasRails` (`start`, `snapshot`, lobby setting `rails`) and the client frame `backOnRoad`, and waits for the shared files.
 Still open in step 3: villages, farms and fields as solid things (`house` and `church` in `Countryside.kt` wait for it), the light at the seams of two tiles, less land on slow devices, more trees (about 17 per tile now).
 Next is step 4: `CarState.straightOn` over the map, numbers of a way from 1000 on, `hasRails` in `RaceRules`, surfaces per vehicle (first version: `~/.claude/plans/race-offroad-strip.patch`).
