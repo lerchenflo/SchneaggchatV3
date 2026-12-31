@@ -140,7 +140,9 @@ interface LiveGamesRepository {
 
     /** Null takes the own proposal back. */
     suspend fun proposeGame(gameWireId: String?)
-    suspend fun sendChat(text: String)
+
+    /** False without a connection: nobody gets it. */
+    suspend fun sendChat(text: String): Boolean
 
     /** Whether the living are spared what those who are out and the watchers write, see [LiveChatMessage.isOutOnly]. */
     val separatesOutChat: Boolean

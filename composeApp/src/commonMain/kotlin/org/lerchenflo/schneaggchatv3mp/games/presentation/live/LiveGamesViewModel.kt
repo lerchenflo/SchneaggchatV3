@@ -151,7 +151,10 @@ class LiveGamesViewModel(
         if (text.isEmpty()) return
         // The game is in sight again at once
         _state.update { it.copy(typedChat = "", openSheet = null) }
-        request { sendChat(text) }
+        viewModelScope.launch {
+            // Back into the field, unless the user is writing something else by now
+            if (!repository.sendChat(text)) _state.update { if (it.typedChat.isEmpty()) it.copy(typedChat = text) else it }
+        }
     }
 
     override fun onCleared() {

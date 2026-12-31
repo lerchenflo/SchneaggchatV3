@@ -69,7 +69,7 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override suspend fun kick(userId: String) = Unit
     override suspend fun voteKick(userId: String, vote: Boolean) = Unit
     override suspend fun proposeGame(gameWireId: String?) = Unit
-    override suspend fun sendChat(text: String) = Unit
+    override suspend fun sendChat(text: String): Boolean = connection.value == LiveConnectionState.CONNECTED
     override suspend fun start() = Unit
     override suspend fun cancelStart() = Unit
     override suspend fun backToLobby() = Unit
