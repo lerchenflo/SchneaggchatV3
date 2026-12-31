@@ -270,7 +270,7 @@ class SocketLiveGamesRepository(
 
         val lobby = frame.toLobby().withResultOf(known)
         // A match belongs to one lobby, and nobody sees it any more once its result was left
-        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null) _match.value = null
+        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null || lobby.runsNewMatchAfterResultOf(known)) _match.value = null
         if (known?.lobbyId != lobby.lobbyId) {
             _chat.value = emptyList()
             endInvite(lobby.lobbyId)
