@@ -123,6 +123,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `noti-5` · M · iOS: opening a chat clears all delivered notifications (`IosNotifier.cancelMessageNotifications` …
 - `noti-6` · M · iOS: Communication Notifications, Apple's way for chat pushes
 - `noti-11` · S · Reaction notifications show in which chat the reaction was sent
+- `noti-12` · S · iPhone: a tap on a notification of the running app does nothing (chats, events, map)
 
 ### Events → `events.md`
 - `event-1` · S · Event re-link to its old group chat: client part

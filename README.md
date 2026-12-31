@@ -43,6 +43,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Profilbild: Neues Bild ohne Neustart sichtbar
 - Spiele: Spielstände und Tagesergebnisse gehen nicht mehr verloren
 - Navigation: Tippen öffnet immer den richtigen Bildschirm
+- Online-Spiele: Einladungen am iPhone führen immer in die Lobby und verschwinden nach der Antwort
 
 ### 3.1.2
 
