@@ -4,19 +4,51 @@ import androidx.compose.runtime.Immutable
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlin.time.Clock
 import kotlin.time.Instant
 
 @Serializable
 data class Reaction(val userId: String, val content: String, val reactedAt: Long = 0L)
 
+/** What kind of content a [Message] carries. The names are the server's, read with [MessageTypeSerializer]. */
+@Serializable(with = MessageTypeSerializer::class)
 enum class MessageType {
     TEXT,
     IMAGE,
     POLL,
     AUDIO,
-    SYSTEM
+    SYSTEM,
+
+    /** A type only a newer app knows: shown as "Please update the app", never sent. */
+    UNKNOWN;
+
+    companion object {
+        /**
+         * The type the server calls [name], [UNKNOWN] for a name this app does not know.
+         * Keywords: message type, parse, name, server, unknown, fallback
+         */
+        fun fromServerName(name: String): MessageType = entries.firstOrNull { it.name == name } ?: UNKNOWN
+    }
+}
+
+/**
+ * Reads a [MessageType] by its name. A new type of the server becomes [MessageType.UNKNOWN] instead
+ * of an error: one such message would else fail the whole sync page, and with it every later message.
+ */
+object MessageTypeSerializer : KSerializer<MessageType> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: MessageType) = encoder.encodeString(value.name)
+
+    override fun deserialize(decoder: Decoder): MessageType = MessageType.fromServerName(decoder.decodeString())
 }
 
 

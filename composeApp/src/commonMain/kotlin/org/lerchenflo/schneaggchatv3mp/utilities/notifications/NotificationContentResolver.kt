@@ -91,6 +91,7 @@ suspend fun resolveLocalizedContent(
  * Someone reacted to one of our messages. Shows the reactor's profile picture and opens the chat
  * the message lives in ([chatId], null when unknown). Used by the push path and by the socket path
  * (which spots new reactions itself).
+ * Keywords: reaction, emoji, notification, title, body, banner
  */
 suspend fun reactionNotificationContent(
     msgId: String,
@@ -107,7 +108,7 @@ suspend fun reactionNotificationContent(
             MessageType.IMAGE -> Res.string.image
             MessageType.AUDIO -> Res.string.audio
             MessageType.POLL  -> Res.string.poll
-            MessageType.SYSTEM -> Res.string.message
+            MessageType.SYSTEM, MessageType.UNKNOWN -> Res.string.message
         }
     )
 

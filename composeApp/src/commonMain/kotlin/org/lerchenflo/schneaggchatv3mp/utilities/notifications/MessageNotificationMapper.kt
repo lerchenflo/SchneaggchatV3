@@ -14,6 +14,7 @@ import kotlin.math.absoluteValue
 /**
  * [senderName]: the name the notification shows for the sender (resolved by the caller, e.g. from
  * the push). [inGroupChat] with the [groupName] when known ("" or null: the sender alone).
+ * Keywords: message, notification, title, body, sender, group, banner
  */
 suspend fun Message.toNotificationContent(senderName: String, inGroupChat: Boolean, groupName: String? = null): NotificationContent {
     // WhatsApp style: the sender alone, in groups "Sender @ Group"; the message goes into the body
@@ -26,9 +27,9 @@ suspend fun Message.toNotificationContent(senderName: String, inGroupChat: Boole
         MessageType.IMAGE -> getString(Res.string.image)
         MessageType.AUDIO -> getString(Res.string.audio)
         MessageType.POLL  -> getString(Res.string.poll)
-        // Unreachable in practice - the socket handler skips showNotification() for SYSTEM
+        // SYSTEM is unreachable in practice - the socket handler skips showNotification() for SYSTEM
         // messages entirely (see SocketConnectionMessage.kt). Kept exhaustive for the compiler.
-        MessageType.SYSTEM -> getString(Res.string.you_have_new_messages)
+        MessageType.SYSTEM, MessageType.UNKNOWN -> getString(Res.string.you_have_new_messages)
     }
     //Keyed by chat, not by message, so multiple messages from the same chat coalesce into one
     //updating MessagingStyle notification instead of stacking a separate one per message.

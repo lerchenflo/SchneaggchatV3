@@ -700,11 +700,15 @@ class OfflineFirstMessageRepository(
         }
     }
 
+    /**
+     * Deletes the picture or voice file of the unsent message [localPK]; other types have none.
+     * Keywords: delete, unsent, media, file, picture, voice, queue
+     */
     private suspend fun deleteUnsentMedia(localPK: Long, type: MessageType) {
         when (type) {
             MessageType.IMAGE -> pictureManager.deletePicture(unsentPictureName(localPK))
             MessageType.AUDIO -> voiceFiles.delete(unsentVoiceName(localPK))
-            MessageType.TEXT, MessageType.POLL, MessageType.SYSTEM -> {}
+            MessageType.TEXT, MessageType.POLL, MessageType.SYSTEM, MessageType.UNKNOWN -> {}
         }
     }
 
@@ -779,7 +783,8 @@ class OfflineFirstMessageRepository(
                             ?.let { audio -> AudioContent(audio = audio) }
                     }
 
-                    MessageType.SYSTEM -> error("SYSTEM messages are server-authored and are never queued locally as unsent")
+                    MessageType.SYSTEM, MessageType.UNKNOWN ->
+                        error("${m.msgType} messages only come from the server and are never queued locally as unsent")
                 }
 
                 //An image or voice message whose file is gone can never be sent - drop it like the
