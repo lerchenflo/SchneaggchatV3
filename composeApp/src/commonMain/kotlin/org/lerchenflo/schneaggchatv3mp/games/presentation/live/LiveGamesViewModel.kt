@@ -120,6 +120,8 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnFriendSearchChange -> _state.update { it.copy(friendSearchQuery = action.query) }
             is LiveGamesAction.OnFriendInvite -> {
                 val message = _state.value.inviteMessage.trim()
+                // The invited friend leaves the list, a search for them would say that nobody has this name
+                _state.update { it.copy(friendSearchQuery = "") }
                 request { invite(action.userId, message) }
             }
             is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
