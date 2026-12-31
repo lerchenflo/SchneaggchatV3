@@ -23,6 +23,8 @@ data class RunnerStatus(
     val lives: Int = 0,
     /** Earned, without the metres. */
     val points: Int = 0,
+    /** How many metres the snail had come when its person joined, only those after that count as points. 0 for who runs from the start. */
+    val metresFrom: Int = 0,
     val coins: Int = 0,
     /** Those that still slow the runner down. */
     val stumbles: List<Long> = emptyList(),

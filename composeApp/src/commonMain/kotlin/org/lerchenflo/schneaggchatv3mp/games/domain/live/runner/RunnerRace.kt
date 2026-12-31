@@ -68,8 +68,11 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
     /** How far somebody has come. */
     fun metresOf(run: Run): Int = run.distanceAt(now).toInt().coerceAtLeast(0)
 
-    /** What decides in the end: in a match for points every metre counts one. */
-    fun pointsOf(run: Run): Int = run.status.points + if (match.mode == RunnerMode.POINTS) metresOf(run) else 0
+    /**
+     * What decides in the end: in a match for points every metre counts one, for who joined late only those since then.
+     * Keywords: points, score, metres, total, join, late
+     */
+    fun pointsOf(run: Run): Int = run.status.points + if (match.mode == RunnerMode.POINTS) (metresOf(run) - run.status.metresFrom).coerceAtLeast(0) else 0
 
     // ── From the server ──
 
