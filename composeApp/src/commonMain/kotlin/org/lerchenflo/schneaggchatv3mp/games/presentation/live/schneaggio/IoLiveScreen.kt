@@ -35,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoPose
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.IoRound
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSpectatorCount
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
@@ -163,8 +164,9 @@ private fun RunningRound(
                     }
                 }
                 IoTimeLeft(round = round, serverNow = serverNow)
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopEnd) {
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     IoStandings(standings = state.standings, colors = colors, names = names)
+                    HudSpectatorCount(modifier = Modifier.padding(end = 8.dp))
                 }
             }
             IoFeed(feed = match.feed, names = names)

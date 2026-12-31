@@ -241,6 +241,7 @@ fun LiveGamesScreen(
                     CompositionLocalProvider(
                         LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT },
                         LocalLiveParty provides partyAccess(state, serverNow, onAction),
+                        LocalSpectatorCount provides state.lobby.matchSpectatorCount,
                     ) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction, scenery = scenery)

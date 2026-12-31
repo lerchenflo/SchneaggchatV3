@@ -36,12 +36,14 @@ class RunnerDifficulty(
  * is a big moment.
  */
 class RunnerTrack(
-    speed: RunnerSpeed,
+    speed: SpeedCurve,
     private val items: List<RunnerItem>,
     private val random: Random,
-    private val lanes: Int = LANES,
-    private val difficulty: RunnerDifficulty = RunnerDifficulty.of(speed),
+    private val lanes: Int,
+    private val difficulty: RunnerDifficulty,
 ) {
+
+    constructor(speed: RunnerSpeed, items: List<RunnerItem>, random: Random, lanes: Int = LANES) : this(speed, items, random, lanes, RunnerDifficulty.of(speed))
 
     private val pace = RunnerPace(speed)
     private val all = ArrayDeque<RunnerObject>()

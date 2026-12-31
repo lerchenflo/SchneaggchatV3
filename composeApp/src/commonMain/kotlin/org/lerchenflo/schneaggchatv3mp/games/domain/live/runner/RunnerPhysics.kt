@@ -65,15 +65,22 @@ fun smooth(share: Double): Double = share.coerceIn(0.0, 1.0).let { it * it * (3 
  */
 fun jumpShare(share: Double): Double = abs(2 * share - 1).let { 1 - it * it * sqrt(it) }
 
-/** Meters per second: at the start, more in every second, and at most. */
-enum class RunnerSpeed(val start: Double, val gain: Double, val top: Double) {
+/** Meters per second: at the [start], how many more in every second, and at most. An infinite [top] means faster and faster. */
+interface SpeedCurve {
+    val start: Double
+    val gain: Double
+    val top: Double
+}
+
+/** The curves of the online matches, chosen in the lobby. */
+enum class RunnerSpeed(override val start: Double, override val gain: Double, override val top: Double) : SpeedCurve {
     EASY(9.0, 0.07, 20.0),
     NORMAL(11.0, 0.10, 26.0),
     HARD(13.0, 0.13, 30.0),
 }
 
 /** How far the pack has come: everybody runs here, apart from their own lag. */
-class RunnerPace(private val speed: RunnerSpeed) {
+class RunnerPace(private val speed: SpeedCurve) {
     private val secondsToTop = (speed.top - speed.start) / speed.gain
     private val distanceToTop = grownDistance(secondsToTop)
 

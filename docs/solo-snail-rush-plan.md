@@ -17,7 +17,7 @@ Snail Rush alone, without a lobby and without internet: run, dodge, collect, fir
 | 1 | Who builds it | This session; server part goes to the running server session | 2026-12-28 |
 | 2 | Run ends | First crash. A shield still saves once | 2026-12-28 |
 | 3 | Others on the road | Nobody | 2026-12-28 |
-| 4 | Rules | Always 3 lanes, fixed, speed NORMAL (11 to 26 m/s) | 2026-12-28 |
+| 4 | Rules | Always 3 lanes, fixed. Own speed since 2026-12-31: starts at 13 m/s, 26 m/s after 1.5 min, then faster and faster without a top speed, so no run lasts forever. The patterns stay as hard as with NORMAL. Online matches keep their speeds. No old high scores to care for | 2026-12-28, changed 2026-12-31 |
 | 5 | Track | Built on the phone, works offline | 2026-12-28 |
 | 6 | Score | 1 per metre + 10 per coin, double points item doubles coins | 2026-12-28 |
 | 7 | Leaving | App in the background pauses, short countdown to go on. Leaving the screen ends the run without a score, nothing saved | 2026-12-28 |
@@ -37,13 +37,14 @@ Follows from these: items are magnet, shield, high jump, propeller, double point
 
 ## Design
 - `SoloMatch` (new, `D/`): takes the place of the server for one runner. Builds the track ahead, answers crash, slip, coins and items, and hands out a new `RunnerMatch` each time. Points mode, one life, no drawing, no clock of its own.
+- `SoloSpeed` (in `SoloMatch.kt`): the speed of the solo run, a `SpeedCurve` like the three of the lobby, but with an infinite top speed and unknown to the lobby and the server. `RunnerRace` runs in steps of at most 0.75 m then, so nothing is skipped at any speed.
 - `SnailRushViewModel`: keeps the race, a clock that stands still in a pause, and sends the score once at the end.
 - `SnailRushScreen`: the 3D picture with points, metres, coins, running effects and a pause button; start, pause and game over on top. A play online button on the start screen, as in Schneagg Rodeo.
 - `RunnerScene` gets a way to stand still, otherwise its clock drifts on for a moment in a pause.
 - `GameId.SNAIL_RUSH`, one board (`MEDIUM`, `BoardAxis.NONE`), points first, run time (without pauses and countdown) as tiebreaker.
 
 ## Server (handed to the server session)
-- `Game` gets `SNAIL_RUSH`: higher score wins, counts for the global ranking. Limits: at most 26 points per second from metres; coins with magnet and double points up to about 390 per second for a moment. Suggestion: `maxPointsPerSecond = 450`, `maxScore = 2_000_000`.
+- `Game` gets `SNAIL_RUSH`: higher score wins, counts for the global ranking. Limits: at first at most 26 points per second from metres, since 2026-12-31 more and more (56 after 5 min, on average over the run 35 by then), which the limit below still has room for; coins with magnet and double points up to about 390 per second for a moment. Suggestion: `maxPointsPerSecond = 450`, `maxScore = 2_000_000`.
 - `RunnerSharedFilesTest`: add `RunnerTrack` and `RunnerPatterns`; the checksum has to leave out `import` lines as well as `package`, their imports name the package. Same rule and same sums in the app.
 - Push to `beta`.
 

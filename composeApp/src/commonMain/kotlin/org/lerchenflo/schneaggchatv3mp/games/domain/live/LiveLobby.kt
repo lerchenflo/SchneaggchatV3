@@ -181,6 +181,9 @@ data class LiveLobby(
 
     val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
 
+    /** How many watch the running match, 0 outside of one. */
+    val matchSpectatorCount: Int get() = if (phase == LiveLobbyPhase.RUNNING) spectators.size else 0
+
     fun member(userId: String): LiveMember? = members.find { it.userId == userId }
 
     fun kickVoteAgainst(userId: String): LiveKickVote? = kickVotes.find { it.userId == userId }

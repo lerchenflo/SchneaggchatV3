@@ -48,6 +48,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.ElementsStage
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.elements.ElementsSpot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSpectatorCount
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LocalLiveChat
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.OpenChatButton
@@ -80,6 +81,7 @@ internal fun ElementsTopBar(match: ElementsMatch, stage: ElementsStage, isWide: 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 if (isWide) GemRow(gems = stage.level.gems, takenGems = match.takenGems.keys, modifier = Modifier.padding(start = 8.dp))
                 Spacer(modifier = Modifier.weight(1f))
+                HudSpectatorCount()
                 LocalLiveChat.current?.let { chat -> HudSurface(shape = CircleShape) { OpenChatButton(chat) } }
             }
         }
