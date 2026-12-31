@@ -23,7 +23,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. The driving of Brennerautobahn is finished and accepted, leave it as it is. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
-- `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, server work, for 3.1.3 (games.md)
 - `game-119` · M · Brennerautobahn: tune the computer drivers, server work (games.md)
 - `game-19` · M · Online games: what the release needs, real game invites on Android and iPhone (games.md)
