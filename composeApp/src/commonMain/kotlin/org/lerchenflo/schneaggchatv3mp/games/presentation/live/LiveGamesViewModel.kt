@@ -92,6 +92,7 @@ class LiveGamesViewModel(
         loadRegions()
         joinInvitedLobby()
         notifyInvitesInLobby()
+        removeEndedInviteNotifications()
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -206,6 +207,16 @@ class LiveGamesViewModel(
                 val newInvites = invites.filter { knownInvites.add(it) }
                 if (repository.lobby.value?.phase == LiveLobbyPhase.LOBBY) newInvites.forEach { showInviteNotification(it) }
             }
+        }
+    }
+
+    /**
+     * Whoever joined another way than by the notification must not find it afterwards.
+     * Keywords: remove, notification, game, invite, lobby, joined, declined, expired
+     */
+    private fun removeEndedInviteNotifications() {
+        viewModelScope.launch {
+            repository.endedInviteLobbyIds.collect { lobbyId -> NotificationManager.removeGameInvite(lobbyId) }
         }
     }
 

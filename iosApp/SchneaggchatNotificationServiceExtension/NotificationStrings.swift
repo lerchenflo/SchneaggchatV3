@@ -75,6 +75,8 @@ enum NotificationStringKey: String {
     case liveGameElementsBody
     case liveGameRacerName
     case liveGameRacerBody
+    case liveGameCategoriesName
+    case liveGameCategoriesBody
     case liveGamePartyName
     case liveGamePartyBody
     case mapSightingPoliceTitle
@@ -194,6 +196,8 @@ enum NotificationStrings {
         .liveGameElementsBody: "Through the temple together: everybody is an element, and only yours lets you pass. For 2 to 4 players, or two teams in a race",
         .liveGameRacerName: "Brennerautobahn",
         .liveGameRacerBody: "Race through dense traffic in the mountains, slip past the others and ram them aside. 1 to 8 drivers",
+        .liveGameCategoriesName: "Categories",
+        .liveGameCategoriesBody: "One letter, many categories: find a word for each of them before the time is up",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 random games in a row, the most wins win",
         .mapSightingPoliceTitle: "Police seen",
@@ -292,6 +296,8 @@ enum NotificationStrings {
         .liveGameElementsBody: "Gemeinsam durch den Tempel: jeder ist ein Element, und nur das eigene lässt dich durch. Für 2 bis 4 Spieler, oder zwei Teams im Rennen",
         .liveGameRacerName: "Brennerautobahn",
         .liveGameRacerBody: "Durch dichten Verkehr in den Bergen: überhole knapp und ramm die anderen zur Seite. 1 bis 8 Fahrer",
+        .liveGameCategoriesName: "Stadt-Land-Fluss",
+        .liveGameCategoriesBody: "Ein Buchstabe, viele Kategorien: finde für jede ein Wort, bevor die Zeit um ist",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 zufällige Spiele hintereinander, wer am häufigsten gewinnt, gewinnt die Party",
         .mapSightingPoliceTitle: "Polizei gesichtet",
@@ -472,6 +478,8 @@ enum NotificationStrings {
         .liveGameElementsBody: "Insieme attraverso il tempio: ognuno è un elemento, e solo il proprio lascia passare. Da 2 a 4 giocatori, o due squadre in gara",
         .liveGameRacerName: "Brennerautobahn",
         .liveGameRacerBody: "Nel traffico tra le montagne: sorpassa per un pelo e sperona gli altri. Da 1 a 8 piloti",
+        .liveGameCategoriesName: "Nomi, cose, città",
+        .liveGameCategoriesBody: "Una lettera, tante categorie: trova una parola per ognuna prima che scada il tempo",
         .liveGamePartyName: "Party",
         .liveGamePartyBody: "5 giochi a caso di fila, vince chi ne vince di più",
         .mapSightingPoliceTitle: "Polizia avvistata",

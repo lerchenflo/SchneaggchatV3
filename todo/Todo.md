@@ -23,12 +23,9 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. The driving of Brennerautobahn is finished and accepted, leave it as it is. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
-- `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
-- `game-117` · S · no code · Brennerautobahn: how do players learn wheelies, tricks, driver's view, driving off the road (games.md)
-- `game-118` · S · no code · Brennerautobahn: guard rails on or off by default (games.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, server work, for 3.1.3 (games.md)
 - `game-119` · M · Brennerautobahn: tune the computer drivers, server work (games.md)
-- `game-19` · M · Online games: what the release needs, tour step and real game invites on Android and iPhone (games.md)
+- `game-19` · M · Online games: what the release needs, real game invites on Android and iPhone (games.md)
 - `game-47` · S · Vori texts of the live games (468 missing), together with the user (games.md)
 
 **Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
@@ -125,6 +122,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `noti-5` · M · iOS: opening a chat clears all delivered notifications (`IosNotifier.cancelMessageNotifications` …
 - `noti-6` · M · iOS: Communication Notifications, Apple's way for chat pushes
 - `noti-11` · S · Reaction notifications show in which chat the reaction was sent
+- `noti-12` · S · iPhone: a tap on a notification of the running app does nothing (chats, events, map)
 
 ### Events → `events.md`
 - `event-1` · S · Event re-link to its old group chat: client part
@@ -286,7 +284,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 ### Games → `games.md`
 - `game-14` · M · Schneaggguess background music
 - `game-15` · S · Schneaggguess: best players of a region easier to see
-- `game-19` · M · with the release · Online games: what the release needs (server first, proxy, tour step, real push)
+- `game-19` · M · with the release · Online games: what the release needs (server first, proxy, real push)
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms

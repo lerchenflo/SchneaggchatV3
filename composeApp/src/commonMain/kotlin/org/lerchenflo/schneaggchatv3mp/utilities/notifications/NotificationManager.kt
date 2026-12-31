@@ -67,6 +67,12 @@ object NotificationManager {
         content?.let { showNotification(it) }
     }
 
+    /**
+     * Removes the notification of an invite to [lobbyId] that was answered or is over.
+     * Keywords: remove, notification, game, invite, lobby, joined, closed
+     */
+    fun removeGameInvite(lobbyId: String) = notifier().cancelGameInvite(lobbyId)
+
     fun removeNotification(notiId: Int? = null) {
         if (notiId == null) {
             NotiIdType.entries.forEach { notifier().cancelNotification(it.baseId) }

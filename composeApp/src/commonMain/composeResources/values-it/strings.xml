@@ -3156,6 +3156,10 @@
     <string name="live_host">Host</string>
     <string name="live_kick">Rimuovi dalla partita</string>
     <string name="live_spectators">Spettatori</string>
+    <plurals name="live_spectator_count">
+        <item quantity="one">%1$d spettatore</item>
+        <item quantity="other">%1$d spettatori</item>
+    </plurals>
     <string name="live_your_team">La tua squadra</string>
     <string name="live_team">Squadra %1$d</string>
     <string name="live_team_any">Indifferente</string>

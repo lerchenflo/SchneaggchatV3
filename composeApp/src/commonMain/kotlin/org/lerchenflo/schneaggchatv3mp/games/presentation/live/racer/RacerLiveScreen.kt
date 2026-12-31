@@ -45,6 +45,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RacerStanding
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSpectatorCount
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
@@ -266,6 +267,7 @@ private fun RaceControls(
         val isLow = maxHeight < LOW_SCREEN
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(8.dp)) {
             RacerTopBar(numbers = numbers, followedId = followedId, onBackClick = onBackClick)
+            HudSpectatorCount()
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
         }
         Column(
