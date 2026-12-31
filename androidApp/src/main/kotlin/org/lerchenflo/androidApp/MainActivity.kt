@@ -39,8 +39,10 @@ class MainActivity : ComponentActivity() {
         //A recreated activity (dark mode, language, app killed in the background) and a start from the
         //recent apps get the old intent again. Its shared text was taken the first time: taking it
         //again would put it into the next chat that is opened.
-        if (savedInstanceState == null && !intent.isFromRecentApps()) takeSharedContent(intent)
-        openNotificationTarget(intent)
+        val isOldIntent = savedInstanceState != null || intent.isFromRecentApps()
+        if (!isOldIntent) takeSharedContent(intent)
+        //The same for a game invite: it was answered or is long over, and must not open the games again
+        if (!isOldIntent || !intent.hasExtra(EXTRA_LIVE_LOBBY_ID)) openNotificationTarget(intent)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val appUpdateManager = AppUpdateManagerFactory.create(this)

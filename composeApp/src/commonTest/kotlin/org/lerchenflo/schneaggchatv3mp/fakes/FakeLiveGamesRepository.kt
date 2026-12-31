@@ -29,6 +29,7 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override val online = MutableStateFlow(LiveOnline())
     override val lobbies = MutableStateFlow<List<LiveLobbyListItem>>(emptyList())
     override val invites = MutableStateFlow<List<LiveInvite>>(emptyList())
+    override val endedInviteLobbyIds = MutableSharedFlow<String>()
     override val askedInviteLobbyId = MutableStateFlow<String?>(null)
     override val chat = MutableStateFlow<List<LiveChatMessage>>(emptyList())
     override val lobby = MutableStateFlow<LiveLobby?>(null)
