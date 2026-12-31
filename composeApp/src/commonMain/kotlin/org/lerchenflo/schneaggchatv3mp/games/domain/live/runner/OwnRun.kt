@@ -133,7 +133,7 @@ class OwnRun(
         if (wasInAir && !body.isInAir()) land(now)
         tellPassedObstacles(now, things)
         ownCoins.follow(status.coins, now)
-        tellCoins(now)
+        if (now - coinsToldAt >= COINS_EVERY_MILLIS) tellCoins(now)
     }
 
     /** The match is over: the runner goes on, but nothing counts any more. */
@@ -169,7 +169,12 @@ class OwnRun(
         }
     }
 
+    /**
+     * The coins go out first: once the runner is out, no more are counted.
+     * Keywords: crash, obstacle, out, shield, coins, send
+     */
     private fun crash(at: Long, thing: RunnerObject) {
+        tellCoins(at)
         val isSaved = isShielded(at)
         toldCrashes += thing.id
         send(RunnerMove.Crash(epoch, startsAt + at, thing.id))
@@ -203,8 +208,12 @@ class OwnRun(
         tell(RunnerHappening.Pickup(thing))
     }
 
+    /**
+     * Sends the coins that were collected since the last time, if there are any.
+     * Keywords: coins, collect, send, report, points
+     */
     private fun tellCoins(now: Long) {
-        if (!ownCoins.hasUntold || now - coinsToldAt < COINS_EVERY_MILLIS) return
+        if (!ownCoins.hasUntold) return
         coinsToldAt = now
         send(RunnerMove.CollectCoins(ownCoins.tell(now)))
     }
