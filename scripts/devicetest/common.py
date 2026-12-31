@@ -62,6 +62,14 @@ class Phone:
     def stop(self):
         self.shell(f"am force-stop --user {self.user} {PKG}")
 
+    def install(self, apk):
+        """Installs the app of the [apk] file over the one that is there, its data stays. Ends the script if it doesn't work.
+        Keywords: install, apk, update, app, build
+        """
+        answer = self.adb("install", "-r", "--user", self.user, apk)
+        if answer.returncode != 0:
+            sys.exit("install failed: " + answer.stderr.decode("utf8", "replace").strip()[:300])
+
     def start(self):
         self.shell("input keyevent 224; wm dismiss-keyguard")  # wakes it; does nothing against a PIN
         self.shell(f"am start --user {self.user} -n {ACTIVITY}")
@@ -102,13 +110,21 @@ class Phone:
         finally:
             connection.close()
 
-    def use_test_server(self):
-        """Writes the server URL into the stopped app's preferences file (plain DataStore protobuf)."""
+    def has_settings(self):
+        """Whether the app has already written its settings file.
+        Keywords: settings, preferences, file, exists, fresh install
+        """
+        return "prefs.preferences_pb" in self.shell(self.run_as("ls files"))
+
+    def use_server(self, url):
+        """Writes the server URL into the stopped app's preferences file (plain DataStore protobuf).
+        Keywords: server, url, address, change, switch, local, docker, test server
+        """
         self.stop()
         path = "files/prefs.preferences_pb"
         data = self.adb("exec-out", self.run_as("cat " + path)).stdout
         entries = [entry for key, entry in _preference_entries(data) if key != "server_url"]
-        entries.append(_field(0x0A, b"server_url") + _field(0x12, _field(0x2A, TEST_SERVER.encode())))
+        entries.append(_field(0x0A, b"server_url") + _field(0x12, _field(0x2A, url.encode())))
         self.adb("exec-in", self.run_as(f"sh -c 'cat > {path}'"), input=b"".join(_field(0x0A, e) for e in entries))
         self.start()
 
