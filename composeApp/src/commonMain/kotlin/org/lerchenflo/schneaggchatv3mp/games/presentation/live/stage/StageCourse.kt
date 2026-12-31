@@ -40,7 +40,7 @@ internal class StageCourse(private val road: RacerCourse) {
             turn(matrix, column, right = matrix[column], up = matrix[column + 1], back = matrix[column + 2])
         }
         val right = aside - road.middle.toFloat()
-        turn(matrix, offset + 12, right = right, up = above, back = upright(right, above))
+        turn(matrix, offset + 12, right = right, up = above * unstretched(right), back = upright(right, above * unstretched(right)))
         matrix[offset + 12] += road.east.toFloat()
         matrix[offset + 13] += road.height.toFloat()
         matrix[offset + 14] -= road.north.toFloat()
@@ -65,6 +65,15 @@ internal class StageCourse(private val road: RacerCourse) {
     private fun upright(right: Float, above: Float): Float =
         -road.slope.toFloat() * above * ((abs(right) - SLOPED_UP_TO) / SLOPE_FADES_WITHIN).coerceIn(0f, 1f)
 
+    /**
+     * The share of its height that something far beside the road keeps: moved back by [upright] it would be higher than it should, and a car on the land in it or over it.
+     * Keywords: slope, height, land, offroad, stretch, scale
+     */
+    private fun unstretched(right: Float): Float {
+        val slope = road.slope.toFloat()
+        return 1f + (1f / sqrt(1f + slope * slope) - 1f) * ((abs(right) - SLOPED_UP_TO) / SLOPE_FADES_WITHIN).coerceIn(0f, 1f)
+    }
+
     private fun turned(right: Float, up: Float, back: Float): Point3 = FloatArray(3).let {
         turn(it, 0, right, up, back)
         Point3(it[0], it[1], it[2])
@@ -76,7 +85,8 @@ internal class StageCourse(private val road: RacerCourse) {
     fun carry(point: Point3, from: Point3 = point, aside: Float = from.x): Point3 {
         road.goTo(-from.z.toDouble(), from.x.toDouble(), watched = aside.toDouble())
         val right = point.x - road.middle.toFloat()
-        return here + turned(right, point.y, point.z - from.z + upright(right, point.y))
+        val above = point.y * unstretched(right)
+        return here + turned(right, above, point.z - from.z + upright(right, above))
     }
 
     /**

@@ -19,6 +19,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 private const val BEHIND = 5.7f
 private const val ABOVE = 2.4f
@@ -96,11 +97,13 @@ private const val SLIDES_SOMEWHERE_FROM = 5.0
 private const val OVER_EDGE = 1.2f
 private const val CLOSEST = 3.6f
 
-/** So fast it goes over from one slope of the ground to the next, and by this share it stays below a car that flies. */
-private const val SLOPE_WITHIN_SECONDS = 0.15f
+/** A car that is so many meters farther than it can have driven was put there. */
+private const val JUMPS_FROM = 10f
+
+/** So fast it goes over from one slope of the ground to the next, and to level behind a car that flies. */
+private const val SLOPE_WITHIN_SECONDS = 0.2f
+private const val LEVEL_IN_AIR_WITHIN_SECONDS = 0.45f
 private const val HILL_WITHIN_SECONDS = 0.25f
-private const val STAYS_BELOW_FLIGHT = 0.5f
-private const val FLIGHT_WITHIN_SECONDS = 0.3f
 
 /** Through the eyes of the driver: how wide the view is, what is left of its changes with the speed, and by which share it leans and looks up with a motorcycle. */
 private const val INSIDE_OPENING = 58f
@@ -112,8 +115,8 @@ private const val INSIDE_LEANS = 0.6f
 private const val INSIDE_LOOKS_DOWN = 0.7f
 private const val INSIDE_LOOKS_UP = 0.5f
 
-/** Never lower above the land, in meters: behind a car that drives down a slope the land is higher. */
-private const val ABOVE_LAND = 0.9f
+/** Never lower above the land, in meters: at the foot of a hill it would be down on the floor behind a car that already drives up. */
+private const val ABOVE_LAND = 1.8f
 
 /** Behind the end of the car in a narrow tunnel with tight bends, from further back it would look through the wall. */
 private const val BEHIND_IN_TUNNEL = 2.7f
@@ -155,12 +158,15 @@ internal class RacerCamera(private val course: StageCourse?) {
     private val drift = Follower(seconds = 0.35f)
     private val held = Follower(HILL_WITHIN_SECONDS, start = 1f)
     private val climbs = Follower(SLOPE_WITHIN_SECONDS)
+    private val levels = Follower(LEVEL_IN_AIR_WITHIN_SECONDS)
     private val hill = Follower(HILL_WITHIN_SECONDS)
-    private val flight = Follower(FLIGHT_WITHIN_SECONDS)
     private val punch = Spring(swings = 2.4f, damping = 0.5f)
     private var shakeStrength = 0f
     private var passed = 0f
     private var isPlaced = false
+
+    /** Where the car was in the last picture, in the world. */
+    private var lastSpot: Point3? = null
 
     /** It has just begun to follow somebody, there is nothing to go over from. */
     private var isNew = true
@@ -192,6 +198,7 @@ internal class RacerCamera(private val course: StageCourse?) {
             else -> 0.0
         }
         val goal = (car.turn - fromNose).toFloat()
+        if (hasJumped(car, seconds)) jump()
         val road = course?.headingAt(car.place, car.x.toFloat()) ?: 0f
         isNew = !isPlaced
         if (!isPlaced) {
@@ -206,12 +213,25 @@ internal class RacerCamera(private val course: StageCourse?) {
         turned = wrapped(turned + step.coerceIn(-TURNS_AT_MOST * seconds, TURNS_AT_MOST * seconds))
     }
 
+    /**
+     * Whether the [car] is somewhere else than it can have driven to since the last picture: after a fall, or when it was put back. The camera is behind it at once then
+     * instead of swinging over.
+     * Keywords: jump, teleport, fall, put back, camera, reset
+     */
+    private fun hasJumped(car: CarState, seconds: Float): Boolean {
+        val spot = Point3(car.x.toFloat(), 0f, toWorldZ(car.place)).let { course?.carry(it) ?: it }
+        val before = lastSpot
+        lastSpot = spot
+        return before != null && (spot - before).length > JUMPS_FROM + 2 * abs(car.pace).toFloat() * seconds
+    }
+
     private fun wrapped(angle: Float): Float = wrapped(angle.toDouble()).toFloat()
 
     /**
      * [around]: 0 behind the car, 1 once around it; in between it looks at the car from there. [state]: of the car. [room]: between the edges of its way, [isInTunnel]: in a narrow one.
      * [isFromInside]: through the eyes of the driver, but only while they drive forwards and nothing is shown around the car.
-     * [untilStart]: in seconds, before the start it comes down from high above the land. [slope]: of the ground under the car, the picture goes up and down with it but never tilts to a side.
+     * [untilStart]: in seconds, before the start it comes down from high above the land. [slope]: of the ground under the car, the picture tilts up and down with it but never to a side,
+     * so the car is always seen from the same distance and height. In the air it goes up and down with the car and becomes level.
      * [landBelow]: how high the land is above the road at the car, so many meters to the right of the car and ahead of it along the road.
      * Keywords: camera, chase, behind, eye, target, picture, follow
      */
@@ -224,14 +244,13 @@ internal class RacerCamera(private val course: StageCourse?) {
         drift.follow(if (state.isDrifting) shareBetween(abs(state.offCourse).toFloat(), 0f, FAR_ACROSS) else 0f, seconds)
         punch.follow(0f, seconds)
         val climb = slope.towards(turned)
-        val overHill = if (slope.isLand) 0f else overHill(car)
+        val overHill = if (slope.isLand || car.isInAir) 0f else overHill(car)
         if (isNew) {
             climbs.jumpTo(climb)
             hill.jumpTo(overHill)
         }
-        climbs.follow(climb, seconds)
+        followSlope(climb, car.isInAir, seconds)
         hill.follow(overHill, seconds)
-        flight.follow(car.airHeight * STAYS_BELOW_FLIGHT, seconds)
         shakeStrength *= exp(-seconds / SHAKE_SECONDS)
 
         val fast = speedShare.value.coerceAtLeast(0f).pow(EFFECT_CURVE)
@@ -247,15 +266,16 @@ internal class RacerCamera(private val course: StageCourse?) {
         if (isNew || free < held.value) held.jumpTo(free) else held.follow(free, seconds)
         val away = behind * held.value
         val rises = if (looksBack) -climbs.value else climbs.value
-        val chase = Point3(car.x - sin(angle) * away, above - rises * away, car.z + cos(angle) * away)
-        val ahead = Point3(car.x + sin(angle) * LOOKS_AHEAD, LOOKS_AT_HEIGHT + (car.y - car.ground) * LOOKS_AFTER_FLIGHT + hill.value + rises * LOOKS_AHEAD, car.z - cos(angle) * LOOKS_AHEAD)
+        val flies = car.lift.coerceAtLeast(0f)
+        val chase = onSlope(car, rises, ahead = -away, above)
+        val ahead = onSlope(car, rises, LOOKS_AHEAD, LOOKS_AT_HEIGHT + (car.y - car.ground - flies) * LOOKS_AFTER_FLIGHT + hill.value)
         val way = around * 2 * PI.toFloat()
         val beside = Point3(car.x + sin(way) * AROUND_DISTANCE, AROUND_HEIGHT + AROUND_LIFT * sin(way) * sin(way), car.z + cos(way) * AROUND_DISTANCE)
         // Fully beside the car except right at both ends of the way around it
         val share = shareBetween(minOf(around, 1f - around), 0f, 0.12f)
         val high = comeDown(untilStart, seconds)
-        // In the land beside the road everything goes up and down with the car
-        val onLand = Point3(0f, car.ground - flight.value, 0f)
+        // On the land and in the air everything goes up and down with the car, only into a gap it does not fall after it
+        val onLand = Point3(0f, car.ground + flies, 0f)
         val eye = chase * (1f - share) + beside * share + shake() + FromBehind * high + onLand
         camera.lookFrom(
             eye = eye.copy(y = maxOf(eye.y, landBelow(eye.x - car.x, car.z - eye.z) + ABOVE_LAND)),
@@ -265,6 +285,30 @@ internal class RacerCamera(private val course: StageCourse?) {
             watched = Point3(car.x, car.ground, car.z),
             isLevel = true,
         )
+    }
+
+    /**
+     * Tilts with the ground that rises by [climb] for every meter. Behind a car that is [isInAir] it slowly becomes level: the land far below says nothing about its way.
+     * Keywords: slope, tilt, air, level, smooth, camera
+     */
+    private fun followSlope(climb: Float, isInAir: Boolean, seconds: Float) {
+        if (isInAir) {
+            levels.jumpTo(climbs.value)
+            climbs.jumpTo(levels.follow(0f, seconds))
+        } else {
+            climbs.follow(climb, seconds)
+        }
+    }
+
+    /**
+     * A point so many meters [ahead] of the [car] where the camera looks to and so far [above] it, both measured along ground that [rises] by so much for every meter: the
+     * steeper it is, the more the point turns around the car, but it never gets closer or farther.
+     * Keywords: camera, slope, distance, height, rotate, point, hill
+     */
+    private fun onSlope(car: DriverFigure, rises: Float, ahead: Float, above: Float): Point3 {
+        val flat = 1f / sqrt(1f + rises * rises)
+        val onwards = (ahead - rises * above) * flat
+        return Point3(car.x + sin(angle) * onwards, (above + rises * ahead) * flat, car.z - cos(angle) * onwards)
     }
 
     /**

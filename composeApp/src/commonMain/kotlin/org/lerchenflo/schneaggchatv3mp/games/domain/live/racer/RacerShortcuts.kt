@@ -625,7 +625,8 @@ class RacerShortcuts(private val road: RacerRoad, lanes: Int, private val isOpen
      */
     fun turnBetween(from: Double, to: Double, x: Double): Double {
         val shortcut = at(to) ?: at(from) ?: return 0.0
-        if (!shortcut.takes(to, x)) return 0.0
+        // On the open land beside its ends a car keeps the numbers of the road, so nothing turns away under it
+        if (if (isOpen) shortcut.xAfter(from, to, x) == x else !shortcut.takes(to, x)) return 0.0
         fun passes(place: Double) = if (from < place && to >= place) 1 else if (from >= place && to < place) -1 else 0
         return -shortcut.side * (passes(shortcut.leaves) * shortcut.angle + passes(shortcut.joins) * shortcut.angleAtEnd)
     }

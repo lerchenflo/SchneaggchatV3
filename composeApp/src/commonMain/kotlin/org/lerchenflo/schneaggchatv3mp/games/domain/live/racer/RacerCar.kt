@@ -78,7 +78,8 @@ fun CarState.straightOn(seconds: Double, shortcuts: RacerShortcuts): CarState {
     val way = speed * seconds
     val to = place + way * shortcuts.gainAt(place, x)
     val turnsAway = way * shortcuts.turnsFor(place, x)
-    return copy(x = shortcuts.xAfter(place, to, x + sideways * seconds), place = to).turnedBy(shortcuts.turnBetween(place, to, x) - turnsAway)
+    val aside = x + sideways * seconds
+    return copy(x = shortcuts.xAfter(place, to, aside), place = to).turnedBy(shortcuts.turnBetween(place, to, aside) - turnsAway)
 }
 
 /** So far off a spot of the map its place on the road may be, in meters. */
@@ -512,6 +513,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     private fun move(seconds: Double) {
         if (isFlying || rules.shortcuts.isInAir(state.place, state.x)) {
             turnOver(seconds)
+            if (isFlying) turnOnInAir(seconds)
             goOn(seconds)
             return followGround(seconds)
         }
@@ -525,6 +527,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         if (state.isInWheelie) fill(WHEELIE_FILL * seconds)
         goOn(seconds)
         followGround(seconds)
+    }
+
+    /**
+     * Who takes off in a turn or in a drift goes on turning, less and less: the nose and also the way. A car that slides after a hit only flies on.
+     * Keywords: air, fly, turn, drift, jump, curve, take off
+     */
+    private fun turnOnInAir(seconds: Double) {
+        if (state.isSliding) return
+        val turning = state.turnSpeed.coerceIn(-AIR_TURNS_AT_MOST, AIR_TURNS_AT_MOST)
+        state = state.turnedBy(turning * seconds).copy(turnSpeed = turning * exp(-seconds / AIR_TURNS_SECONDS))
     }
 
     /**
@@ -730,8 +742,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         if (isLeavingLot) state = before.copy(speed = 0.0, sideways = 0.0, turn = state.turn)
         if (wasOffRoad && !isFlying) enterWay()
         if (state.place >= if (rules.hasLot) BEHIND_LOT else BEHIND_START) return
-        // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops
-        state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0, turn = state.turn) else state.copy(place = if (rules.hasLot) BEHIND_LOT else BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
+        // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops, also with the direction it had there
+        state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0) else state.copy(place = if (rules.hasLot) BEHIND_LOT else BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
     }
 
     /**
@@ -930,6 +942,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** From this height on the car is in the air, below that its springs take it. In meters. */
         private const val FLIES_FROM = 0.3
+
+        /** Who takes off in a turn goes on turning: after so many seconds a third of it is left, and never faster than this in radians per second. */
+        private const val AIR_TURNS_SECONDS = 0.45
+        private const val AIR_TURNS_AT_MOST = 1.6
 
         /** Before every race, in milliseconds. */
         private const val LONG_AGO = Long.MIN_VALUE / 2

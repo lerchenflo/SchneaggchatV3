@@ -359,8 +359,8 @@ private const val DRIFT_TIGHT_ANGLE = 0.62
 private const val DRIFT_ANGLE_SECONDS = 0.16
 
 /** The same two for the bend it drives, in shares of the tightest one that the tires alone would hold. The full one is tighter than that, so a drift is worth it. */
-private const val DRIFT_WIDE_BEND = 0.05
-private const val DRIFT_TIGHT_BEND = 1.3
+private const val DRIFT_WIDE_BEND = 0.0
+private const val DRIFT_TIGHT_BEND = 1.55
 private const val DRIFT_CIRCLES_AT_MOST = 2.0
 
 /** Less than this far across (8 degrees) the car still drives the bend that the wheel asks for, so that nothing jerks at the start. */
@@ -424,7 +424,7 @@ private fun between(from: Double, to: Double, share: Double): Double = from + (t
 
 /**
  * How much of what the tires hold at most bends the way of a drifting car. Right at the start and in the end it is what the wheel asks for, so the car goes on in its bend
- * instead of straight on. In between it always bends to the side of the drift.
+ * instead of straight on. In between it never bends to the other side.
  * Keywords: drift, bend, radius, force, side, hold, tires
  */
 private fun driftHold(angle: Double, into: Double, isHeld: Boolean): Double {

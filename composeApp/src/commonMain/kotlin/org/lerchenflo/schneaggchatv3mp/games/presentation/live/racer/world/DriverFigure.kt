@@ -53,6 +53,13 @@ private const val TILTS_PER_SECOND = 9f
 private const val WHEELS_STEER = 0.55
 private const val WHEELS_AT_MOST = 0.75
 
+/** Lower hops over the edges of the land are no flight, the car stays along the ground there. In meters. */
+private const val FLIES_FROM = 0.3f
+
+/** From the middle of a car to its wheels at the side, and how far it is lifted at most to keep them out of the land. In meters. */
+private const val WHEELS_ASIDE = 0.75f
+private const val LIFTED_AT_MOST = 1.5f
+
 /** The body of a car goes over from one slope of the land to the next within about so many seconds. */
 private const val SETTLES_WITHIN_SECONDS = 0.07f
 
@@ -70,14 +77,35 @@ private const val LIES_BELOW_SPEED = 4.0
 
 /**
  * How the ground under a car rises for every meter, [ahead] along the road there and [right] of it. [road]: how much the road itself rises there, everything in the
- * picture is tilted with that already. [roadHeight]: of the road above its start, in meters. [isLand]: neither road nor way.
+ * picture is tilted with that already. [roadHeight]: of the road above its start, in meters. [landAround]: only on the open land, how high it is above the road so many meters
+ * to the right of the car and ahead of it along the road.
  */
-internal class SlopeUnder(private val ahead: Float, private val right: Float, val road: Float, val roadHeight: Float, val isLand: Boolean) {
+internal class SlopeUnder(private val ahead: Float, private val right: Float, val road: Float, val roadHeight: Float, private val landAround: ((Float, Float) -> Float)? = null) {
+    /** Neither road nor way. */
+    val isLand: Boolean get() = landAround != null
+
     /**
      * How much the ground rises for every meter in a direction, [angle] in radians to the right of the road.
      * Keywords: slope, rise, direction, ground, angle
      */
     fun towards(angle: Float): Float = ahead * cos(angle) + right * sin(angle)
+
+    /**
+     * How many meters a car has to be lifted so that none of its wheels is in the land, 0 where they all are on it: where the slope changes, its middle alone is not enough.
+     * It stands [height] above the road and [angle] to the right of it, and rises by [nose] to the front and by [side] to its right for every meter.
+     * Keywords: wheels, lift, sink, ground, land, kink, slope
+     */
+    fun liftFor(height: Float, angle: Float, nose: Float, side: Float, halfWidth: Float): Float {
+        val land = landAround ?: return 0f
+        val long = FRONT_WHEELS_AHEAD / sqrt(1f + nose * nose)
+        val wide = halfWidth / sqrt(1f + side * side)
+        var lift = 0f
+        for (onwards in floatArrayOf(-long, long)) for (aside in floatArrayOf(-wide, wide)) {
+            val there = land(sin(angle) * onwards + cos(angle) * aside, cos(angle) * onwards - sin(angle) * aside)
+            lift = maxOf(lift, there - height - nose * onwards - side * aside)
+        }
+        return lift.coerceAtMost(LIFTED_AT_MOST)
+    }
 }
 
 /** The car of somebody in the race. */
@@ -162,7 +190,9 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val land = landAt(state.x.toFloat(), toWorldZ(state.place))
         ground = land + airHeight
         val ramp = drive.rampHeight.toFloat()
-        settle(slope, state, height = slope.roadHeight + ground + lift, isInAir = airHeight > ramp || lift != 0f, seconds)
+        this.lift = lift
+        isInAir = airHeight > ramp + FLIES_FROM || lift != 0f
+        settle(slope, state, height = slope.roadHeight + ground + lift, isInAir, seconds)
         drive.outAt?.takeIf { drive.fellAt == null }?.let { outAt ->
             val ending = ending ?: endingFrom(state, drive.isCaught, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
             return showEnding(ending, wreck, now, pictureSeconds, landAt)
@@ -176,7 +206,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         turn = points + skid.angle
         // On its nose the front wheels would be in the road
         val wheelie = this.wheelie.follow(state.wheelie.toFloat(), seconds)
-        y = ground + lift + abs(motion.pitch) * FRONT_WHEELS_AHEAD + sin(wheelie) * REAR_WHEEL_BEHIND
+        val onWheels = slope.liftFor(ground, state.turn.toFloat(), noseRise.value, sideRise.value, halfWidth = if (isMotorcycle) 0f else WHEELS_ASIDE)
+        y = ground + lift + onWheels + abs(motion.pitch) * FRONT_WHEELS_AHEAD + sin(wheelie) * REAR_WHEEL_BEHIND
         frontWheels.follow(frontWheelsOf(drive), seconds)
         val angle = -turn
         val lean = if (!isMotorcycle) motion.roll else if (drive.isSpinning(now) && abs(state.speed) < LIES_BELOW_SPEED) LIES_ROLL else -motion.intoTurn
@@ -188,7 +219,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.moveTo(
             x - sin(turn) * further, z - cos(turn) * further, y = y + (1 - cos(flip)) * TURNS_AROUND_HEIGHT, turn = turn + spin, pitch = tiltFor(noseRise.value, angle, slope.road) + motion.pitch + wheelie + flip, roll = tiltFor(sideRise.value, angle + HALF_PI, slope.road) + lean,
             driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value,
-            ground = land + ramp, groundPitch = tiltFor(slope.towards(angle), angle, slope.road), groundRoll = tiltFor(slope.towards(angle + HALF_PI), angle + HALF_PI, slope.road),
+            ground = land + ramp + if (isInAir) 0f else onWheels, groundPitch = tiltFor(slope.towards(angle), angle, slope.road), groundRoll = tiltFor(slope.towards(angle + HALF_PI), angle + HALF_PI, slope.road),
         )
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
@@ -219,6 +250,14 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
 
     /** How high above the ground it flies or stands on a ramp truck, in meters. */
     var airHeight = 0f
+        private set
+
+    /** How high it is above a gap in a way, below 0 while it falls into it, in meters. */
+    var lift = 0f
+        private set
+
+    /** It flies: off the land, off a ramp truck or over a gap. */
+    var isInAir = false
         private set
 
     /** How much the car rises to its nose and to its right side for every meter, in the world. Not measured from the road: another leg of a pass can be the nearest one at any time. */
