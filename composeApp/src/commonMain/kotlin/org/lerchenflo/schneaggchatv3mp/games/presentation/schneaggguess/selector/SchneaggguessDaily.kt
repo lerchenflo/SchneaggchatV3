@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -120,7 +119,7 @@ fun SchneaggguessDailyCorner(
             NormalButton(
                 text = dailyActionText(daily),
                 onClick = onOpenDailyClick,
-                modifier = Modifier.fillMaxWidth().padding(12.dp).height(36.dp),
+                modifier = Modifier.fillMaxWidth().padding(12.dp),
             )
         }
     }
