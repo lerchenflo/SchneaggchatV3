@@ -82,7 +82,7 @@ internal class RearView(private val race: RacerRace, private val followedId: Str
 private val VehicleKind.height: Double
     get() = when (this) {
         VehicleKind.TRUCK, VehicleKind.COACH -> 3.4
-        VehicleKind.VAN, VehicleKind.CAR_WITH_TRAILER -> 2.3
+        VehicleKind.VAN, VehicleKind.CAR_WITH_TRAILER, VehicleKind.RAMP_TRUCK -> 2.3
         VehicleKind.SMALL_CAR, VehicleKind.WRECK -> CAR_HEIGHT
     }
 

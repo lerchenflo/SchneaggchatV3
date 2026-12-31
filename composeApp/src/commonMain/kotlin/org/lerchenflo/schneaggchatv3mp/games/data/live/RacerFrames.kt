@@ -94,6 +94,8 @@ sealed interface RacerFrame {
         val drift: Int = 0,
         /** How far the front wheel of a motorcycle is up, in radians. */
         val wheelie: Double = 0.0,
+        /** How high above the road or the land the car is, in meters. */
+        val air: Double? = null,
         /** The number of the [Trick] in the air. */
         val trick: Int = 0,
     ) : RacerFrame
@@ -265,6 +267,8 @@ data class RacerDriverDto(
     val turnSpeed: Double = 0.0,
     val drift: Int = 0,
     val wheelie: Double = 0.0,
+    /** How high above the road or the land the car is, in meters. */
+    val air: Double? = null,
 )
 
 /** Its times count from the start of the race. */
@@ -396,7 +400,7 @@ private fun CarReport.toInput(number: Int, epoch: Int) = RacerInput.Drive(
     handbrake = controls.hasHandbrake,
     drift = state.drift,
     wheelie = state.wheelie,
-    air = airHeight,
+    air = airHeight ?: 0.0,
     trick = state.trick.ordinal,
 )
 
@@ -465,7 +469,7 @@ private fun overviewOf(
  */
 private fun matchOf(overview: RacerOverview, drivers: List<RacerDriverDto>, vehicles: List<RacerVehicleDto>, reportedAt: Long) = RacerMatch(
     overview = overview.copy(drivers = drivers.map { it.toStatus() }),
-    reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways, it.turn, it.turnSpeed, it.drift, it.wheelie)) },
+    reports = drivers.associate { it.userId to CarReport(reportedAt, CarState(it.x, it.place, it.speed, it.sideways, it.turn, it.turnSpeed, it.drift, it.wheelie), airHeight = it.air) },
     vehicles = vehicles.associate { it.id to it.toVehicle() },
     lastNumbers = drivers.associate { it.userId to it.lastNumber },
 )
@@ -476,7 +480,7 @@ private fun matchOf(overview: RacerOverview, drivers: List<RacerDriverDto>, vehi
  */
 private fun RacerMatch.afterJoin(driver: RacerDriverDto, now: Long): RacerMatch = copy(
     overview = overview.copy(drivers = overview.drivers.filter { it.userId != driver.userId } + driver.toStatus()),
-    reports = reports + (driver.userId to CarReport(maxOf(overview.startsAt, now), CarState(driver.x, driver.place, driver.speed, driver.sideways, driver.turn, driver.turnSpeed, driver.drift, driver.wheelie))),
+    reports = reports + (driver.userId to CarReport(maxOf(overview.startsAt, now), CarState(driver.x, driver.place, driver.speed, driver.sideways, driver.turn, driver.turnSpeed, driver.drift, driver.wheelie), airHeight = driver.air)),
     lastNumbers = lastNumbers + (driver.userId to driver.lastNumber),
 ).afterEvent(RacerEvent.Joined(driver.userId))
 
@@ -507,7 +511,7 @@ private fun RacerMatch.withStatus(userId: String, change: (DriverStatus) -> Driv
 private fun DriverStatus.damaged(health: Int?, outAt: Long? = null, wreckId: Int? = null) =
     copy(health = health ?: this.health, outAt = outAt ?: this.outAt, wreckId = wreckId ?: this.wreckId)
 
-private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed, drift, wheelie, Trick.entries.getOrElse(trick) { Trick.NONE }), Controls(steer, hasGas = gas, hasBrake = brake, hasHandbrake = handbrake))
+private fun RacerFrame.Driven.toReport() = CarReport(at, CarState(x, place, speed, sideways, turn, turnSpeed, drift, wheelie, Trick.entries.getOrElse(trick) { Trick.NONE }), Controls(steer, hasGas = gas, hasBrake = brake, hasHandbrake = handbrake), airHeight = air)
 
 private fun RacerFrame.Corrected.toReport() = CarReport(at, CarState(x, place, speed, sideways = 0.0, turn, turnSpeed, drift, wheelie))
 

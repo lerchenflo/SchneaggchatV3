@@ -161,7 +161,8 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         airHeight = drive.airHeight.toFloat()
         val land = landAt(state.x.toFloat(), toWorldZ(state.place))
         ground = land + airHeight
-        settle(slope, state, height = slope.roadHeight + ground + lift, isInAir = airHeight > 0f || lift != 0f, seconds)
+        val ramp = drive.rampHeight.toFloat()
+        settle(slope, state, height = slope.roadHeight + ground + lift, isInAir = airHeight > ramp || lift != 0f, seconds)
         drive.outAt?.takeIf { drive.fellAt == null }?.let { outAt ->
             val ending = ending ?: endingFrom(state, drive.isCaught, isOver = now - outAt > ENDED_LONG_AGO_MILLIS).also { ending = it }
             return showEnding(ending, wreck, now, pictureSeconds, landAt)
@@ -187,7 +188,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.moveTo(
             x - sin(turn) * further, z - cos(turn) * further, y = y + (1 - cos(flip)) * TURNS_AROUND_HEIGHT, turn = turn + spin, pitch = tiltFor(noseRise.value, angle, slope.road) + motion.pitch + wheelie + flip, roll = tiltFor(sideRise.value, angle + HALF_PI, slope.road) + lean,
             driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value,
-            ground = land, groundPitch = tiltFor(slope.towards(angle), angle, slope.road), groundRoll = tiltFor(slope.towards(angle + HALF_PI), angle + HALF_PI, slope.road),
+            ground = land + ramp, groundPitch = tiltFor(slope.towards(angle), angle, slope.road), groundRoll = tiltFor(slope.towards(angle + HALF_PI), angle + HALF_PI, slope.road),
         )
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
@@ -216,7 +217,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     var ground = 0f
         private set
 
-    /** How high above the ground it flies, in meters. */
+    /** How high above the ground it flies or stands on a ramp truck, in meters. */
     var airHeight = 0f
         private set
 

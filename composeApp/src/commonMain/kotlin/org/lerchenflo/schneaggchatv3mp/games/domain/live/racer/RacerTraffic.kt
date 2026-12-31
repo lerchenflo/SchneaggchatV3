@@ -22,7 +22,17 @@ enum class VehicleKind(val width: Double, val length: Double, val weight: Double
 
     /** The destroyed car of a driver, whichever it was. */
     WRECK(CAR_WIDTH, 4.5, 1.0),
+
+    /** Stands on the road with its ramp down behind it: who comes from behind drives up on it and jumps, see [rampHeightAt]. */
+    RAMP_TRUCK(2.5, 11.0, 12.0),
 }
+
+/** How high the ramp of a [VehicleKind.RAMP_TRUCK] is at its front end, and how far beside its middle a car can drive on it, in meters. */
+const val RAMP_TOP = 2.6
+const val RAMP_HALF_WIDTH = 1.0
+
+/** How much the ramp rises for every meter. */
+val RAMP_SLOPE = RAMP_TOP / VehicleKind.RAMP_TRUCK.length
 
 /** Changes to lane [to] at [at] and takes [lasts] for it, the indicator is on [INDICATOR_MS] before that until it is over. */
 data class LaneChange(val at: Long, val to: Int, val lasts: Long = LANE_CHANGE_MS) {
@@ -80,7 +90,7 @@ data class Vehicle(
     val aside: Aside? = null,
     val slide: Slide? = null,
 ) {
-    private val hasDriver: Boolean get() = kind != VehicleKind.WRECK && slide == null
+    private val hasDriver: Boolean get() = kind != VehicleKind.WRECK && kind != VehicleKind.RAMP_TRUCK && slide == null
 
     /**
      * The [car] and this one drive towards each other, on whatever side of the road, or it comes to a car that stands. One out of control or a wreck only stands in the way.
@@ -88,6 +98,16 @@ data class Vehicle(
      */
     fun comesTowards(car: CarState, millis: Long): Boolean =
         hasDriver && velocityAt(millis).let { it * car.speed < 0 || abs(car.speed) < HARDLY_MOVES && abs(it) > HARDLY_MOVES }
+
+    /**
+     * How high the ramp is at a [place] of the road, in meters: 0 behind the truck, before it and for every other vehicle.
+     * Keywords: ramp, truck, jump, height, deck
+     */
+    fun rampHeightAt(place: Double): Double {
+        if (kind != VehicleKind.RAMP_TRUCK) return 0.0
+        val along = place - (this.place - kind.length / 2)
+        return if (along in 0.0..kind.length) along * RAMP_SLOPE else 0.0
+    }
 
     private val velocity: Double get() = if (isOncoming) -speed else speed
 

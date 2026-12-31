@@ -209,10 +209,11 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
         followReports()
         // Nobody drives over the parking lot, the server takes them away there too
         if (rules.hasLot) traffic.forgetBefore(0.0, now)
+        val ramps = traffic.vehicles.filter { it.kind == VehicleKind.RAMP_TRUCK }
         drives.forEach { drive ->
             when (drive) {
                 is OwnDrive -> driveOwn(drive)
-                is OtherDrive -> drive.advance(now)
+                is OtherDrive -> drive.advance(now, ramps)
             }
             drive.keepTopSpeed()
         }

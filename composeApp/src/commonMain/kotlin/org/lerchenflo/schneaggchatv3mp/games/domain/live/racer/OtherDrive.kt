@@ -36,11 +36,15 @@ class OtherDrive(
     private var alongOffset = FadingOffset(0.0, since = 0, CATCH_UP_ALONG_MILLIS)
     private var turnOffset = FadingOffset(0.0, since = 0, CATCH_UP_SIDEWAYS_MILLIS)
     private var spinUntil = 0L
+
+    /** The ramp trucks on the road right now. */
+    private var ramps: Collection<Vehicle> = emptyList()
     override val hornLight = HornLight(HORN_GOES_OUT_AFTER_MILLIS)
 
     override fun isSpinning(now: Long): Boolean = now < spinUntil
 
-    override val airHeight: Double get() = car.airHeight
+    override val airHeight: Double get() = car.heightAboveRoad
+    override val rampHeight: Double get() = car.rampHeight
     override val trickShare: Double get() = car.trickShare
 
     /** Until the start the driver may still take another car. */
@@ -59,7 +63,7 @@ class OtherDrive(
         fellAt = null
         val shown = shownAt(now)
         report = next
-        car.putTo(next.state, next.millis(), boostUntil = status.boostUntil - startsAt)
+        car.putTo(next.state, next.millis(), boostUntil = status.boostUntil - startsAt, toldHeight = next.airHeight)
         car.controls = next.controls
         val told = guessAt(now)
         // Onto a way or off it the numbers across change by far more than a car moves
@@ -85,7 +89,12 @@ class OtherDrive(
 
     private fun isFalling(now: Long): Boolean = fellAt.let { it != null && now < it + FALL_MS }
 
-    fun advance(now: Long) {
+    /**
+     * Drives on to [now]. [ramps]: the ramp trucks on the road, the car drives up on them as on the phone of its driver.
+     * Keywords: advance, other, driver, ramp, now
+     */
+    fun advance(now: Long, ramps: Collection<Vehicle>) {
+        this.ramps = ramps
         if (outAt == null && !isFalling(now)) state = shownAt(now)
     }
 
@@ -107,7 +116,7 @@ class OtherDrive(
      * Keywords: guess, extrapolate, predict, report, position, now
      */
     private fun guessAt(now: Long): CarState {
-        car.advance(minOf(now, report.millis() + LONGEST_GUESS_MILLIS), emptyList())
+        car.advance(minOf(now, report.millis() + LONGEST_GUESS_MILLIS), emptyList(), ramps)
         return car.state
     }
 

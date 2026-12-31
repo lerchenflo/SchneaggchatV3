@@ -345,10 +345,10 @@ const val LONGEST_SLIDE_MS = 5_000L
 /**
  * What [vehicle] does after [striker] ran into it at [millis]: it is pushed away from it. Hit from the right it slides to the left, and
  * it turns around the end or the corner that was hit. Null: its driver keeps control, or the two don't come closer.
- * The same for a car of a driver and for another vehicle that slides into this one, so one crash can lead to the next.
+ * The same for a car of a driver and for another vehicle that slides into this one, so one crash can lead to the next. A wreck and a ramp truck stay where they are.
  */
 fun slideAfter(vehicle: Vehicle, striker: Striker, millis: Long, lanes: Int): Vehicle? {
-    if (vehicle.kind == VehicleKind.WRECK) return null
+    if (vehicle.kind == VehicleKind.WRECK || vehicle.kind == VehicleKind.RAMP_TRUCK) return null
     val passedOn = striker.weight / (striker.weight + vehicle.kind.weight)
     val x = vehicle.xAt(millis)
     val place = vehicle.placeAt(millis)

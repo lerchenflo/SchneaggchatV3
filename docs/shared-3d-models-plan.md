@@ -1,5 +1,5 @@
 # Shared 3D models for all live games - Plan
-Status: in progress · Date: 2026-12-31
+Status: built, waits for the test of the user · Date: 2026-12-31
 
 Paths: `L/` = `composeApp/src/commonMain/kotlin/org/lerchenflo/schneaggchatv3mp/games/presentation/live/`, `D/` = `.../games/domain/live/racer/`.
 
@@ -31,15 +31,17 @@ One base of 3D models for every live game. Snail Rush (`L/runner`) and the stree
 
 ## Reuse
 - `MeshBuilder` and `standing` (`L/stage/MeshShape.kt`), `HouseLook` and `house` of Snail Rush as the one house, `rampTruck`, `CityVan`, `VehicleShape`, `RacerLand.treesOn`, `Obstacle`, `chosenFrom`, `LandShape.trees`, `FigurePool`.
-- New reusable folder `L/scenery/`: `Plants.kt`, `Buildings.kt`, `Farm.kt`, `Shine.kt`.
+- New reusable folder `L/scenery/`: `Plants.kt`, `Buildings.kt`, `Farm.kt`, `Winter.kt`, `SceneryStyle.kt`.
 
 ## Design
-- **Shine:** a small class with the number for windows, lamps, leaves and everything else. Each game passes its own (Snail Rush: brightness, race: `Finish`). Shapes never write a number themselves.
+- **Style:** `SceneryStyle` has the colors, its `SceneryMarks` the number for windows, lamps and leaves. Each game passes its own (`RunnerStyle`: brightness, `RacerStyle`: `Finish`). Shapes never write such a number themselves.
 - **House of the race:** `HouseLook` with the colors of the race, 8 x 8 m, so the box one runs into (`ObstacleKind.HOUSE`) stays right. Several looks: farm house, barn. The church only where Snail Rush has it now.
 - **Hay bales:** new `ObstacleKind.HAY` and `HitKind.HAY`, placed by `RacerLand` on flat fields, the same for everybody. Trees and houses stay where they are, the bales have ids of their own. A hit works like a LOG: speed, no health. The server tells everybody about hits already, so all see it burst.
 - **Cows:** app only. Placed per tile, seen near the car, they walk aside when a car comes, about 2 s before it is there. No rule, no server.
 - **Tractor and hay cart:** beside some houses, inside the free yard around them.
 - **Van with roof load:** some vans of the traffic, chosen by `Vehicle.look` like the cars with bicycles. App only.
+- **Hay, exact:** `ObstacleKind.HAY`, `HAY_CART` (burst) and `TRACTOR` (solid, reported as TREE). Cost like a LOG, no health, no spin, also a protected car bursts one. `RacerLand.burst(id)` takes it away for the whole race. Flown over from 1.7 m on. At least 12 m from the road, none on a pass.
+- **Ramp truck, exact:** `VehicleKind.RAMP_TRUCK`, 2.5 x 11 m, ramp up to 2.6 m (`Vehicle.rampHeightAt`). Who comes from behind, at most 1 m beside its middle and nearly straight, drives up (`RacerCar.followRamp`); everybody else runs into it. The told `air` is the height above the road, the ramp included. The server places them.
 - **Slow phones:** nothing of it with SIMPLE and VERY_LOW, as with trees and houses today.
 
 ## Compatibility + migration
@@ -49,7 +51,7 @@ The race is not released yet, no migration. Steps 1 to 4 are app only. Steps 5 a
 Nothing new is stored or sent about a person. The server checks a bale hit like every obstacle hit.
 
 ## Steps
-1. **Shared plants and farm things** out of Snail Rush: `L/scenery/{Shine,Plants,Farm}.kt`, `Forest.kt`, `Meadow.kt`. Check: Snail Rush looks the same.
+1. **Shared plants and farm things** out of Snail Rush: `L/scenery/{SceneryStyle,Plants,Farm}.kt`, `Forest.kt`, `Meadow.kt`. Check: Snail Rush looks the same.
 2. **One house:** `L/scenery/Buildings.kt`, `SceneryParts.kt`, `Village.kt`, `Snow.kt`; race: `ObstacleShapes.kt`, `Countryside.kt` deleted, `Trees.kt` moves into `Plants.kt`. In two commits, at most 5 files each.
 3. **Fields of the race:** tractor, hay cart, more kinds of houses and trees (`LandShape.kt`), cows that step aside (`LandView.kt`, new `Cows.kt`). Risk: frame rate.
 4. **Van with roof load** in the traffic: `Garage.kt`, `VehicleShape.kt`, `ConvoyShape.kt`.

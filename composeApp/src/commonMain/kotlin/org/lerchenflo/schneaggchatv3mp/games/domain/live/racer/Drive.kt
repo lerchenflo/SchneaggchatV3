@@ -82,8 +82,11 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
         if (kind != HitKind.SCRAPE && kind != HitKind.RAIL && kind != HitKind.HAY) crashes++
     }
 
-    /** How high above the land it flies after a ramp or a crest, in meters. */
+    /** How high above the road or the land it is, in meters: in the air after a ramp or a crest, or still on a ramp truck. */
     open val airHeight: Double get() = 0.0
+
+    /** How much of the [airHeight] is the ramp truck under its wheels, in meters. */
+    open val rampHeight: Double get() = 0.0
 
     /** How much of the trick in the [state] is done, from 0 to 1. */
     open val trickShare: Double get() = 0.0

@@ -176,7 +176,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     private var sinceBrake = Double.MAX_VALUE
 
-    /** How high above the land the car is, in meters: after it has driven over a ramp or a crest. */
+    /** How high above the land or the ramp under it the car is, in meters: after it has driven over a ramp or a crest. */
     var airHeight = 0.0
         private set
 
@@ -189,6 +189,24 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     /** How high the ground was under the car a step ago, on the map. Null: not known, the car is on the road. */
     private var groundBefore: Double? = null
     private val isFlying: Boolean get() = airHeight > FLIES_FROM
+
+    /** The [rampHeight] a step ago. */
+    private var rampBefore = 0.0
+
+    /** The ramp truck that the car drives up on or has just jumped off, until it is past it. */
+    private var ramp: Vehicle? = null
+
+    /** How high the ramp under the car is, in meters, 0 without one. */
+    val rampHeight: Double get() = ramp?.rampHeightAt(state.place) ?: 0.0
+
+    /** How high above the road or the land the car is, on a ramp or in the air. */
+    val heightAboveRoad: Double get() = airHeight + rampHeight
+
+    /** How the car was in the air or on a ramp at a moment, [place] and [x] as in [CarState], the others as in [RacerCar]. */
+    private class Flight(val at: Long, val place: Double, val x: Double, val airHeight: Double, val climb: Double, val ramp: Vehicle?)
+
+    /** Of the last [FLIGHTS_KEPT_MS]: news about a car are always a bit old, it goes on from the moment they are about. Empty as long as it stays on the road. */
+    private val flights = ArrayDeque<Flight>()
 
     /** How far the wheel has turned the car at once, in radians. It is part of the [state]. */
     private var turnedAtOnce = 0.0
@@ -284,18 +302,23 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
     /**
      * To where the server says the car is. The spin goes on, and boost and protection too unless there is another [boostUntil] or [protectedUntil], in milliseconds since the start.
-     * Keywords: correct, server, place, set, reset, teleport, boost, protect
+     * [toldHeight]: how high above the road or the land it is there, in meters, null: not known.
+     * Keywords: correct, server, place, set, reset, teleport, boost, protect, height
      */
-    fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil, protectedUntil: Long = this.protectedUntil) {
+    fun putTo(next: CarState, at: Long, boostUntil: Long = this.boostUntil, protectedUntil: Long = this.protectedUntil, toldHeight: Double? = null) {
+        if (at < time) flyAsAt(at)
         // A small correction does not end a jump
         if (hypot(next.place - state.place, next.x - state.x) > ENDS_A_JUMP) {
             airHeight = 0.0
             climb = 0.0
+            ramp = null
         }
         if (next.isDrifting && !state.isDrifting) driftedFrom = abs(next.pace)
         state = next
+        toldHeight?.let { airHeight = (it - rampHeight).coerceAtLeast(0.0) }
+        rampBefore = rampHeight
         // Compared with the ground at the old place the car would seem to fall or to climb
-        groundBefore = if (isOffRoad || airHeight > 0) groundHeight() else null
+        groundBefore = if (isOffRoad || airHeight > 0 || rampHeight > 0) groundHeight() else null
         this.boostUntil = boostUntil
         this.protectedUntil = protectedUntil
         time = at
@@ -309,8 +332,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         hasFallen = false
     }
 
-    /** Drives on to [until] through the [vehicles]. A deadly HEAD_ON or a fall ends it at once. */
-    fun advance(until: Long, vehicles: Collection<Vehicle>): DriveEvents {
+    /**
+     * Drives on to [until] through the [vehicles]. A deadly HEAD_ON or a fall ends it at once. [ramps]: the ramp trucks among those that the car can drive up on, also when it
+     * should meet no vehicles.
+     * Keywords: drive, advance, step, traffic, vehicles, ramp, hits
+     */
+    fun advance(until: Long, vehicles: Collection<Vehicle>, ramps: Collection<Vehicle> = vehicles.filter { it.kind == VehicleKind.RAMP_TRUCK }): DriveEvents {
         val events = DriveEvents()
         while (time < until && !hasFallen && events.hits.none { isDeadly(it.kind, it.strength, rules.impact) }) {
             val millis = minOf(STEP_MS, until - time)
@@ -323,13 +350,66 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
                 events.fellAt = time
                 break
             }
+            followRamp(ramps)
+            keepFlight()
             meetRail(events)
             rules.shortcuts.at(state.place)?.obstacles?.forEach { meet(it, millis / 1000.0, events) }
             if (isOffRoad) meetLand(millis / 1000.0, events)
-            if (airHeight < OVER_A_CAR) for (vehicle in vehicles) meet(vehicle, before, time - millis, events) else passing.clear()
+            if (heightAboveRoad < OVER_A_CAR) for (vehicle in vehicles) meet(vehicle, before, time - millis, events) else passing.clear()
             throwOffAfter(events, known)
         }
         return events
+    }
+
+    /**
+     * Remembers how the car flies now, see [flights].
+     * Keywords: flight, remember, history, jump, ramp, time
+     */
+    private fun keepFlight() {
+        if (airHeight > 0 || climb != 0.0 || ramp != null || flights.isNotEmpty()) flights += Flight(time, state.place, state.x, airHeight, climb, ramp)
+        while (flights.isNotEmpty() && flights.first().at < time - FLIGHTS_KEPT_MS) flights.removeFirst()
+    }
+
+    /**
+     * Back to how the car flew at the moment [at], also where. What came after it is forgotten.
+     * Keywords: flight, back, earlier, jump, ramp, rewind, time
+     */
+    private fun flyAsAt(at: Long) {
+        while (flights.isNotEmpty() && flights.last().at > at) flights.removeLast()
+        val then = flights.lastOrNull()
+        airHeight = then?.airHeight ?: 0.0
+        climb = then?.climb ?: 0.0
+        ramp = then?.ramp
+        if (then != null) state = state.copy(place = then.place, x = then.x)
+    }
+
+    /**
+     * Gets the car onto one of the [ramps] that it drives at from behind, keeps it on its deck and lets it go when it is past the truck.
+     * Keywords: ramp, truck, jump, deck, climb, drive up
+     */
+    private fun followRamp(ramps: Collection<Vehicle>) {
+        val length = state.lengthOf(values)
+        if (ramp?.let { isLevel(state.place, length, it, time) } != true) {
+            ramp = null
+            val next = ramps.find { isLevel(state.place, length, it, time) && canClimb(it, length) } ?: return
+            ramp = next
+            // It stays as high as it is, only the ground is another one now
+            groundBefore = groundBefore?.plus(rampHeight)
+            airHeight = (airHeight - rampHeight).coerceAtLeast(0.0)
+        }
+        val truck = ramp ?: return
+        val aside = state.x - truck.xAt(time)
+        if (rampHeight > 0 && !isFlying && abs(aside) > RAMP_HALF_WIDTH) state = state.copy(x = truck.xAt(time) + sign(aside) * RAMP_HALF_WIDTH, sideways = 0.0)
+    }
+
+    /**
+     * Whether the car comes at the ramp of a [truck] from behind, nearly straight and not beside it, or comes down on it from the air. [length] of the car in meters.
+     * Keywords: ramp, truck, behind, climb, straight, land
+     */
+    private fun canClimb(truck: Vehicle, length: Double): Boolean {
+        val nose = state.place + length / 2
+        val atNose = if (nose > truck.place + truck.kind.length / 2) RAMP_TOP else truck.rampHeightAt(nose)
+        return abs(state.x - truck.xAt(time)) <= RAMP_HALF_WIDTH && abs(state.turn) <= RAMP_TURNED_UP_TO && atNose <= airHeight + RAMP_STEP
     }
 
     /**
@@ -513,13 +593,17 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      */
     private fun followGround(seconds: Double) {
         // Who has jumped off the land flies on over the road and over a way, and who comes up a steep slope onto the road takes off there
-        if (!isOffRoad && airHeight == 0.0 && climb < TAKES_OFF_FROM) {
+        if (!isOffRoad && airHeight == 0.0 && climb < TAKES_OFF_FROM && ramp == null) {
             groundBefore = null
+            climb = 0.0
             return
         }
         val ground = groundHeight()
         val before = groundBefore
         groundBefore = ground
+        // At the front end of a ramp the ground is gone at once, that does not make the jump longer
+        val fallenOffRamp = if (rampHeight == 0.0) rampBefore else 0.0
+        rampBefore = rampHeight
         if (before == null) {
             climb = 0.0
             return
@@ -527,7 +611,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val falling = climb - FALLS * seconds
         val height = before + airHeight + falling * seconds
         if (height > ground) {
-            leavesGround = (height - ground - airHeight) / seconds
+            leavesGround = (height - ground - airHeight - fallenOffRamp) / seconds
             airHeight = height - ground
             climb = falling
         } else {
@@ -539,12 +623,12 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * How high the land, the road or the way under the car is, in meters above the start of the road.
-     * Keywords: height, ground, land, road, way, under
+     * How high the land, the road, the way or the ramp under the car is, in meters above the start of the road.
+     * Keywords: height, ground, land, road, way, ramp, under
      */
     private fun groundHeight(): Double {
         course.goTo(state.place, state.x)
-        return course.height + if (isOffRoad) land.liftAt(state.place, state.x) else 0.0
+        return course.height + if (isOffRoad) land.liftAt(state.place, state.x) else rampHeight
     }
 
     /**
@@ -564,11 +648,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * How much it goes up where the nose points, off the road that of the land.
-     * Keywords: slope, steep, uphill, nose, land, road
+     * How much it goes up where the nose points, off the road that of the land, on a ramp that of the ramp too.
+     * Keywords: slope, steep, uphill, nose, land, road, ramp
      */
     private fun slopeAhead(): Double {
-        if (!isOffRoad) return rules.shortcuts.slopeAt(state.place, state.x) * cos(state.turn)
+        if (!isOffRoad) return (rules.shortcuts.slopeAt(state.place, state.x) + if (rampHeight > 0) RAMP_SLOPE else 0.0) * cos(state.turn)
         val spot = course.toMap(state.place, state.x)
         return land.slopeTowards(spot, course.heading + state.turn)
     }
@@ -702,6 +786,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: vehicle, hit, crash, collision, close pass, contact, traffic
      */
     private fun meet(vehicle: Vehicle, before: CarState, beforeAt: Long, events: DriveEvents) {
+        if (vehicle.id == ramp?.id) return
         if (!isLevel(state.place, state.lengthOf(values), vehicle, time)) {
             touching -= vehicle.id
             val gap = passing.remove(vehicle.id) ?: return
@@ -865,6 +950,11 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         private const val OVER_A_HOUSE = 8.5
         private const val OVER_HAY = 1.7
         private const val ENDS_A_JUMP = 10.0
+        private const val FLIGHTS_KEPT_MS = 2_000L
+
+        /** Who comes at a ramp more askew than this, in radians, or whose nose is lower than the ramp there by more than this, in meters, runs into the truck. */
+        private const val RAMP_TURNED_UP_TO = 0.5
+        private const val RAMP_STEP = 0.7
 
         /** So fast into the wall of a house, in meters per second, is a crash. */
         private const val HOUSE_CRASH_FROM = 3.0

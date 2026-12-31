@@ -16,6 +16,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CAR_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Drive
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.HitKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAM_MOST
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAMP_SLOPE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RoadCurves
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
@@ -115,14 +116,15 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
     }
 
     /**
-     * How the ground under a car at this [state] rises: the land, or the road or way it is on.
-     * Keywords: slope, ground, land, road, mountain, tilt, car
+     * How the ground under the car of a [drive] rises: the land, the road or way it is on, or a ramp truck.
+     * Keywords: slope, ground, land, road, mountain, ramp, tilt, car
      */
-    private fun slopeUnder(state: CarState): SlopeUnder {
+    private fun slopeUnder(drive: Drive): SlopeUnder {
+        val state = drive.shown
         val spot = map.toMap(state.place, state.x)
         val road = map.slope.toFloat()
         val height = map.height.toFloat()
-        if (race.rules.hasRails || race.rules.groundOf(state) != CarGround.LAND) return SlopeUnder(ahead = road, right = 0f, road, height, isLand = false)
+        if (race.rules.hasRails || race.rules.groundOf(state) != CarGround.LAND) return SlopeUnder(ahead = road + if (drive.rampHeight > 0) RAMP_SLOPE.toFloat() else 0f, right = 0f, road, height, isLand = false)
         val heading = map.heading
         return SlopeUnder(ground.slopeTowards(spot, heading).toFloat(), ground.slopeTowards(spot, heading + PI / 2).toFloat(), road, height, isLand = true)
     }
@@ -189,7 +191,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
             // On a way x counts from far off without rails, that is no distance
             val aside = abs(drive.shown.x - followed.shown.x).toFloat().let { if (it > FAR_ASIDE) 0f else it }
             figure.detailFor(distance = abs(drive.shown.place - place).toFloat() + aside, stage.quality)
-            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), slope = slopeUnder(drive.shown), landAt = ::landAt)
+            figure.show(drive, race.now, lift = drive.liftAt(race.now, race.rules.shortcuts).toFloat(), seconds, pictureSeconds, chosen = drive.blinker.toSignal(), wreck = drive.status.wreckId?.let(race.traffic::find), slope = slopeUnder(drive), landAt = ::landAt)
             // Through the rider's eyes the own motorcycle would turn right through the picture in a trick
             val isInTheWay = input.isFromInside() && drive === followed && drive.shown.trick != Trick.NONE
             if (isAlone && drive !== followed || film.isInside || isInTheWay) figure.hide()
@@ -220,7 +222,7 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         // Nothing holds the camera back where the land is open, also while the car only crosses the road or a way
         val isOpen = !race.rules.hasRails && !isInTunnel(followed.shown)
         val room = if (isOpen) RoomAcross(-FENCE_AT, FENCE_AT) else race.rules.shortcuts.roomAt(followed.shown.place, followed.shown.x)
-        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, isFromInside = input.isFromInside() && followed.isDriving && !film.isRunning, seconds, camera, slopeUnder(followed.shown)) { right, ahead -> landBelow(followed.shown, right, ahead) }
+        this.camera.follow(figure, followed.state, room, isInDarkTunnel(followed), followed.isBoosting(race.now), around(followed, seconds), untilStart = -race.now / 1000f, isFromInside = input.isFromInside() && followed.isDriving && !film.isRunning, seconds, camera, slopeUnder(followed)) { right, ahead -> landBelow(followed.shown, right, ahead) }
         if (film.isInside) film.showInside(figure, camera)
         stage.turnSky(camera.heading)
         val watched = Point3(figure.x, figure.ground, figure.z)

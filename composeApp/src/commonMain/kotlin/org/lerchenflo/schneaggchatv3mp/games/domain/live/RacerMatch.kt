@@ -84,8 +84,8 @@ data class DriverStatus(
     val isDriving: Boolean get() = outAt == null && finishedAt == null
 }
 
-/** Where a car was at [at], on the server's clock, and what its driver did. [airHeight]: how high above the ground it was in a jump, in meters. */
-data class CarReport(val at: Long, val state: CarState, val controls: Controls = Controls(), val airHeight: Double = 0.0)
+/** Where a car was at [at], on the server's clock, and what its driver did. [airHeight]: how high above the road or the land it was, in meters, null: not told. */
+data class CarReport(val at: Long, val state: CarState, val controls: Controls = Controls(), val airHeight: Double? = null)
 
 /** What the server told about the race. All times are the server's. */
 sealed interface RacerEvent {

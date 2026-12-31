@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CAR_PAINTS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.CarLook
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RAMP_TOP
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Vehicle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.VehicleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CARS
@@ -93,6 +94,7 @@ internal object RacerMeshes {
                 VehicleKind.CAR_WITH_TRAILER -> VehicleShape.carWithTrailer(Detail.SIMPLE)
                 VehicleKind.TRUCK -> VehicleShape.truck(Detail.SIMPLE)
                 VehicleKind.COACH -> VehicleShape.coach(Detail.SIMPLE)
+                VehicleKind.RAMP_TRUCK -> VehicleShape.rampTruck(kind.length.toFloat(), RAMP_TOP.toFloat())
             }
         }
     }

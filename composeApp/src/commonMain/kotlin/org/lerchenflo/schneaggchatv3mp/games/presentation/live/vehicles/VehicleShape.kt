@@ -67,6 +67,12 @@ internal class VehicleShape(
 
         fun coach(detail: Detail = Detail.FULL) = heavy(coachShape(detail), CoachAxles, COACH_LENGTH, detail)
 
+        /**
+         * A truck whose back is a ramp up to [height] at its front, a simple one only. In meters.
+         * Keywords: ramp, truck, jump, traffic, shape, mesh
+         */
+        fun rampTruck(length: Float, height: Float) = heavy(meshShape { rampTruck(length, height, Detail.SIMPLE) }, rampTruckAxles(length), length, Detail.SIMPLE)
+
         /** Both motorcycles: in one piece with its rider, the wheels turn. */
         fun motorcycle(isEnduro: Boolean) = VehicleShape(
             body = meshShape {

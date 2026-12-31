@@ -76,7 +76,8 @@ class OwnDrive(
     var isStuck = false
         private set
 
-    override val airHeight: Double get() = car.airHeight
+    override val airHeight: Double get() = car.heightAboveRoad
+    override val rampHeight: Double get() = car.rampHeight
     override val trickShare: Double get() = car.trickShare
 
     /** Whether a trick can begin right now, null: this car can't do any. */
