@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RodeoEnd
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RodeoMatch
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSpectatorCount
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveGameTitle
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveMatchEnd
@@ -129,7 +130,9 @@ private fun OwnRide(
         onAction = { onAction(RodeoLiveAction.OnRide(it)) },
         topBarHeight = TOP_BAR_HEIGHT,
         bannerTopOnTrack = BANNER_TOP_ON_TRACK,
-        topBar = { barModifier -> RodeoLiveTopBar(state = state, match = match, run = run, serverNow = serverNow, onAction = onAction, modifier = barModifier) },
+        topBar = { barModifier ->
+            RodeoLiveTopBar(state = state, match = match, run = run, isWithoutTitle = isCompactLandscape, serverNow = serverNow, onAction = onAction, modifier = barModifier)
+        },
         banners = {
             state.incoming?.let { IncomingRavensBanner(senderName = state.users[it.fromId]?.name.text()) }
             RidersOutOfSight(state = state)
@@ -137,12 +140,16 @@ private fun OwnRide(
     )
 }
 
-/** Snails and time in the first line, everybody and the own ravens in the second one. */
+/**
+ * Snails and time in the first line, everybody and the own ravens in the second one. [isWithoutTitle]: who watches is told here instead of in the title bar.
+ * Keywords: rodeo, top bar, snails, time, ranking, ravens, spectators
+ */
 @Composable
 private fun RodeoLiveTopBar(
     state: RodeoLiveState,
     match: RodeoMatch,
     run: SchneaggRodeoState,
+    isWithoutTitle: Boolean,
     serverNow: () -> Long,
     onAction: (RodeoLiveAction) -> Unit,
     modifier: Modifier = Modifier,
@@ -151,6 +158,7 @@ private fun RodeoLiveTopBar(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             RodeoCounters(run)
             LiveTimer(endsAt = match.endsAt, serverNow = serverNow, startsAt = match.startsAt, modifier = Modifier.weight(1f))
+            if (isWithoutTitle) HudSpectatorCount()
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             RodeoRanking(state = state, match = match, onTargetClick = { onAction(RodeoLiveAction.OnSendRavensClick(it)) }, modifier = Modifier.weight(1f))
