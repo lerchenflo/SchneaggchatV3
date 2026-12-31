@@ -184,7 +184,14 @@ class LiveGamesViewModel(
 
     /** The user tapped the invite's notification, so it is answered as soon as the server is there. */
     private fun joinInvitedLobby() {
-        val lobbyId = invitedLobbyId ?: return
+        acceptOnceConnected(invitedLobbyId ?: return)
+    }
+
+    /**
+     * Joins [lobbyId] as soon as the server is there: right after the way back into the app it often isn't yet.
+     * Keywords: accept, invite, join, lobby, wait, connected
+     */
+    private fun acceptOnceConnected(lobbyId: String) {
         viewModelScope.launch {
             repository.connection.first { it == LiveConnectionState.CONNECTED }
             if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
@@ -195,7 +202,7 @@ class LiveGamesViewModel(
     private fun switchToAskedInvite() {
         val lobbyId = repository.askedInviteLobbyId.value ?: return
         repository.closeAskedInvite()
-        request { answerInvite(lobbyId, accept = true) }
+        acceptOnceConnected(lobbyId)
     }
 
     /** Invites are cards in the lobby list, which a waiting lobby covers. A match is not disturbed. */
