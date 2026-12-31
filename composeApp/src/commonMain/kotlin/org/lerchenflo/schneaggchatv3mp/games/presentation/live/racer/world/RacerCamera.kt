@@ -101,7 +101,7 @@ private const val CLOSEST = 3.6f
 private const val JUMPS_FROM = 10f
 
 /** So fast it goes over from one slope of the ground to the next, and to level behind a car that flies. */
-private const val SLOPE_WITHIN_SECONDS = 0.2f
+private const val SLOPE_WITHIN_SECONDS = 0.11f
 private const val LEVEL_IN_AIR_WITHIN_SECONDS = 0.45f
 private const val HILL_WITHIN_SECONDS = 0.25f
 
@@ -157,6 +157,8 @@ internal class RacerCamera(private val course: StageCourse?) {
     private val narrow = Follower(seconds = 0.2f)
     private val drift = Follower(seconds = 0.35f)
     private val held = Follower(HILL_WITHIN_SECONDS, start = 1f)
+    /** One after the other, so that the camera neither starts nor stops with a jerk at every edge of the land. */
+    private val climbsSoon = Follower(SLOPE_WITHIN_SECONDS)
     private val climbs = Follower(SLOPE_WITHIN_SECONDS)
     private val levels = Follower(LEVEL_IN_AIR_WITHIN_SECONDS)
     private val hill = Follower(HILL_WITHIN_SECONDS)
@@ -246,6 +248,7 @@ internal class RacerCamera(private val course: StageCourse?) {
         val climb = slope.towards(turned)
         val overHill = if (slope.isLand || car.isInAir) 0f else overHill(car)
         if (isNew) {
+            climbsSoon.jumpTo(climb)
             climbs.jumpTo(climb)
             hill.jumpTo(overHill)
         }
@@ -295,8 +298,9 @@ internal class RacerCamera(private val course: StageCourse?) {
         if (isInAir) {
             levels.jumpTo(climbs.value)
             climbs.jumpTo(levels.follow(0f, seconds))
+            climbsSoon.jumpTo(climbs.value)
         } else {
-            climbs.follow(climb, seconds)
+            climbs.follow(climbsSoon.follow(climb, seconds), seconds)
         }
     }
 

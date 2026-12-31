@@ -60,6 +60,10 @@ private const val FLIES_FROM = 0.3f
 private const val WHEELS_ASIDE = 0.75f
 private const val LIFTED_AT_MOST = 1.5f
 
+/** Between the land and a road or a way there are steps up to so many meters, the car is over them within about so many seconds. */
+private const val HIGHEST_STEP = 1.2f
+private const val STEP_WITHIN_SECONDS = 0.1f
+
 /** The body of a car goes over from one slope of the land to the next within about so many seconds. */
 private const val SETTLES_WITHIN_SECONDS = 0.07f
 
@@ -189,6 +193,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         airHeight = drive.airHeight.toFloat()
         val land = landAt(state.x.toFloat(), toWorldZ(state.place))
         ground = land + airHeight
+        ground += evenedStep(slope, height = slope.roadHeight + ground, seconds)
         val ramp = drive.rampHeight.toFloat()
         this.lift = lift
         isInAir = airHeight > ramp + FLIES_FROM || lift != 0f
@@ -264,6 +269,24 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     private val noseRise = Follower(SETTLES_WITHIN_SECONDS)
     private val sideRise = Follower(SETTLES_WITHIN_SECONDS)
     private var lastHeight: Float? = null
+
+    private val step = Follower(STEP_WITHIN_SECONDS)
+    private var wasOnLand = false
+    private var heightBefore: Float? = null
+
+    /**
+     * How much higher the car still is drawn after it got from the land onto a road or a way or back, in meters, below 0: lower. There is a little step between them, the car goes over
+     * it softly. [height] of the car above the start of the road, without that.
+     * Keywords: step, edge, height, smooth, land, way, road, jump
+     */
+    private fun evenedStep(slope: SlopeUnder, height: Float, seconds: Float): Float {
+        step.follow(0f, seconds)
+        val before = heightBefore
+        if (before != null && slope.isLand != wasOnLand) (step.value + before - height).takeIf { abs(it) < HIGHEST_STEP }?.let(step::jumpTo)
+        wasOnLand = slope.isLand
+        heightBefore = height
+        return step.value
+    }
 
     /**
      * Lays the car onto the [slope] under it. In the air the nose follows its way: up on a ramp, down while it comes down. A motorcycle stands upright on a slope to the side.

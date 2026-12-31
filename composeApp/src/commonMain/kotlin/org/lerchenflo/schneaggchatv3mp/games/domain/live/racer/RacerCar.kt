@@ -475,11 +475,28 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         if (state.x in room.left + half..room.right - half) return true
         val spot = course.toMap(state.place, state.x)
         val heading = course.heading
+        val height = course.height
         val to = course.toRoad(spot.east, spot.north, around = state.place)
         if (abs(to.x) > railX(rules.lanes) + FENCE_AT - half) return false
         // Past the edge the numbers of the way end. The last search has left the course at the new place of the road
-        if (state.x !in room.left..room.right) state = state.copy(place = to.place, x = to.x).turnedBy(wrapped(heading - course.heading))
+        if (state.x !in room.left..room.right) {
+            state = state.copy(place = to.place, x = to.x).turnedBy(wrapped(heading - course.heading))
+            driveOffEdge(height)
+        }
         return true
+    }
+
+    /**
+     * The car has just driven off a road or a way that is [height] meters above the start of the road. Where the land is much lower, as in the hole of a jump, it falls from there.
+     * Keywords: edge, fall, drop, way, road, land, height, air
+     */
+    private fun driveOffEdge(height: Double) {
+        if (airHeight > 0 || !isOffRoad) return
+        val ground = groundHeight()
+        if (height - ground < FLIES_FROM) return
+        groundBefore = ground
+        airHeight = height - ground
+        climb = 0.0
     }
 
     /**
@@ -748,6 +765,10 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val isLeavingLot = rules.hasLot && rules.hasRails && before.place < 0 && state.place >= 0 && !state.isOnRoad(rules.lanes)
         if (isLeavingLot) state = before.copy(speed = 0.0, sideways = 0.0, turn = state.turn)
         if (wasOffRoad && !isFlying) enterWay()
+        if (!wasOffRoad && isOffRoad) {
+            course.goTo(before.place, before.x)
+            driveOffEdge(course.height)
+        }
         if (state.place >= if (rules.hasLot) BEHIND_LOT else BEHIND_START) return
         // Out on the land another place can be the nearest one behind the barrier: moving the car onto the barrier would throw it far, so it just stops, also with the direction it had there
         state = if (wasOffRoad) before.copy(speed = 0.0, sideways = 0.0) else state.copy(place = if (rules.hasLot) BEHIND_LOT else BEHIND_START, speed = state.speed.coerceAtLeast(0.0))
@@ -986,7 +1007,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         private const val WAY_ENDS = 8.0
 
         /** Nor where it is so much higher or lower than the land under the car, in meters. */
-        private const val WAY_STEP = 1.0
+        private const val WAY_STEP = 0.6
 
         /** A hit of at least this strength, from 0 to 1, throws a rider off, and so long it takes to get back on. */
         const val THROWN_OFF_FROM = 0.35
