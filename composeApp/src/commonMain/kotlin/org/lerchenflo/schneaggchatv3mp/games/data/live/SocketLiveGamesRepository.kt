@@ -270,7 +270,7 @@ class SocketLiveGamesRepository(
 
         val lobby = frame.toLobby().withResultOf(known)
         // A match belongs to one lobby, and nobody sees it any more once its result was left
-        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null) _match.value = null
+        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null || lobby.runsNewMatchAfterResultOf(known)) _match.value = null
         if (known?.lobbyId != lobby.lobbyId) {
             _chat.value = emptyList()
             endInvite(lobby.lobbyId)
@@ -515,7 +515,7 @@ class SocketLiveGamesRepository(
     override suspend fun voteKick(userId: String, vote: Boolean) = send(LiveClientFrame.VoteKick(userId = userId, vote = vote))
 
     override suspend fun proposeGame(gameWireId: String?) = send(LiveClientFrame.SuggestGame(gameWireId))
-    override suspend fun sendChat(text: String) = send(LiveClientFrame.Chat(text))
+    override suspend fun sendChat(text: String): Boolean = isSent(LiveClientFrame.Chat(text))
 
     override suspend fun start() = send(LiveClientFrame.Start)
 

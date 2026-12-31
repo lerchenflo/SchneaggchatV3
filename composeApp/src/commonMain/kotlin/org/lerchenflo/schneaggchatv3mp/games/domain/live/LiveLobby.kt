@@ -170,6 +170,13 @@ data class LiveLobby(
         return copy(shownResultGameId = shownGameId, party = party ?: before?.party.takeIf { shownGameId != null })
     }
 
+    /**
+     * Whether a new match runs while the user still looks at the last result of [known]: its start was missed without a connection.
+     * Keywords: rematch, next match, missed start, reconnect, old result
+     */
+    fun runsNewMatchAfterResultOf(known: LiveLobby?): Boolean =
+        known?.lobbyId == lobbyId && known.shownResultGameId != null && phase == LiveLobbyPhase.RUNNING
+
     /** Whether the party that was going on in [known] is over, so this is the lobby for a new one. */
     fun isOpenAgainAfterPartyOf(known: LiveLobby?): Boolean =
         known?.lobbyId == lobbyId && known.party != null && known.phase != LiveLobbyPhase.LOBBY && phase == LiveLobbyPhase.LOBBY
