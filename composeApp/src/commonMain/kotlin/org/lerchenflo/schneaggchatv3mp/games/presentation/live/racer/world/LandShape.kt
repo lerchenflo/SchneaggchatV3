@@ -17,6 +17,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Surface
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.between
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.farSpruce
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.house
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.leafTree
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.spruce
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -245,7 +250,7 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         val north = tree.place - tile.north * LAND_TILE
         val isNear = land.corner(floor(tree.x / LAND_CELL).toInt(), floor(tree.place / LAND_CELL).toInt()).fromRoad < NEAR_TREE
         // Straight beside the road, as the box that one runs into
-        if (tree.kind == ObstacleKind.HOUSE) return@forEach standing(cornerAt(tile, east, north), turn = -roadHeadingAt(tree)) { house(random) }
+        if (tree.kind == ObstacleKind.HOUSE) return@forEach standing(cornerAt(tile, east, north), turn = -roadHeadingAt(tree)) { house(RacerStyle, FarmHouses.random(random)) }
         standing(cornerAt(tile, east, north) - Point3(0f, TREE_INTO_GROUND, 0f), turn = random.between(0f, 2 * PI.toFloat())) {
             when {
                 !isNear -> farSpruce(random, random.between(8f, 15f))

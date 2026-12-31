@@ -6,6 +6,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ENTRY_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.JUMP_SPEED
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.between
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.spruce
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape

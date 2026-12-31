@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.sce
 import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.GROUND_LENGTH
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.TRACK_HALF
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.BothSides
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3

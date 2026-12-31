@@ -1,10 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.block
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.cage.Skin
-import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.CarSkins
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.house
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.spruce
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
@@ -31,7 +30,7 @@ internal fun obstacleShape(kind: ObstacleKind): MeshShape = meshShape {
         ObstacleKind.TREE -> tree(radius = kind.halfWidth.toFloat())
         ObstacleKind.LOG -> log(half = kind.halfWidth.toFloat(), radius = kind.halfLength.toFloat())
         ObstacleKind.MUD -> mud(kind.halfWidth.toFloat(), kind.halfLength.toFloat())
-        ObstacleKind.HOUSE -> house(Random(0))
+        ObstacleKind.HOUSE -> house(RacerStyle, FarmHouses.first())
     }
 }
 
@@ -66,35 +65,3 @@ private fun MeshBuilder.patch(middle: Point3, halfWidth: Float, halfLength: Floa
     }
     for (side in rim.indices) triangle(center, rim[side], rim[(side + 1) % sides])
 }
-
-/**
- * A farm house with a pitched roof, as wide as [ObstacleKind.HOUSE].
- * Keywords: house, building, roof, farm, land, mesh
- */
-internal fun MeshBuilder.house(random: Random) {
-    val half = ObstacleKind.HOUSE.halfWidth.toFloat()
-    val wall = Walls[random.nextInt(Walls.size)]
-    // Down into the ground, which is not quite flat
-    block(Point3(0f, WALL_HIGH / 2 - 0.5f, 0f), 2 * half, WALL_HIGH + 1f, 2 * half, Skin(Finish.DULL, wall), divisions = 1)
-    val top = Point3(0f, WALL_HIGH + ROOF_HIGH, 0f)
-    val eaves = half + 0.5f
-    for (side in listOf(-1f, 1f)) {
-        val low = Point3(side * eaves, WALL_HIGH, 0f)
-        val front = Point3(0f, 0f, eaves)
-        quad(low - front, low + front, top + front, top - front, Roof)
-        quad(top - front, top + front, low + front, low - front, Roof)
-        // The gable
-        val corner = Point3(half, WALL_HIGH, side * half)
-        val other = Point3(-half, WALL_HIGH, side * half)
-        val ridge = top + Point3(0f, 0f, side * half)
-        quad(corner, other, ridge, ridge, wall)
-        quad(other, corner, ridge, ridge, wall)
-        block(Point3(side * half, 1.6f, 0f), 0.1f, 1.2f, 1.4f, CarSkins.Dark, divisions = 1)
-    }
-    block(Point3(0f, 1.1f, half), 1.3f, 2.2f, 0.1f, CarSkins.Dark, divisions = 1)
-}
-
-private const val WALL_HIGH = 4f
-private const val ROOF_HIGH = 2.6f
-private val Walls = listOf(Color(0xFFE7E1D3), Color(0xFFD9B98F), Color(0xFFB9C4C9))
-private val Roof = Color(0xFF8E3F32)
