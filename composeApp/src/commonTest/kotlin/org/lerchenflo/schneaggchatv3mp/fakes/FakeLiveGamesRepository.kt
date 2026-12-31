@@ -38,6 +38,8 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override val refusals = MutableSharedFlow<Unit>()
 
     val playCalls = CallLog<LiveMove>()
+    /** Lobbies whose invite was answered. */
+    val answeredLobbyIds = CallLog<String>()
 
     override val takesLooks = true
     override val takesKickVotes = true
@@ -65,7 +67,7 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override suspend fun setRole(role: LiveRole) = Unit
     override suspend fun setLook(look: LiveLook) = Unit
     override suspend fun invite(userId: String, message: String) = Unit
-    override suspend fun answerInvite(lobbyId: String, accept: Boolean) = Unit
+    override suspend fun answerInvite(lobbyId: String, accept: Boolean) = answeredLobbyIds.record(lobbyId)
     override suspend fun kick(userId: String) = Unit
     override suspend fun voteKick(userId: String, vote: Boolean) = Unit
     override suspend fun proposeGame(gameWireId: String?) = Unit
