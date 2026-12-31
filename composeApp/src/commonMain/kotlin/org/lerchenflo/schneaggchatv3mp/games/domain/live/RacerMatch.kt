@@ -183,6 +183,8 @@ data class RacerMatch(
     val reports: Map<String, CarReport> = emptyMap(),
     /** By their ids, also those everybody has passed. */
     val vehicles: Map<Int, Vehicle> = emptyMap(),
+    /** The ids of all hay that somebody has driven into. */
+    val burstHay: Set<Int> = emptySet(),
     /** All the server told of, on both sides. */
     val jams: List<TrafficJam> = emptyList(),
     /** Goes up with everything the server changed about the own car. */

@@ -52,7 +52,7 @@ sealed interface RacerFrame {
         val curves: RoadCurves = RoadCurves.NONE,
         /** Whether there is a handbrake to drift with. */
         val drift: Boolean = false,
-        /** False: no vehicles come in this race. */
+        /** False: only ramp trucks stand on the road in this race. */
         val hasTraffic: Boolean = true,
         /** False: the land beside the road is open. */
         val hasRails: Boolean = true,
@@ -223,7 +223,7 @@ sealed interface RacerFrame {
         val curves: RoadCurves = RoadCurves.NONE,
         /** Whether there is a handbrake to drift with. */
         val drift: Boolean = false,
-        /** False: no vehicles come in this race. */
+        /** False: only ramp trucks stand on the road in this race. */
         val hasTraffic: Boolean = true,
         /** False: the land beside the road is open. */
         val hasRails: Boolean = true,
@@ -233,6 +233,8 @@ sealed interface RacerFrame {
         val endsAt: Long? = null,
         val drivers: List<RacerDriverDto> = emptyList(),
         val vehicles: List<RacerVehicleDto> = emptyList(),
+        /** The ids of the hay that is gone already. */
+        val burst: List<Int> = emptyList(),
         val epoch: Int = 0,
     ) : RacerFrame
 
@@ -410,12 +412,13 @@ fun RacerMatch?.after(frame: RacerFrame, now: Long): RacerMatch {
     return when (frame) {
         is RacerFrame.Start -> matchOf(frame.overview(), frame.drivers, frame.vehicles, reportedAt = frame.startsAt)
         is RacerFrame.Snapshot -> matchOf(frame.overview(), frame.drivers, frame.vehicles, reportedAt = maxOf(frame.startsAt, now))
-            .copy(epoch = frame.epoch, events = before.events + RacerEvent.Renewed)
+            .copy(burstHay = frame.burst.toSet(), epoch = frame.epoch, events = before.events + RacerEvent.Renewed)
         is RacerFrame.Traffic -> before.withVehicles(frame.vehicles)
         is RacerFrame.Changed -> before.withVehicles(frame.vehicles)
         is RacerFrame.Driven -> before.copy(reports = before.reports + (frame.userId to frame.toReport()))
         is RacerFrame.Hit -> before
             .withStatus(frame.userId) { it.copy(protectedUntil = frame.protectedUntil ?: 0).damaged(frame.health, frame.at.takeIf { frame.isOut }, frame.wreckId) }
+            .withoutHay(frame)
             .afterEvent(RacerEvent.Hit(frame.userId, frame.at, frame.kind, frame.id, frame.strength, frame.isOut))
         is RacerFrame.Ram -> before
             .withStatus(frame.fromId) { it.damaged(frame.fromHealth) }
@@ -502,6 +505,12 @@ private fun RacerMatch.afterFall(fall: RacerFrame.Fell): RacerMatch {
         .copy(reports = if (fall.isOut) reports else reports + (fall.userId to report))
         .afterEvent(RacerEvent.Fell(fall.userId, fall.epoch, report, fall.isOut))
 }
+
+/**
+ * The hay of this [hit] is gone from now on, other hits change nothing.
+ * Keywords: hay, bale, burst, hit, gone, remember
+ */
+private fun RacerMatch.withoutHay(hit: RacerFrame.Hit) = if (hit.kind == HitKind.HAY && hit.id != null) copy(burstHay = burstHay + hit.id) else this
 
 private fun RacerMatch.withVehicles(vehicles: List<RacerVehicleDto>) = copy(vehicles = this.vehicles + vehicles.associate { it.id to it.toVehicle() })
 

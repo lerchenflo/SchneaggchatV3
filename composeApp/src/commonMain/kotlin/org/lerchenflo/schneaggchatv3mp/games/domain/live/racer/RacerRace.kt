@@ -51,6 +51,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
 
     init {
         traffic.follow(match.vehicles, now)
+        match.burstHay.forEach(rules.land::burst)
         match.overview.drivers.forEach(::enter)
     }
 
@@ -85,6 +86,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     fun follow(next: RacerMatch) {
         match = next
         traffic.follow(next.vehicles, now)
+        next.burstHay.forEach(rules.land::burst)
         next.overview.drivers.forEach { status -> drivesById[status.userId]?.follow(status) }
         next.events.after(seenEvents).forEach(::show)
         seenEvents = next.events.count
@@ -136,7 +138,6 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun showHit(event: RacerEvent.Hit) {
-        if (event.kind == HitKind.HAY) event.id?.let(rules.land::burst)
         when (val drive = drivesById[event.userId]) {
             // This phone has shown its own hits already
             is OwnDrive -> Unit
