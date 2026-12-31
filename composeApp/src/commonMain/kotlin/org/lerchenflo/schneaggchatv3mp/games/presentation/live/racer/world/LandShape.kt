@@ -46,6 +46,10 @@ private const val TUNNEL_CUT_WITHIN = 0.35
 private const val NEAR_TREE = 34.0
 private const val TREE_INTO_GROUND = 0.3f
 
+/** On a pass the land falls away where it ends, so many meters outwards and down. Else one would see it from below from a lower leg, and trees that stand on nothing. */
+private const val RIM_OUTWARDS = 60f
+private const val RIM_DROP = 160f
+
 private const val HIGH_FROM = 40f
 private const val HIGH_FULL = 260f
 private const val SNOW_FROM = 330f
@@ -133,6 +137,31 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         skin(CELLS + 1, CELLS + 1, glow = Finish.GRASS.mark, isLeftOut = { a, b -> (a to b).let { it !in cells || it in atTunnel || it in atTrack } }, color = colors::getValue) { a, b -> corners[b][a] }
         for ((a, b) in atTrack) finely(tile, a, b, PARTS_AT_TRACK)
         for ((a, b) in atTunnel) aroundTunnel(tile, a, b, points)
+        if (road.curves == RoadCurves.EXTREME) for ((a, b) in cells) Around.indices.forEach { side ->
+            val (east, north) = Beside[side]
+            if (!isInside(a + east to b + north)) rim(tile, from = Around[side].let { a + it.first to b + it.second }, to = Around[(side + 1) % Around.size].let { a + it.first to b + it.second })
+        }
+    }
+
+    /**
+     * The slope below the edge of the land between two corners of a cell, [from] and [to] counterclockwise around it.
+     * Keywords: edge, rim, end, land, slope, cliff, pass, below
+     */
+    private fun MeshBuilder.rim(tile: LandTile, from: Pair<Int, Int>, to: Pair<Int, Int>) {
+        fun top(corner: Pair<Int, Int>) = cornerAt(tile, corner.first.toDouble() * LAND_CELL, corner.second.toDouble() * LAND_CELL)
+        fun foot(corner: Pair<Int, Int>) = top(corner) + awayFromRoad(tile.east * CELLS + corner.first, tile.north * CELLS + corner.second) * RIM_OUTWARDS - Point3(0f, RIM_DROP, 0f)
+        quad(top(to), top(from), foot(from), foot(to), Rock, Finish.GRASS.mark)
+    }
+
+    /**
+     * The direction straight away from the nearest road at a corner of the ground, 1 long. The same for every tile that has this corner, so there is no gap between two.
+     * Keywords: direction, away, road, outwards, edge, gradient
+     */
+    private fun awayFromRoad(column: Int, row: Int): Point3 {
+        // Farther away it is endless
+        fun fromRoad(a: Int, b: Int) = land.corner(column + a, row + b).fromRoad.coerceAtMost(LAND_ENDS + LAND_CELL)
+        val outwards = Point3((fromRoad(1, 0) - fromRoad(-1, 0)).toFloat(), 0f, -(fromRoad(0, 1) - fromRoad(0, -1)).toFloat())
+        return if (outwards.length > 0f) outwards.normalized() else Point3.Zero
     }
 
     /** [east] and [north] in meters from the origin of the [tile]. */
@@ -264,6 +293,9 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
     private companion object {
         /** The corners of a cell, one after the other around it. */
         val Around = listOf(0 to 0, 1 to 0, 1 to 1, 0 to 1)
+
+        /** The cell next to each side of a cell, the side begins at the same corner in [Around]. */
+        val Beside = listOf(0 to -1, 1 to 0, 0 to 1, -1 to 0)
 
         /** Closer to a road or a way than this there is none, in meters. */
         const val FENCE_FROM_ROAD = 3.0
