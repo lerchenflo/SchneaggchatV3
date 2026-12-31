@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.schneaggio
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -150,27 +151,7 @@ private fun RunningRound(
             serverNow = serverNow,
             modifier = Modifier.behindSystemBars(WindowInsets.systemBars),
         )
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(modifier = Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
-                    state.ownSlot?.let { own ->
-                        val share = remember(match.land) { match.landShare(own.team) }
-                        IoOwnLand(share = share, kills = match.scores[own.slot]?.kills ?: 0, color = colors.snail(own.slot))
-                    }
-                }
-                IoTimeLeft(round = round, serverNow = serverNow)
-                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    IoStandings(standings = state.standings, colors = colors, names = names)
-                    HudSpectatorCount(modifier = Modifier.padding(end = 8.dp))
-                }
-            }
-            IoFeed(feed = match.feed, names = names)
-        }
+        IoTopHud(state = state, match = match, round = round, names = names, colors = colors, serverNow = serverNow, onBackClick = onBackClick)
         IoMinimap(
             match = match,
             ground = ground,
@@ -206,6 +187,46 @@ private fun RunningRound(
             serverNow = serverNow,
             modifier = Modifier.align(Alignment.Center),
         )
+    }
+}
+
+/**
+ * Everything along the top edge: back, own land, time, standings, and what just happened. The own snail is in the
+ * middle of the screen, on a phone held sideways that is right below, so the news move up under the time there.
+ * Keywords: hud, top, time, standings, feed, news, sideways, landscape
+ */
+@Composable
+private fun IoTopHud(
+    state: IoLiveState,
+    match: IoMatch,
+    round: IoRound,
+    names: Map<Int, String>,
+    colors: IoColors,
+    serverNow: () -> Long,
+    onBackClick: () -> Unit,
+) {
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        val isWide = maxWidth > maxHeight
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.weight(1f).padding(start = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    HudSurface(shape = CircleShape) { BackButton(onBackClick = onBackClick, contentPadding = PaddingValues(0.dp)) }
+                    state.ownSlot?.let { own ->
+                        val share = remember(match.land) { match.landShare(own.team) }
+                        IoOwnLand(share = share, kills = match.scores[own.slot]?.kills ?: 0, color = colors.snail(own.slot))
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IoTimeLeft(round = round, serverNow = serverNow)
+                    if (isWide) IoFeed(feed = match.feed, names = names)
+                }
+                Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    IoStandings(standings = state.standings, colors = colors, names = names)
+                    HudSpectatorCount(modifier = Modifier.padding(end = 8.dp))
+                }
+            }
+            if (!isWide) IoFeed(feed = match.feed, names = names)
+        }
     }
 }
 
