@@ -4,14 +4,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.CarState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LAND_ENDS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.LAND_TILE
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MapSpot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerLand
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerRoad
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LitThings
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageMesh
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
@@ -49,6 +52,7 @@ internal class LandView(private val stage: RunnerStage, private val road: RacerR
     private val finished = Channel<Finished>(Channel.UNLIMITED)
     private val shown = HashMap<LandTile, Slot>()
     private val free = ArrayDeque<Slot>()
+    private val fields = FieldThings(stage, paint)
 
     /** Beside the road, but nothing of it is within the land. */
     private val empty = HashSet<LandTile>()
@@ -75,6 +79,22 @@ internal class LandView(private val stage: RunnerStage, private val road: RacerR
         val next = missing.removeFirstOrNull() ?: return
         isWorking = true
         ordered.trySend(next)
+    }
+
+    /**
+     * Moves what stands on the fields. The cows step aside from the [cars], hay that is gone in the [ground] of the race is hidden.
+     * Keywords: fields, hay, cows, cars, move, step aside
+     */
+    fun showFields(place: Double, x: Double, cars: List<CarState>, ground: RacerLand?, seconds: Float) {
+        val here = course.toMap(place, x).let { Point3(it.east.toFloat(), 0f, -it.north.toFloat()) }
+        fields.show(here, cars.map(::passerby), seconds, hasCows = stage.quality.surroundings == Surroundings.EVERYTHING) { ground?.hasBurst(it) == true }
+    }
+
+    private fun passerby(car: CarState): Passerby {
+        val at = course.toMap(car.place, car.x)
+        val toEast = course.aheadEast * car.speed + course.aheadNorth * car.sideways
+        val toNorth = course.aheadNorth * car.speed - course.aheadEast * car.sideways
+        return Passerby(Point3(at.east.toFloat(), 0f, -at.north.toFloat()), speed = Point3(toEast.toFloat(), 0f, -toNorth.toFloat()))
     }
 
     private fun lookAround(here: MapSpot, place: Double) {
@@ -109,6 +129,7 @@ internal class LandView(private val stage: RunnerStage, private val road: RacerR
         slot.ground.showMesh(ground, made.tile)
         trees?.let { slot.trees.showMesh(it, made.tile) }
         shown[made.tile] = slot
+        fields.put(made.tile, shapes.things)
     }
 
     private fun addThing(mesh: StageMesh): StageThing = stage.add(mesh, paint, litAs = LitThings.ROAD)
@@ -121,6 +142,7 @@ internal class LandView(private val stage: RunnerStage, private val road: RacerR
 
     private fun giveBack(tile: LandTile, slot: Slot) {
         shown -= tile
+        fields.remove(tile)
         slot.ground.isShown = false
         slot.trees.isShown = false
         slot.meshes.forEach(stage::release)

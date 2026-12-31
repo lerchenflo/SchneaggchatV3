@@ -216,6 +216,7 @@ class OwnDrive(
 
     private fun meet(hit: Hit) {
         countCrash(hit.kind)
+        if (hit.kind == HitKind.HAY) hit.id?.let(rules.land::burst)
         tell(RacerHappening.Hit(userId, hit.kind, hit.id, hit.strength))
         send(RacerMove.Hit(epoch, startsAt + hit.at, hit.kind, hit.id))
         if (isDeadly(hit.kind, hit.strength, rules.impact)) getOut(hit.at)

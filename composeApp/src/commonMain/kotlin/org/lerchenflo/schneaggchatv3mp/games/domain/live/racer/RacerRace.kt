@@ -136,6 +136,7 @@ class RacerRace(private var match: RacerMatch, private val ownUserId: String, se
     }
 
     private fun showHit(event: RacerEvent.Hit) {
+        if (event.kind == HitKind.HAY) event.id?.let(rules.land::burst)
         when (val drive = drivesById[event.userId]) {
             // This phone has shown its own hits already
             is OwnDrive -> Unit

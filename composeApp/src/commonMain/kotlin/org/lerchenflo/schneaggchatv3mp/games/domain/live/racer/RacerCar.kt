@@ -333,15 +333,15 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * The trees and houses around a car on the open land. A tree counts again when the car has been away from it.
-     * Keywords: trees, houses, land, near, obstacles, collision
+     * The trees, houses and hay around a car on the open land. A tree counts again when the car has been away from it.
+     * Keywords: trees, houses, hay, land, near, obstacles, collision
      */
     private fun meetLand(seconds: Double, events: DriveEvents) {
         val near = treesNear(state, course, land)
         struck.removeAll { id -> id >= FIRST_TREE && near.none { it.id == id } }
         for (obstacle in near) when {
             obstacle.kind == ObstacleKind.HOUSE -> if (airHeight < OVER_A_HOUSE) meetHouse(obstacle, events)
-            airHeight < OVER_A_TREE -> meet(obstacle, seconds, events)
+            airHeight < (if (obstacle.kind.isHay) OVER_HAY else OVER_A_TREE) -> meet(obstacle, seconds, events)
         }
     }
 
@@ -731,13 +731,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             HitKind.REAR -> crash(vehicle, strength)
             HitKind.SCRAPE -> scrape(vehicle)
             HitKind.HEAD_ON -> if (!isDeadly(kind, strength, rules.impact)) graze(vehicle, strength)
-            HitKind.RAIL, HitKind.TREE, HitKind.LOG -> Unit
+            HitKind.RAIL, HitKind.TREE, HitKind.LOG, HitKind.HAY -> Unit
         }
     }
 
     /**
-     * What the car does with an [obstacle] on a shortcut, for a step of [seconds]. Each counts once, but mud slows down as long as the car is in it.
-     * Keywords: obstacle, tree, log, mud, shortcut, hit, collision
+     * What the car does with an [obstacle] on a shortcut or on the land, for a step of [seconds]. Each counts once, but mud slows down as long as the car is in it.
+     * Keywords: obstacle, tree, log, mud, hay, shortcut, hit, collision
      */
     private fun meet(obstacle: Obstacle, seconds: Double, events: DriveEvents) {
         if (obstacle.id in struck || !isAgainst(state, values, obstacle, rules.shortcuts.wayGainAt(state.place, state.x))) return
@@ -746,8 +746,14 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             return
         }
         struck += obstacle.id
-        if (isProtected(time)) return
         val strength = obstacleStrength(state, values, obstacle)
+        // It bursts whoever drives into it, a protected car too
+        if (obstacle.kind.isHay) {
+            events.hits += Hit(time, HitKind.HAY, vehicle = null, strength, obstacle)
+            state = state.copy(speed = speedAfterLog(state.speed, strength, rules.impact))
+            return
+        }
+        if (isProtected(time)) return
         if (obstacle.kind == ObstacleKind.LOG) {
             events.hits += Hit(time, HitKind.LOG, vehicle = null, strength, obstacle)
             state = state.copy(speed = speedAfterLog(state.speed, strength, rules.impact))
@@ -765,7 +771,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
      * Keywords: fall, motorcycle, rider, crash, hit, off
      */
     private fun throwOffAfter(events: DriveEvents, known: Int) {
-        if (!values.isMotorcycle || events.hits.drop(known).none { it.strength >= THROWN_OFF_FROM }) return
+        if (!values.isMotorcycle || events.hits.drop(known).none { it.kind != HitKind.HAY && it.strength >= THROWN_OFF_FROM }) return
         throwOff()
     }
 
@@ -856,7 +862,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** From these heights on a car flies over it, in meters. Who is put farther away than [ENDS_A_JUMP] stands on the ground there. */
         private const val OVER_A_CAR = 1.8
         private const val OVER_A_TREE = 2.5
-        private const val OVER_A_HOUSE = 6.5
+        private const val OVER_A_HOUSE = 8.5
+        private const val OVER_HAY = 1.7
         private const val ENDS_A_JUMP = 10.0
 
         /** So fast into the wall of a house, in meters per second, is a crash. */
@@ -894,8 +901,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 private const val TREE_NEAR = 8.0
 
 /**
- * The trees of the [land] that are close to a car off the road, given in its numbers as if they stood on the road.
- * Keywords: trees, near, land, offroad, obstacles, collision
+ * The trees, houses and other things of the [land] that are close to a car off the road, given in its numbers as if they stood on the road.
+ * Keywords: trees, houses, hay, near, land, offroad, obstacles, collision
  */
 fun treesNear(state: CarState, course: RacerCourse, land: RacerLand): List<Obstacle> {
     val spot = course.toMap(state.place, state.x)
@@ -903,7 +910,7 @@ fun treesNear(state: CarState, course: RacerCourse, land: RacerLand): List<Obsta
     val aheadNorth = course.aheadNorth
     fun tiles(at: Double) = floor((at - TREE_NEAR) / LAND_TILE).toInt()..floor((at + TREE_NEAR) / LAND_TILE).toInt()
     return tiles(spot.east).flatMap { east -> tiles(spot.north).flatMap { north -> land.treesOn(east, north) } }
-        .filter { abs(it.x - spot.east) < TREE_NEAR && abs(it.place - spot.north) < TREE_NEAR }
+        .filter { abs(it.x - spot.east) < TREE_NEAR && abs(it.place - spot.north) < TREE_NEAR && !land.hasBurst(it.id) }
         .map {
             val further = it.x - spot.east
             val onwards = it.place - spot.north

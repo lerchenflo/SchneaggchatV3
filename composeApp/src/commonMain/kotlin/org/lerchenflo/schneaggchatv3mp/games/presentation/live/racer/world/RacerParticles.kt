@@ -18,6 +18,9 @@ internal val Smoke = ParticleLook(life = 1.3f, gravity = -0.5f, spin = 0.8f, asi
 internal val BrokenParts = ParticleLook(life = 9f, gravity = 13f, spin = 9f, aside = 6f, slowestUp = 2f, fastestUp = 8f, sizeAt = ::untilItIsGone, bounce = 0.35f)
 internal val Splinters = ParticleLook(life = 7f, gravity = 13f, spin = 15f, aside = 7f, slowestUp = 1f, fastestUp = 7f, sizeAt = ::untilItIsGone, bounce = 0.25f)
 
+/** From a bale of hay. */
+internal val Straw = ParticleLook(life = 1.7f, gravity = 7f, spin = 7f, aside = 5f, slowestUp = 1.5f, fastestUp = 7f, sizeAt = ::untilItIsGone, scatter = 0.6f)
+
 private fun untilItIsGone(share: Float): Float = minOf(1f, 10f * (1f - share))
 
 /** Behind the exhaust during a boost. */
@@ -45,6 +48,8 @@ internal fun sparkShape(): MeshShape = meshShape { box(Point3.Zero, 0.022f, 0.02
 internal fun smokeShape(color: Color = SmokeColor): MeshShape = meshShape { ellipsoid(Point3.Zero, Point3(0.42f, 0.34f, 0.42f), color, rings = 7, sides = 12) }
 
 internal fun partShape(): MeshShape = meshShape { box(Point3.Zero, 0.34f, 0.05f, 0.2f, PartColor, topShare = 0.7f) }
+
+internal fun strawShape(): MeshShape = meshShape { box(Point3.Zero, 0.3f, 0.07f, 0.16f, RacerStyle.hay, topColor = RacerStyle.hayEnd, topShare = 0.6f) }
 
 internal fun splinterShape(): MeshShape = meshShape { box(Point3.Zero, 0.07f, 0.02f, 0.06f, SplinterColor, glow = 0.35f, topShare = 0.5f) }
 

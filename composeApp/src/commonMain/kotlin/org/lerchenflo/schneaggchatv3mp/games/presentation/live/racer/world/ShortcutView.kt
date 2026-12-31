@@ -5,6 +5,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ENTRY_WIDTH
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.FENCE_AT
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ON_WAYS
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Obstacle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.RacerCourse
@@ -110,8 +111,7 @@ private fun <Item> List<Item>.splitAt(isGone: (Item) -> Boolean): List<List<Item
 internal class ShortcutView(private val stage: RunnerStage, private val race: RacerRace, private val workshop: CoroutineScope, daytime: Daytime) {
     private val shortcuts = race.rules.shortcuts
     private val paint = stage.createLacquer(LightColor(1f, 1f, 1f)).apply { switchLights(VehicleLights.Off.copy(front = daytime.windows, rear = LAMPS)) }
-    /** A house stands on the land, never on a way. */
-    private val obstacleMeshes by lazy { (ObstacleKind.entries - ObstacleKind.HOUSE).associateWith { stage.mesh(obstacleShape(it)) } }
+    private val obstacleMeshes by lazy { ON_WAYS.associateWith { stage.mesh(obstacleShape(it)) } }
     private val scenes = shortcuts.all.map(::Scene)
 
     fun show(place: Double, reach: ViewReach, seconds: Float) = scenes.forEach { it.show(place, reach, seconds) }

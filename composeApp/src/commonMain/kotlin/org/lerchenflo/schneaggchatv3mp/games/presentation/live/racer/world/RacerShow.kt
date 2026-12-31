@@ -175,6 +175,8 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val reach = if (isOver || film.isRunning) ViewReach.BOTH else this.camera.reach
         road.show(place, reach)
         land.show(place, followed.shown.x)
+        val isOpen = !race.rules.hasRails
+        land.showFields(place, followed.shown.x, cars = if (isOpen) race.drives.map { it.shown } else emptyList(), ground = if (isOpen) ground else null, pictureSeconds)
         shortcuts.show(place, reach, pictureSeconds)
         bendSigns.show(place, reach)
         chaser?.show(place, race.now)
@@ -295,8 +297,18 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         }
     }
 
+    /**
+     * Hay flies around the car, but nothing of it breaks.
+     * Keywords: hay, bale, burst, car, hit, straw
+     */
+    private fun showHay(hit: RacerHappening.Hit, figure: DriverFigure) {
+        effects.hay(figure, speedOf(hit.userId))
+        if (hit.userId == input.followedId()) camera.hit(strength = 0.25f + 0.4f * hit.strength.toFloat())
+    }
+
     private fun showHit(hit: RacerHappening.Hit) {
         val figure = findFigure(hit.userId) ?: return
+        if (hit.kind == HitKind.HAY) return showHay(hit, figure)
         val before = figure.lastState ?: return
         val isObstacle = hit.kind == HitKind.TREE || hit.kind == HitKind.LOG
         val obstacle = hit.id?.takeIf { isObstacle }?.let { id -> if (id >= FIRST_TREE) treesNear(before, map, ground).find { it.id == id } else shortcuts.find(id) }

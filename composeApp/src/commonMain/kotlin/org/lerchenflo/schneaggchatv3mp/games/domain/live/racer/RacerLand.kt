@@ -93,7 +93,31 @@ private const val HOUSE_YARD = 12.0
 private const val STEEPEST_WITH_HOUSE = 0.2
 private const val HOUSE_SEED = 0x51CDL
 
-/** The ids of the trees and houses of the land begin here, those of the obstacles on the ways are lower. */
+/** What stands beside some houses: to the sides of it, so far in both directions, in meters. */
+private const val FIRST_TRACTOR = 150_000_000
+private const val FIRST_HAY_CART = 300_000_000
+private const val YARD_THINGS_AT = 7.0
+private const val YARD_THINGS_IN_PERCENT = 55
+private const val STEEPEST_IN_YARD = 0.25
+
+/** Bales of hay: nearly always in a field of wheat, now and then on a meadow. The distances are in meters. */
+private const val FIRST_HAY = 200_000_000
+private const val BALES_TRIED = 14
+private const val BALES_IN_WHEAT_PERCENT = 90
+private const val BALES_ON_MEADOW_PERCENT = 22
+private const val STEEPEST_WITH_BALES = 0.14
+private const val HAY_FROM_ROAD = 12.0
+private const val BALE_FROM_TREE = 3.5
+private const val BALE_FROM_BALE = 4.0
+private const val HAY_SEED = 0x3A1EL
+
+/** A field is so many cells of the ground wide and long. One square in so many is one, only where the land is lower and flatter than this. */
+private const val FIELD_CELLS = 12
+private const val FIELDS_ONE_IN = 3
+private const val FIELDS_UP_TO = 40.0
+private const val FIELDS_FLAT = 0.2
+
+/** The ids of the trees, houses and other things of the land begin here, those of the obstacles on the ways are lower. */
 const val FIRST_TREE = 1_000_000
 private const val TILES_ACROSS = 1024
 private const val TREE_FROM_ROAD = 24.0
@@ -102,6 +126,9 @@ private const val STEEPEST_WITH_TREES = 0.9
 
 /** For the slope: the height is compared so many meters before and behind, about the length of a car. */
 private const val SLOPE_STEP = 1.5
+
+/** What grows on a square of flat land. */
+enum class Field { WHEAT, PLOUGHED, RAPE }
 
 /** What is under a vehicle. It takes [grip] and [speed] away from one that is made for the street, as shares of what it has on asphalt. */
 enum class Surface(val grip: Double, val speed: Double) {
@@ -133,6 +160,9 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
     private val shifts = HashMap<Long, MutableList<Shift>>()
     private val corners = HashMap<Long, Corner>()
     private val trees = HashMap<Long, List<Obstacle>>()
+
+    /** Hay that somebody has driven into, by its id. */
+    private val burst = HashSet<Int>()
 
     init {
         val end = (road.finish?.toInt() ?: LONGEST_ROAD) + AFTER_FINISH
@@ -350,24 +380,88 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
     }
 
     /**
-     * The trees and the house on the tile after so many times [LAND_TILE] meters to the east and to the north. They are the same for everybody. Their place is that to the north and
+     * The trees, the house with what stands beside it and the bales on the tile after so many times [LAND_TILE] meters to the east and to the north. They are the same for everybody. Their place is that to the north and
      * their x that to the east, as for a car on a straight road to the north.
-     * Keywords: trees, forest, tile, land, obstacles, seed
+     * Keywords: trees, forest, house, hay, tractor, tile, land, obstacles, seed
      */
     fun treesOn(east: Int, north: Int): List<Obstacle> = trees.getOrPut(keyOf(east, north)) {
-        val first = FIRST_TREE + ((east + TILES_ACROSS / 2) * TILES_ACROSS + north + TILES_ACROSS / 2) * TREES_TRIED
+        val first = FIRST_TREE + tileNumber(east, north) * TREES_TRIED
         val house = houseOn(east, north)
-        listOfNotNull(house) + (0 until TREES_TRIED).mapNotNull { index ->
+        val standing = listOfNotNull(house) + (0 until TREES_TRIED).mapNotNull { index ->
             fun chosen(choice: Int, below: Int) = chosenFrom(road.seed.inv(), (first + index) * 3L + choice, below)
             val x = (east + chosen(0, 10_000) / 10_000.0) * LAND_TILE
             val place = (north + chosen(1, 10_000) / 10_000.0) * LAND_TILE
             Obstacle(first + index, ObstacleKind.TREE, place, x).takeIf { (house == null || hypot(x - house.x, place - house.place) > HOUSE_YARD) && hasRoomForTree(x, place) && chosen(2, 100) < 55 + 45 * sin(x * 0.021) * sin(place * 0.017) }
         }
+        standing + house?.let(::besideHouse).orEmpty() + balesOn(east, north, standing)
     }
+
+    private fun tileNumber(east: Int, north: Int): Int = (east + TILES_ACROSS / 2) * TILES_ACROSS + north + TILES_ACROSS / 2
+
+    /**
+     * A tractor and a cart full of hay at two corners of a [house], or only one of them, or none.
+     * Keywords: tractor, cart, hay, yard, house, farm, land
+     */
+    private fun besideHouse(house: Obstacle): List<Obstacle> {
+        val number = house.id - FIRST_HOUSE
+        fun chosen(choice: Int, below: Int) = chosenFrom(road.seed xor HAY_SEED, number * 4L + choice, below)
+        val corner = chosen(0, 4)
+        return listOf(Triple(ObstacleKind.TRACTOR, FIRST_TRACTOR, corner), Triple(ObstacleKind.HAY_CART, FIRST_HAY_CART, (corner + 1 + chosen(1, 3)) % 4)).mapIndexedNotNull { index, (kind, first, at) ->
+            val x = house.x + if (at % 2 == 0) YARD_THINGS_AT else -YARD_THINGS_AT
+            val place = house.place + if (at < 2) YARD_THINGS_AT else -YARD_THINGS_AT
+            Obstacle(first + number, kind, place, x).takeIf { chosen(2 + index, 100) < YARD_THINGS_IN_PERCENT && hasRoomForTree(x, place) && steepnessAt(x, place) < STEEPEST_IN_YARD }
+        }
+    }
+
+    /**
+     * The bales on a tile, never close to what is [standing] there. A pass has none, its meadows are too steep.
+     * Keywords: hay, bales, field, wheat, meadow, tile, land
+     */
+    private fun balesOn(east: Int, north: Int, standing: List<Obstacle>): List<Obstacle> {
+        if (isPass) return emptyList()
+        val bales = mutableListOf<Obstacle>()
+        for (index in 0 until BALES_TRIED) {
+            val id = FIRST_HAY + tileNumber(east, north) * BALES_TRIED + index
+            fun chosen(choice: Int, below: Int) = chosenFrom(road.seed xor HAY_SEED, id * 3L + choice, below)
+            val x = (east + chosen(0, 10_000) / 10_000.0) * LAND_TILE
+            val place = (north + chosen(1, 10_000) / 10_000.0) * LAND_TILE
+            val percent = when (fieldAt((x / LAND_CELL).roundToInt(), (place / LAND_CELL).roundToInt())) {
+                Field.WHEAT -> BALES_IN_WHEAT_PERCENT
+                null -> BALES_ON_MEADOW_PERCENT
+                else -> 0
+            }
+            if (chosen(2, 100) >= percent || !hasRoomFor(x, place, HAY_FROM_ROAD, STEEPEST_WITH_BALES)) continue
+            if (standing.any { hypot(x - it.x, place - it.place) < if (it.kind == ObstacleKind.HOUSE) HOUSE_YARD else BALE_FROM_TREE } || bales.any { hypot(x - it.x, place - it.place) < BALE_FROM_BALE }) continue
+            bales += Obstacle(id, ObstacleKind.HAY, place, x)
+        }
+        return bales
+    }
+
+    /**
+     * What grows around the corner of the ground after so many times [LAND_CELL] meters to the east and to the north, null for a meadow.
+     * Keywords: field, wheat, rape, plough, meadow, crop, land
+     */
+    fun fieldAt(east: Int, north: Int): Field? {
+        val number = east.floorDiv(FIELD_CELLS) * 100_003L + north.floorDiv(FIELD_CELLS)
+        val field = Field.entries.getOrNull(chosenFrom(road.seed, number, FIELDS_ONE_IN * Field.entries.size)) ?: return null
+        fun height(a: Int, b: Int) = corner(east + a, north + b).height
+        val steepness = hypot(height(1, 0) - height(-1, 0), height(0, 1) - height(0, -1)) / (2 * LAND_CELL)
+        return field.takeIf { height(0, 0) < FIELDS_UP_TO && steepness < FIELDS_FLAT }
+    }
+
+    /**
+     * Somebody has driven into the hay with this [id]: it is gone for everybody in the race.
+     * Keywords: hay, bale, burst, gone, remove, hit
+     */
+    fun burst(id: Int) {
+        burst += id
+    }
+
+    fun hasBurst(id: Int): Boolean = id in burst
 
     /** Some tiles have a house, where the land is flat enough and far enough from the road. */
     private fun houseOn(east: Int, north: Int): Obstacle? {
-        val number = (east + TILES_ACROSS / 2) * TILES_ACROSS + north + TILES_ACROSS / 2
+        val number = tileNumber(east, north)
         fun chosen(choice: Int, below: Int) = chosenFrom(road.seed xor HOUSE_SEED, number * 3L + choice, below)
         if (chosen(0, 100) >= HOUSES_IN_PERCENT) return null
         val x = (east + (20 + chosen(1, 60)) / 100.0) * LAND_TILE
@@ -375,19 +469,30 @@ class RacerLand(private val road: RacerRoad, private val ways: List<Shortcut>, p
         if (!hasRoomForTree(x, place) || corner((x / LAND_CELL).roundToInt(), (place / LAND_CELL).roundToInt()).fromRoad < HOUSE_FROM_ROAD) return null
         val half = ObstacleKind.HOUSE.halfWidth
         if (listOf(-half, half).any { a -> listOf(-half, half).any { b -> rampAt(x + a, place + b) > 0 } }) return null
-        val spot = MapSpot(x, place)
-        if (hypot(slopeTowards(spot, heading = 0.0), slopeTowards(spot, heading = PI / 2)) > STEEPEST_WITH_HOUSE) return null
+        if (steepnessAt(x, place) > STEEPEST_WITH_HOUSE) return null
         return Obstacle(FIRST_HOUSE + number, ObstacleKind.HOUSE, place, x)
     }
 
-    private fun hasRoomForTree(east: Double, north: Double): Boolean {
+    private fun hasRoomForTree(east: Double, north: Double): Boolean = hasRoomFor(east, north, if (isPass) TREE_FROM_ROAD_ON_PASS else TREE_FROM_ROAD, STEEPEST_WITH_TREES)
+
+    /**
+     * Whether something can stand on the land there, at least [fromRoad] meters beside it and where the ground is less steep than [steepest]: not on the lot, not on a ramp, and inside of the fence.
+     * Keywords: room, place, free, land, tree, cow, hay, flat
+     */
+    fun hasRoomFor(east: Double, north: Double, fromRoad: Double, steepest: Double): Boolean {
         if (hasLot && abs(east) < LOT_HALF + LOT_LEVEL_ASIDE && north in -LOT_LENGTH - LOT_LEVEL_ASIDE..LOT_LEVEL_ASIDE) return false
         val here = corner((east / LAND_CELL).roundToInt(), (north / LAND_CELL).roundToInt())
-        if (here.fromRoad < if (isPass) TREE_FROM_ROAD_ON_PASS else TREE_FROM_ROAD) return false
+        if (here.fromRoad < fromRoad) return false
         if (rampAt(east, north) > 0) return false
-        val spot = MapSpot(east, north)
-        return here.fromRoad < FENCE_AT && hypot(slopeTowards(spot, heading = 0.0), slopeTowards(spot, heading = PI / 2)) < STEEPEST_WITH_TREES
+        return here.fromRoad < FENCE_AT && steepnessAt(east, north) < steepest
     }
+
+    /**
+     * How much the ground rises for every meter in its steepest direction.
+     * Keywords: slope, steepness, ground, flat, land
+     */
+    private fun steepnessAt(east: Double, north: Double): Double =
+        MapSpot(east, north).let { hypot(slopeTowards(it, heading = 0.0), slopeTowards(it, heading = PI / 2)) }
 
     // ── For a car ──
 

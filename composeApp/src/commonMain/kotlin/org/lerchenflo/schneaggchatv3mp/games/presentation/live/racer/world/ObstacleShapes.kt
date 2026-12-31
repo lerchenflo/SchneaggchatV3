@@ -2,6 +2,9 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.farmTractor
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.hayBale
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.hayCart
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.house
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.spruce
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
@@ -31,6 +34,9 @@ internal fun obstacleShape(kind: ObstacleKind): MeshShape = meshShape {
         ObstacleKind.LOG -> log(half = kind.halfWidth.toFloat(), radius = kind.halfLength.toFloat())
         ObstacleKind.MUD -> mud(kind.halfWidth.toFloat(), kind.halfLength.toFloat())
         ObstacleKind.HOUSE -> house(RacerStyle, FarmHouses.first())
+        ObstacleKind.TRACTOR -> farmTractor(RacerStyle)
+        ObstacleKind.HAY -> hayBale(RacerStyle)
+        ObstacleKind.HAY_CART -> hayCart(RacerStyle)
     }
 }
 

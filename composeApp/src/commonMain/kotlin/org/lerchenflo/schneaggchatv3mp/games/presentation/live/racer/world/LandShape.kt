@@ -2,6 +2,8 @@ package org.lerchenflo.schneaggchatv3mp.games.presentation.live.racer.world
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Field
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.MapSpot
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Obstacle
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ObstacleKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.chosenFrom
@@ -17,10 +19,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Shortcut
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.ShortcutKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.Surface
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.racer.railX
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.appleTree
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.between
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.farSpruce
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.farmTractor
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.house
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.leafTree
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.poplar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.scenery.spruce
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Finish
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshBuilder
@@ -67,11 +72,26 @@ private val Rock = Color(0xFF8B8880)
 private val Snow = Color(0xFFE9EEF2)
 private val Track = Color(0xFF6E5A42)
 internal val Wood = Color(0xFF7A6247)
-private val Fields = listOf(Color(0xFFB7A45A), Color(0xFF7D6548), Color(0xFFC4B53C))
-private const val FIELD_CELLS = 12
-private const val FIELDS_ONE_IN = 3
-private const val FIELDS_UP_TO = 40f
-private const val FIELDS_FLAT = 0.2f
+private val Field.color: Color
+    get() = when (this) {
+        Field.WHEAT -> Color(0xFFB7A45A)
+        Field.PLOUGHED -> Color(0xFF7D6548)
+        Field.RAPE -> Color(0xFFC4B53C)
+    }
+
+/** Some tiles have a herd of cows on a flat meadow, all of them within so many meters. Closer to the road or to something that stands there than this there is none. */
+private const val HERDS_IN_PERCENT = 35
+private const val HERD_WITHIN = 15f
+private val HerdSize = 3..7
+private const val COW_FROM_ROAD = 12.0
+private const val COW_FROM_OTHERS = 3.0
+private const val COW_FROM_HOUSE = 11.0
+private const val STEEPEST_WITH_COWS = 0.16
+
+/** Trees so close to a house are fruit trees, in meters. */
+private const val ORCHARD_WITHIN = 34.0
+private const val POPLARS = 0.12f
+private val OrchardLeaves = listOf(Color(0xFF55703A), Color(0xFF627C42), Color(0xFF4B6636))
 
 /** After so many times [LAND_TILE] meters to the [east] and to the [north]. */
 internal data class LandTile(val east: Int, val north: Int) {
@@ -84,8 +104,8 @@ internal data class LandTile(val east: Int, val north: Int) {
  * [hasFence]: one can drive on it, up to a fence.
  */
 internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lanes: Int, hasLot: Boolean = false, private val hasFence: Boolean = false) {
-    /** Of a [LandTile], seen from its [LandTile.origin]. */
-    class Shapes(val ground: MeshShape, val trees: MeshShape)
+    /** Of a [LandTile], seen from its [LandTile.origin]. [things]: what is no part of it, in the world. */
+    class Shapes(val ground: MeshShape, val trees: MeshShape, val things: List<FieldThing>)
 
     /** On the floor of a tunnel. [half] its width, [height] from the floor to the roof. */
     private class TunnelPoint(val at: Point3, val aheadEast: Float, val aheadNorth: Float, val half: Float, val height: Float)
@@ -121,7 +141,7 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         return if (ground.cornerCount == 0) null else Shapes(ground, meshShape {
             trees(tile)
             if (hasFence) fence(tile)
-        })
+        }, hay(tile) + herd(tile))
     }
 
     // ── Ground ──
@@ -229,43 +249,94 @@ internal class LandShape(private val road: RacerRoad, ways: List<Shortcut>, lane
         fun height(a: Int, b: Int) = land.corner(column + a, row + b).height
         val steepness = (hypot(height(1, 0) - height(-1, 0), height(0, 1) - height(0, -1)) / (2 * LAND_CELL)).toFloat()
         val high = height(0, 0).toFloat()
-        val field = if (high < FIELDS_UP_TO && steepness < FIELDS_FLAT) fieldAt(column, row) else null
-        val grass = field ?: lerp(Meadow, HighMeadow, shareBetween(high + 25f * sin(column * 0.11f) * sin(row * 0.09f), HIGH_FROM, HIGH_FULL))
+        val grass = land.fieldAt(column, row)?.color ?: lerp(Meadow, HighMeadow, shareBetween(high + 25f * sin(column * 0.11f) * sin(row * 0.09f), HIGH_FROM, HIGH_FULL))
         val uneven = steepness + 0.12f * sin((column + row * CELLS) * 1.9f)
         val rocky = shareBetween(uneven, ROCK_FROM_STEEPNESS, ONLY_ROCK_FROM_STEEPNESS)
         return lerp(lerp(grass, Rock, rocky), Snow, shareBetween(high + 30f * sin((column + row * CELLS) * 0.7f), SNOW_FROM, SNOW_FULL) * (1f - 0.7f * rocky))
     }
 
-    /** Flat land in the valley has fields: wheat, ploughed earth or rape, each as large as some squares of the ground. Null: meadow. */
-    private fun fieldAt(column: Int, row: Int): Color? {
-        val number = column.floorDiv(FIELD_CELLS) * 100_003L + row.floorDiv(FIELD_CELLS)
-        return Fields.getOrNull(chosenFrom(road.seed, number, FIELDS_ONE_IN * Fields.size))
+    // ── Trees, houses, hay and cows ──
+
+    private fun MeshBuilder.trees(tile: LandTile) {
+        val standing = land.treesOn(tile.east, tile.north)
+        val house = standing.find { it.kind == ObstacleKind.HOUSE }
+        standing.filterNot { it.kind.isHay }.forEach { thing -> standing(tile, thing, isInOrchard = house != null && hypot(thing.x - house.x, thing.place - house.place) < ORCHARD_WITHIN) }
     }
 
-    // ── Trees ──
-
-    private fun MeshBuilder.trees(tile: LandTile) = land.treesOn(tile.east, tile.north).forEach { tree ->
+    /**
+     * A tree, a house or a tractor on a [tile]. [isInOrchard]: close to a house.
+     * Keywords: tree, house, tractor, land, tile, mesh, orchard
+     */
+    private fun MeshBuilder.standing(tile: LandTile, tree: Obstacle, isInOrchard: Boolean) {
         val random = Random(tree.id)
         val east = tree.x - tile.east * LAND_TILE
         val north = tree.place - tile.north * LAND_TILE
         val isNear = land.corner(floor(tree.x / LAND_CELL).toInt(), floor(tree.place / LAND_CELL).toInt()).fromRoad < NEAR_TREE
         // Straight beside the road, as the box that one runs into
-        if (tree.kind == ObstacleKind.HOUSE) return@forEach standing(cornerAt(tile, east, north), turn = -roadHeadingAt(tree)) { house(RacerStyle, FarmHouses.random(random)) }
+        if (tree.kind == ObstacleKind.HOUSE) return standing(cornerAt(tile, east, north), turn = frontToRoad(tree)) { house(RacerStyle, FarmHouses.random(random)) }
+        if (tree.kind == ObstacleKind.TRACTOR) return standing(cornerAt(tile, east, north), turn = -roadHeadingAt(tree)) { farmTractor(RacerStyle) }
         standing(cornerAt(tile, east, north) - Point3(0f, TREE_INTO_GROUND, 0f), turn = random.between(0f, 2 * PI.toFloat())) {
             when {
+                isInOrchard -> appleTree(RacerStyle, random, OrchardLeaves.random(random))
                 !isNear -> farSpruce(random, random.between(8f, 15f))
                 random.nextFloat() < LEAF_TREES -> leafTree(random, random.between(6f, 11f), isNear = false)
+                random.nextFloat() < POPLARS -> standing(Point3.Zero, size = random.between(1.1f, 1.6f)) { poplar(RacerStyle, OrchardLeaves.random(random)) }
                 else -> spruce(random, random.between(8f, 15f))
             }
         }
     }
 
     /**
-     * The direction of the road next to a [house], in radians to the right of the north.
+     * The bales and the cart of hay on a [tile].
+     * Keywords: hay, bales, cart, tile, land, field
+     */
+    private fun hay(tile: LandTile): List<FieldThing> = land.treesOn(tile.east, tile.north).filter { it.kind.isHay }.map { hay ->
+        val isCart = hay.kind == ObstacleKind.HAY_CART
+        FieldThing(if (isCart) FieldKind.HAY_CART else FieldKind.HAY, hay.id, inWorld(hay.x, hay.place), turn = if (isCart) -roadHeadingAt(hay) else Random(hay.id).between(0f, 2 * PI.toFloat()))
+    }
+
+    /**
+     * The cows on a [tile]. They are only in the picture, so no rule knows them.
+     * Keywords: cows, herd, meadow, animals, tile, land
+     */
+    private fun herd(tile: LandTile): List<FieldThing> {
+        val random = Random(chosenFrom(road.seed, tile.east * 100_003L + tile.north, Int.MAX_VALUE))
+        if (random.nextInt(100) >= HERDS_IN_PERCENT) return emptyList()
+        val standing = land.treesOn(tile.east, tile.north)
+        val east = (tile.east + random.nextDouble()) * LAND_TILE
+        val north = (tile.north + random.nextDouble()) * LAND_TILE
+        return List(random.nextInt(HerdSize.first, HerdSize.last + 1)) { number ->
+            val x = east + random.between(-HERD_WITHIN, HERD_WITHIN)
+            val place = north + random.between(-HERD_WITHIN, HERD_WITHIN)
+            val turn = random.between(0f, 2 * PI.toFloat())
+            val isFree = standing.none { hypot(it.x - x, it.place - place) < if (it.kind == ObstacleKind.HOUSE) COW_FROM_HOUSE else COW_FROM_OTHERS }
+            if (!isFree || !land.hasRoomFor(x, place, COW_FROM_ROAD, STEEPEST_WITH_COWS) || land.fieldAt(floor(x / LAND_CELL).toInt(), floor(place / LAND_CELL).toInt()) != null) return@List null
+            val spot = MapSpot(x, place)
+            FieldThing(FieldKind.COW, number, inWorld(x, place), turn, riseEast = land.slopeTowards(spot, heading = PI / 2).toFloat(), riseSouth = -land.slopeTowards(spot, heading = 0.0).toFloat())
+        }.filterNotNull()
+    }
+
+    /** On the ground after so many meters to the [east] and to the [north], in the world of the picture. */
+    private fun inWorld(east: Double, north: Double) = Point3(east.toFloat(), land.heightAt(east, north).toFloat(), -north.toFloat())
+
+    /**
+     * How far a [house] is turned so that its front looks at the road, in radians.
+     * Keywords: house, front, road, turn, face
+     */
+    private fun frontToRoad(house: Obstacle): Float {
+        val heading = roadHeadingAt(house)
+        val side = course.toRoad(house.x, house.place, around = placeNear(house)).x
+        return (if (side > 0) -PI.toFloat() else PI.toFloat()) / 2 - heading
+    }
+
+    private fun placeNear(thing: Obstacle): Double = land.corner(floor(thing.x / LAND_CELL).toInt(), floor(thing.place / LAND_CELL).toInt()).place
+
+    /**
+     * The direction of the road next to a [house] or something else on the land, in radians to the right of the north.
      * Keywords: house, road, heading, direction, turn
      */
     private fun roadHeadingAt(house: Obstacle): Float {
-        course.toRoad(house.x, house.place, around = land.corner(floor(house.x / LAND_CELL).toInt(), floor(house.place / LAND_CELL).toInt()).place)
+        course.toRoad(house.x, house.place, around = placeNear(house))
         return course.heading.toFloat()
     }
 

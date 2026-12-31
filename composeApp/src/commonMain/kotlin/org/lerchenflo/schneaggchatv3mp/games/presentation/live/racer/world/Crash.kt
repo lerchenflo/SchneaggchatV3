@@ -53,6 +53,7 @@ internal fun CarDamage.take(crash: Crash) = when (crash.kind) {
     HitKind.LOG -> hitFront(crash.strength * LOG_DENT, aside = -crash.turns)
     HitKind.SCRAPE -> hitSide(side = if (crash.turns < 0f) 1 else -1, SCRAPE_DENT)
     HitKind.RAIL -> hitSide(side = if (crash.turns < 0f) 1 else -1, RAIL_DENT)
+    HitKind.HAY -> Unit
 }
 
 /** [aside]: where the other car is, from -1 (left) to 1 (right). */

@@ -75,11 +75,11 @@ sealed class Drive(status: DriverStatus, protected val startsAt: Long) {
     }
 
     /**
-     * One more for the result, if a hit of this [kind] is a crash.
+     * One more for the result, if a hit of this [kind] is a crash. The side of something, a rail and hay are none.
      * Keywords: count, crash, hit, result, statistics
      */
     internal fun countCrash(kind: HitKind) {
-        if (kind != HitKind.SCRAPE && kind != HitKind.RAIL) crashes++
+        if (kind != HitKind.SCRAPE && kind != HitKind.RAIL && kind != HitKind.HAY) crashes++
     }
 
     /** How high above the land it flies after a ramp or a crest, in meters. */

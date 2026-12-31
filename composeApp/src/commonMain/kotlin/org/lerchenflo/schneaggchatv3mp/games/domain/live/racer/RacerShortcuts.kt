@@ -190,10 +190,19 @@ enum class ObstacleKind(val halfWidth: Double, val halfLength: Double) {
 
     /** Only on the open land. */
     HOUSE(halfWidth = 4.0, halfLength = 4.0),
+
+    /** Stands beside a house, as solid as a tree. */
+    TRACTOR(halfWidth = 0.9, halfLength = 1.6),
+
+    /** A round bale. Like the cart full of hay it bursts and only costs speed. */
+    HAY(halfWidth = 0.75, halfLength = 0.75),
+    HAY_CART(halfWidth = 0.9, halfLength = 1.4);
+
+    val isHay: Boolean get() = this == HAY || this == HAY_CART
 }
 
 /** What can lie on a way. */
-private val ON_WAYS = listOf(ObstacleKind.TREE, ObstacleKind.LOG, ObstacleKind.MUD)
+val ON_WAYS = listOf(ObstacleKind.TREE, ObstacleKind.LOG, ObstacleKind.MUD)
 
 /** [x] and [place] as those of a car. [id] is another one for every obstacle of a race. */
 class Obstacle(val id: Int, val kind: ObstacleKind, val place: Double, val x: Double)

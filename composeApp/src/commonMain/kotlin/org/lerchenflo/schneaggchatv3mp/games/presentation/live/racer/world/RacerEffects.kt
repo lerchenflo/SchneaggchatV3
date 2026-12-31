@@ -21,6 +21,10 @@ private const val SMOKE_DRIVES_ALONG = 0.93f
 /** Of the speed of the car: whatever flies off is slowed down by the air at once. */
 private const val PARTS_KEEP_SPEED = 0.45f
 
+/** How much hay flies out of a bale, and how much of the speed of the car it gets. */
+private const val HAY_PARTS = 48
+private const val HAY_KEEPS_SPEED = 0.6f
+
 /** Everything that flies around the cars. */
 internal class RacerEffects(stage: RunnerStage) {
     private val sparks = ParticlesView(stage, stage.mesh(sparkShape()), MetalSparks)
@@ -28,11 +32,12 @@ internal class RacerEffects(stage: RunnerStage) {
     private val engineSmoke = ParticlesView(stage, stage.mesh(smokeShape(EngineSmokeColor)), Smoke, stage.glass)
     private val flames = ParticlesView(stage, stage.mesh(flameShape()), Flames)
     private val parts = ParticlesView(stage, stage.mesh(partShape()), BrokenParts)
+    private val straw = ParticlesView(stage, stage.mesh(strawShape()), Straw)
     private val splinters = ParticlesView(stage, stage.mesh(splinterShape()), Splinters)
 
     /** [seconds]: with slow motion. */
     fun show(seconds: Float, eye: Point3) {
-        listOf(sparks, smoke, flames, parts, splinters).forEach { it.show(seconds) }
+        listOf(sparks, smoke, flames, parts, straw, splinters).forEach { it.show(seconds) }
         engineSmoke.show(seconds, clearAround = eye)
     }
 
@@ -47,6 +52,12 @@ internal class RacerEffects(stage: RunnerStage) {
         parts.burst((14 * crash.strength).toInt(), x, y, z, speed * PARTS_KEEP_SPEED)
         splinters.burst((26 * crash.strength).toInt(), x, y, z, speed * PARTS_KEEP_SPEED)
     }
+
+    /**
+     * A bale of hay bursts at the front of a [car].
+     * Keywords: hay, straw, bale, burst, particles, front
+     */
+    fun hay(car: DriverFigure, speed: Float) = car.placeOn(aside = 0f, ahead = car.length / 2).let { straw.burst(HAY_PARTS, it.x, it.y + BONNET_HEIGHT, it.z, speed * HAY_KEEPS_SPEED) }
 
     /** [side]: 1 along its right one. */
     fun scrape(car: DriverFigure, side: Float, count: Int, speed: Float) =

@@ -12,7 +12,7 @@ import kotlin.math.sqrt
  * HEAD_ON: an oncoming vehicle, see [isDeadly]. REAR: into a slower one of the own side, a wreck, or one out of control. SCRAPE: along the side of a vehicle.
  * RAIL: along the edge of the road or of a shortcut. TREE and LOG: something that stands or lies on a shortcut.
  */
-enum class HitKind { HEAD_ON, REAR, SCRAPE, RAIL, TREE, LOG }
+enum class HitKind { HEAD_ON, REAR, SCRAPE, RAIL, TREE, LOG, HAY }
 
 /**
  * How much a crash costs, chosen in the lobby: [share] of the speed, control and boost that a HARD one takes away, [damageShare] of the
@@ -26,7 +26,7 @@ enum class CrashImpact(val share: Double, val deadlyFrom: Double?, val damageSha
     HARD(share = 1.0, deadlyFrom = 0.5),
 }
 
-/** [vehicle] is only there when it was one, [obstacle] with a TREE or LOG. [strength] as in [hitStrength] or [obstacleStrength]. */
+/** [vehicle] is only there when it was one, [obstacle] with a TREE, LOG or HAY. [strength] as in [hitStrength] or [obstacleStrength]. */
 class Hit(val at: Long, val kind: HitKind, val vehicle: Vehicle?, val strength: Double, val obstacle: Obstacle? = null) {
     val id: Int? get() = vehicle?.id ?: obstacle?.id
 }
@@ -175,8 +175,8 @@ fun obstacleStrength(state: CarState, car: CarValues, obstacle: Obstacle): Doubl
 fun speedAfterTree(speed: Double, strength: Double, impact: CrashImpact): Double = speed + (speed * (1 - strength) * (1 - strength) - speed) * impact.share
 
 /**
- * The speed after a log was driven over with this [strength], 0 to 1, with the sign it had before.
- * Keywords: log, bump, speed, slower, shortcut
+ * The speed after a log or a bale was driven over with this [strength], 0 to 1, with the sign it had before.
+ * Keywords: log, hay, bump, speed, slower, shortcut
  */
 fun speedAfterLog(speed: Double, strength: Double, impact: CrashImpact): Double = speed * (1 - LOG_COSTS * strength * impact.share)
 
