@@ -19,6 +19,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.car
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.coach
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.rampTruck
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.rampTruckAxles
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.roofLoad
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.RoofLoadLook
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.track
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.trailer
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.truck
@@ -150,6 +152,7 @@ private fun MeshBuilder.lightOnRoad(x: Float, from: Float) = quad(
 private const val VAN_SIZE = 1.15f
 private const val VAN_ROOF = 1.9f * VAN_SIZE
 internal val VAN_LENGTH = CityVan.length * VAN_SIZE
+private val VanLoad = RoofLoadLook(rack = WorldColors.steel, crate = WorldColors.crate, crateTop = WorldColors.crateTop, band = WorldColors.crateBand)
 
 /** To dodge: with its load too high to jump over. */
 internal fun vanShape(isOncoming: Boolean): MeshShape = meshShape {
@@ -157,22 +160,6 @@ internal fun vanShape(isOncoming: Boolean): MeshShape = meshShape {
         car(CityVan, Detail.SIMPLE)
         for (along in listOf(CityVan.frontAxle, CityVan.rearAxle)) standing(Point3(0f, CityVan.wheel.radius, along)) { axle(CityVan.wheel, CityVan.track(), Detail.SIMPLE) }
     }
-    vanLoad()
+    roofLoad(VanLoad, roof = VAN_ROOF, top = BLOCK_HEIGHT.toFloat(), middle = -VAN_LENGTH / 2, length = VAN_LENGTH * 0.72f)
     if (isOncoming) for (side in listOf(-1f, 1f)) lightOnRoad(side * 0.6f, from = 0.1f)
-}
-
-/** Crates on the roof, tied down. */
-private fun MeshBuilder.vanLoad() {
-    val rack = VAN_ROOF + 0.04f
-    val length = VAN_LENGTH * 0.72f
-    val middle = -VAN_LENGTH / 2
-    for (side in listOf(-1f, 1f)) box(Point3(side * 0.72f, VAN_ROOF - 0.06f, middle), 0.07f, 0.13f, length, WorldColors.steel)
-    val height = BLOCK_HEIGHT.toFloat() - rack
-    val front = length * 0.56f
-    box(Point3(0f, rack, middle - (length - front) / 2), 1.5f, height * 0.78f, front - 0.05f, WorldColors.crate, topColor = WorldColors.crateTop)
-    box(Point3(0f, rack, middle + front / 2), 1.42f, height, length - front - 0.05f, WorldColors.crate, topColor = WorldColors.crateTop)
-    for (z in listOf(middle - (length - front) / 2, middle + front / 2)) {
-        val top = if (z < middle) height * 0.78f else height
-        box(Point3(0f, rack, z), 1.54f, top + 0.02f, 0.12f, WorldColors.crateBand)
-    }
 }

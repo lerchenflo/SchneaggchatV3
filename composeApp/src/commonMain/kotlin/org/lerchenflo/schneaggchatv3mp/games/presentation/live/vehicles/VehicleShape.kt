@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles
 
+import androidx.compose.ui.graphics.Color
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.MeshShape
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Point3
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.meshShape
@@ -45,6 +46,22 @@ internal class VehicleShape(
             shadow = contactShadow(form.width, form.length),
             axles = axles(form.wheel, form.track(), listOf(form.frontAxle, form.rearAxle), Detail.SIMPLE),
         )
+
+        /**
+         * A van of the traffic with crates on its roof, a simple one only.
+         * Keywords: van, crates, load, roof, traffic, shape
+         */
+        fun vanWithLoad() = VehicleShape(
+            body = meshShape {
+                car(Van, Detail.SIMPLE)
+                roofLoad(CratesOnVan, roof = VAN_ROOF, top = 3.1f, middle = 0.95f, length = 3.1f)
+            },
+            shadow = contactShadow(Van.width, Van.length),
+            axles = axles(Van.wheel, Van.track(), listOf(Van.frontAxle, Van.rearAxle), Detail.SIMPLE),
+        )
+
+        private const val VAN_ROOF = 2.27f
+        private val CratesOnVan = RoofLoadLook(rack = Color(0xFF5C6268), crate = Color(0xFF8F6B3E), crateTop = Color(0xFFA57F4F), band = Color(0xFF3D3429))
 
         fun truck(detail: Detail = Detail.FULL) = heavy(truckShape(detail), TruckAxles, TRUCK_LENGTH, detail)
 
