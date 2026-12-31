@@ -221,7 +221,8 @@ internal class RacerCamera(private val course: StageCourse?) {
      * Keywords: jump, teleport, fall, put back, camera, reset
      */
     private fun hasJumped(car: CarState, seconds: Float): Boolean {
-        val spot = Point3(car.x.toFloat(), 0f, toWorldZ(car.place)).let { course?.carry(it) ?: it }
+        // Seen from above: the height is that of the nearest road, on a pass that can be another one at any time
+        val spot = Point3(car.x.toFloat(), 0f, toWorldZ(car.place)).let { course?.carry(it) ?: it }.copy(y = 0f)
         val before = lastSpot
         lastSpot = spot
         return before != null && (spot - before).length > JUMPS_FROM + 2 * abs(car.pace).toFloat() * seconds

@@ -46,9 +46,27 @@ internal class StageCourse(private val road: RacerCourse) {
         matrix[offset + 14] -= road.north.toFloat()
     }
 
-    /** Writes a direction of the straight track into [target], as it is at the last place of the [road]: ahead goes uphill, to the right is always level. */
-    private fun turn(target: FloatArray, offset: Int, right: Float, up: Float, back: Float) {
-        val slope = road.slope.toFloat()
+    /**
+     * As [carry], but the slope of the road tilts nothing, the pose in [matrix] has its own: for a car on the open land, where another leg of a pass can be the nearest one at any time.
+     * Keywords: level, pose, matrix, slope, car, land, upright
+     */
+    fun carryLevel(matrix: FloatArray) {
+        road.goTo(-matrix[14].toDouble(), matrix[12].toDouble())
+        for (axis in 0 until 3) {
+            val column = axis * 4
+            turn(matrix, column, right = matrix[column], up = matrix[column + 1], back = matrix[column + 2], slope = 0f)
+        }
+        turn(matrix, 12, right = matrix[12] - road.middle.toFloat(), up = matrix[13], back = 0f, slope = 0f)
+        matrix[12] += road.east.toFloat()
+        matrix[13] += road.height.toFloat()
+        matrix[14] -= road.north.toFloat()
+    }
+
+    /**
+     * Writes a direction of the straight track into [target], as it is at the last place of the [road]: ahead goes uphill by the [slope], to the right is always level.
+     * Keywords: turn, direction, slope, road, matrix
+     */
+    private fun turn(target: FloatArray, offset: Int, right: Float, up: Float, back: Float, slope: Float = road.slope.toFloat()) {
         val aheadX = road.aheadEast.toFloat()
         val aheadZ = -road.aheadNorth.toFloat()
         val flat = 1f / sqrt(1f + slope * slope)

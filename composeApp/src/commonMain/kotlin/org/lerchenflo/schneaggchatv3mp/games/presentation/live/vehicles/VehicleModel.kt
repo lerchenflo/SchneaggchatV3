@@ -126,18 +126,18 @@ internal class VehicleFigure(stage: RunnerStage, private val model: VehicleModel
 
     /**
      * [turn] 0 drives towards -z. [driven]: meters since the last picture. [trailerTurn]: only for those with a trailer. The shadow lies on the ground: [ground] is its
-     * height, [groundPitch] and [groundRoll] how it is tilted.
+     * height, [groundPitch] and [groundRoll] how it is tilted. [isLevel]: all these angles are meant from the level and not from the road with its slope, a trailer always stands on the road.
      * Keywords: move, place, pose, vehicle, shadow, ground, slope
      */
     fun moveTo(
         x: Float, z: Float, y: Float = 0f, turn: Float = 0f, pitch: Float = 0f, roll: Float = 0f, driven: Float = 0f, steered: Float = 0f, trailerTurn: Float = turn,
-        ground: Float = 0f, groundPitch: Float = 0f, groundRoll: Float = 0f,
+        ground: Float = 0f, groundPitch: Float = 0f, groundRoll: Float = 0f, isLevel: Boolean = false,
     ) {
         this.x = x
         this.z = z
         this.turn = turn
-        body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll)
-        shadow.moveTo(x, ground + CONTACT_SHADOW_LIFT, z, turn = turn, pitch = groundPitch, roll = groundRoll, scaleX = (1f - (y - ground) / SHADOW_UNTIL_HEIGHT).coerceIn(0f, 1f))
+        body.moveTo(x, y, z, turn = turn, pitch = pitch, roll = roll, isLevel = isLevel)
+        shadow.moveTo(x, ground + CONTACT_SHADOW_LIFT, z, turn = turn, pitch = groundPitch, roll = groundRoll, scaleX = (1f - (y - ground) / SHADOW_UNTIL_HEIGHT).coerceIn(0f, 1f), isLevel = isLevel)
         rolled = (rolled + driven) % ROLLED_AT_MOST
         model.axles.forEachIndexed { index, axle -> axles[index].moveTo(axle.x, axle.radius, axle.at, turn = if (axle.isSteered) steered else 0f, pitch = -(rolled / axle.radius) % FULL_TURN) }
         trailer?.run { vehicle.moveTo(x + sin(turn) * hitch, z + cos(turn) * hitch, turn = trailerTurn, driven = driven) }

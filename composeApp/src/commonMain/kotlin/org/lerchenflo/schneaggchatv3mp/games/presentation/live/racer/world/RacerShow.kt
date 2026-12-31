@@ -124,9 +124,9 @@ internal class RacerShow(private val stage: RunnerStage, private val input: Race
         val spot = map.toMap(state.place, state.x)
         val road = map.slope.toFloat()
         val height = map.height.toFloat()
-        if (race.rules.hasRails || race.rules.groundOf(state) != CarGround.LAND) return SlopeUnder(ahead = road + if (drive.rampHeight > 0) RAMP_SLOPE.toFloat() else 0f, right = 0f, road, height)
+        if (race.rules.hasRails || race.rules.groundOf(state) != CarGround.LAND) return SlopeUnder(ahead = road + if (drive.rampHeight > 0) RAMP_SLOPE.toFloat() else 0f, right = 0f, height)
         val heading = map.heading
-        return SlopeUnder(ground.slopeTowards(spot, heading).toFloat(), ground.slopeTowards(spot, heading + PI / 2).toFloat(), road, height) { right, ahead -> landBelow(state, right, ahead) }
+        return SlopeUnder(ground.slopeTowards(spot, heading).toFloat(), ground.slopeTowards(spot, heading + PI / 2).toFloat(), height) { right, ahead -> landBelow(state, right, ahead) }
     }
 
     private fun isInTunnel(state: CarState): Boolean =

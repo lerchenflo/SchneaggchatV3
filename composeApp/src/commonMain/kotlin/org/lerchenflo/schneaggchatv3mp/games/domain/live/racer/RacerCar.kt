@@ -112,7 +112,8 @@ fun CarState.movedOnMap(ahead: Double, aside: Double, course: RacerCourse, short
     // Also from the land one can get onto a way, where it leaves the road or joins it. Until the car is really beside it, it keeps the numbers of the road
     val way = shortcuts.at(to.place) ?: return onRoad
     val onWay = course.toWay(way, east, north, around = way.alongAt(to.place), endsAfter = 0.0) ?: return onRoad
-    return onWay(way, onWay).turnedBy(wrapped(heading - course.heading))
+    // Beside the edge of the way its numbers are no longer those of the way, the car would be out at the fence
+    return onWay(way, onWay).takeIf { shortcuts.holds(it.place, it.x) }?.turnedBy(wrapped(heading - course.heading)) ?: onRoad
 }
 
 /**
@@ -641,7 +642,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
             climb = 0.0
             return
         }
-        val falling = climb - FALLS * seconds
+        val slowed = if (isFlying) (climb - FREE_CLIMB).coerceAtLeast(0.0) * AIR_SLOWS else 0.0
+        val falling = climb - (FALLS + slowed) * seconds
         val height = before + airHeight + falling * seconds
         if (height > ground) {
             leavesGround = (height - ground - airHeight - fallenOffRamp) / seconds
@@ -650,7 +652,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         } else {
             airHeight = 0.0
             // The ground is made of flat triangles: without the springs every edge between two would throw the car
-            val rises = ((ground - before) / seconds).coerceAtMost(STEEPEST_CLIMB)
+            val rises = ((ground - before) / seconds).coerceAtMost(if (ramp != null) FREE_CLIMB else STEEPEST_CLIMB)
             climb += (rises - climb) * (seconds / SPRINGS_SECONDS).coerceAtMost(1.0)
         }
     }
@@ -977,7 +979,14 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
 
         /** Before every race, in milliseconds. */
         private const val LONG_AGO = Long.MIN_VALUE / 2
-        private const val STEEPEST_CLIMB = 7.0
+
+        /**
+         * In meters per second upwards. A car takes off with up to [STEEPEST_CLIMB], or it would stick to a street where the hill goes on behind it. In the air it soon loses what is
+         * above [FREE_CLIMB], in a second so many times that, or it would fly over half the pass. From a ramp truck it never gets more than that.
+         */
+        private const val STEEPEST_CLIMB = 16.0
+        private const val FREE_CLIMB = 7.0
+        private const val AIR_SLOWS = 20.0
 
         /** A bit harder than gravity, or a car would sail over every crest. In meters per second in a second. */
         private const val FALLS = 1.25 * GRAVITY

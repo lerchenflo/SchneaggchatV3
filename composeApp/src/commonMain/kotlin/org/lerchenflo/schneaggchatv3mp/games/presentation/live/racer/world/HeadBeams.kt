@@ -7,6 +7,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.RunnerStage
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.StageThing
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.tan
 
 /** Higher than the lamps are, so that more light falls on the road than on the cars ahead. */
 private const val BEAM_HEIGHT = 2.4f
@@ -25,10 +26,13 @@ internal class HeadBeams(stage: RunnerStage, daytime: Daytime, onVehicles: Float
     private val flashBeams = stage.beams(FLASH_ON_ROAD, FLASH_REACH, onVehicles)
 
     /**
-     * To a car whose middle is there, [y] above the road, and that points [turn] to the left, in radians.
-     * Keywords: headlights, beam, move, turn, car, light
+     * To a car whose middle is there, [y] above the road, and that points [turn] to the left, in radians. [pitch]: how far its nose points up from the level, null: along the road.
+     * Keywords: headlights, beam, move, turn, car, light, pitch
      */
-    fun moveTo(x: Float, z: Float, turn: Float = 0f, y: Float = 0f) = (beams + flashBeams).forEach { it.moveTo(x - sin(turn) * BEAM_AHEAD, y + BEAM_HEIGHT, z - cos(turn) * BEAM_AHEAD, turn = turn) }
+    fun moveTo(x: Float, z: Float, turn: Float = 0f, y: Float = 0f, pitch: Float? = null) {
+        val height = y + BEAM_HEIGHT + tan(pitch ?: 0f) * BEAM_AHEAD
+        (beams + flashBeams).forEach { it.moveTo(x - sin(turn) * BEAM_AHEAD, height, z - cos(turn) * BEAM_AHEAD, turn = turn, pitch = pitch ?: 0f, isLevel = pitch != null) }
+    }
 
     fun switch(isOn: Boolean, isFlashing: Boolean = false) {
         beams.forEach { it.isShown = isOn }

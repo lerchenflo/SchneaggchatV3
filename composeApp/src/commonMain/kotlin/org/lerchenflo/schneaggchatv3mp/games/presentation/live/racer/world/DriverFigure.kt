@@ -17,9 +17,8 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.Detail
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.vehicles.DriversEye
 import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.atan2
+import kotlin.math.atan
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -80,11 +79,10 @@ private const val LIES_ROLL = 1.45f
 private const val LIES_BELOW_SPEED = 4.0
 
 /**
- * How the ground under a car rises for every meter, [ahead] along the road there and [right] of it. [road]: how much the road itself rises there, everything in the
- * picture is tilted with that already. [roadHeight]: of the road above its start, in meters. [landAround]: only on the open land, how high it is above the road so many meters
- * to the right of the car and ahead of it along the road.
+ * How the ground under a car rises for every meter, [ahead] along the road there and [right] of it. [roadHeight]: of the road above its start, in meters.
+ * [landAround]: only on the open land, how high it is above the road so many meters to the right of the car and ahead of it along the road.
  */
-internal class SlopeUnder(private val ahead: Float, private val right: Float, val road: Float, val roadHeight: Float, private val landAround: ((Float, Float) -> Float)? = null) {
+internal class SlopeUnder(private val ahead: Float, private val right: Float, val roadHeight: Float, private val landAround: ((Float, Float) -> Float)? = null) {
     /** Neither road nor way. */
     val isLand: Boolean get() = landAround != null
 
@@ -214,7 +212,9 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         val onWheels = slope.liftFor(ground, state.turn.toFloat(), noseRise.value, sideRise.value, halfWidth = if (isMotorcycle) 0f else WHEELS_ASIDE)
         y = ground + lift + onWheels + abs(motion.pitch) * FRONT_WHEELS_AHEAD + sin(wheelie) * REAR_WHEEL_BEHIND
         frontWheels.follow(frontWheelsOf(drive), seconds)
-        val angle = -turn
+        // From the level and not from the road: when another leg of a pass becomes the nearest one, its slope is another one, and the car would turn in the picture
+        val nose = atan(noseRise.value)
+        val groundPitch = atan(slope.towards(-turn))
         val lean = if (!isMotorcycle) motion.roll else if (drive.isSpinning(now) && abs(state.speed) < LIES_BELOW_SPEED) LIES_ROLL else -motion.intoTurn
         val round = FULL_TURN * drive.trickShare.toFloat().let { it * it * (3 - 2 * it) }
         val flip = if (state.trick == Trick.BACKFLIP) round else if (state.trick == Trick.FRONT_FLIP) -round else 0f
@@ -222,9 +222,9 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         // It turns around its middle and not around its wheels
         val further = sin(flip) * TURNS_AROUND_HEIGHT
         car.moveTo(
-            x - sin(turn) * further, z - cos(turn) * further, y = y + (1 - cos(flip)) * TURNS_AROUND_HEIGHT, turn = turn + spin, pitch = tiltFor(noseRise.value, angle, slope.road) + motion.pitch + wheelie + flip, roll = tiltFor(sideRise.value, angle + HALF_PI, slope.road) + lean,
+            x - sin(turn) * further, z - cos(turn) * further, y = y + (1 - cos(flip)) * TURNS_AROUND_HEIGHT, turn = turn + spin, pitch = nose + motion.pitch + wheelie + flip, roll = rollFor(sideRise.value, nose) + lean,
             driven = (state.forward * seconds).toFloat(), steered = -frontWheels.value,
-            ground = land + ramp + if (isInAir) 0f else onWheels, groundPitch = tiltFor(slope.towards(angle), angle, slope.road), groundRoll = tiltFor(slope.towards(angle + HALF_PI), angle + HALF_PI, slope.road),
+            ground = land + ramp + if (isInAir) 0f else onWheels, groundPitch = groundPitch, groundRoll = rollFor(slope.towards(HALF_PI - turn), groundPitch), isLevel = true,
         )
         val isFlashing = drive.isFlashing(now)
         brakeLights.follow(drive, now, seconds)
@@ -232,7 +232,7 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
         car.switch(daytime.lights(brakeLights.isLit, isFlashing, signal))
         // Blinks as long as a second crash is not counted
         car.isShown = !drive.isProtected(now) || now / BLINK_MILLIS % 2 == 0L
-        beams?.moveTo(x, z, turn, y = ground)
+        beams?.moveTo(x, z, turn, y = ground, pitch = nose)
         beams?.switch(isOn = true, isFlashing)
     }
 
@@ -309,15 +309,10 @@ internal class DriverFigure(stage: RunnerStage, private val car: VehicleFigure, 
     }
 
     /**
-     * The angle in the picture, in radians, of something that rises by [rise] for every meter in a direction, [angle] to the right of the road. The picture is tilted with the
-     * slope of the [road] already.
-     * Keywords: tilt, angle, slope, road, picture, convert
+     * How far a car rolls whose ground rises by [side] to its right for every meter while its nose is up by [pitch], in radians from the level.
+     * Keywords: roll, side, tilt, angle, slope, ground
      */
-    private fun tiltFor(rise: Float, angle: Float, road: Float): Float {
-        val along = cos(angle)
-        val flat = 1f / sqrt(1f + road * road)
-        return atan2((rise - road * along) * flat, hypot((along + road * rise) * flat, sin(angle)))
-    }
+    private fun rollFor(side: Float, pitch: Float): Float = atan(side * cos(pitch))
 
     /** The hazard lights go over everything, and what the driver chose over what goes on by itself. */
     private fun signalOf(drive: Drive, chosen: Signal, now: Long): Signal {

@@ -19,7 +19,10 @@ internal class StageThing(private val engine: Engine, private val scene: Scene, 
             if (value) scene.addEntity(entity) else scene.remove(entity)
         }
 
-    /** Angles in radians, see [writePose]. */
+    /**
+     * Along the track, angles in radians, see [writePose]. [isLevel]: they are meant from the level, else from the track with its slope.
+     * Keywords: move, place, pose, track, tilt, level
+     */
     fun moveTo(
         x: Float,
         y: Float,
@@ -30,9 +33,10 @@ internal class StageThing(private val engine: Engine, private val scene: Scene, 
         scaleX: Float = 1f,
         scaleY: Float = scaleX,
         scaleZ: Float = scaleX,
+        isLevel: Boolean = false,
     ) {
         writePose(matrix, x, y, z, turn, pitch, roll, scaleX, scaleY, scaleZ)
-        if (!isAttached) course()?.carry(matrix)
+        if (!isAttached) course()?.run { if (isLevel) carryLevel(matrix) else carry(matrix) }
         writeTransform()
     }
 
