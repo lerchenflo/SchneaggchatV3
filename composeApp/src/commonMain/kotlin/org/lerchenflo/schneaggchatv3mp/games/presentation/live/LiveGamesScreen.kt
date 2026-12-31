@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,7 +137,7 @@ internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 fun LiveGamesRoot(
     /** Set after a tap on an invite: its lobby is joined right away. */
     invitedLobbyId: String?,
-    viewModel: LiveGamesViewModel = koinViewModel { parametersOf(invitedLobbyId) },
+    viewModel: LiveGamesViewModel = invitedViewModel(invitedLobbyId),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -196,6 +197,19 @@ fun LiveGamesRoot(
             if (gameId == LiveGameId.RACER_LIVE && state.lobby?.isBusy != true) RacerGarage(modifier) else LiveScenery(gameId = gameId, modifier = modifier)
         },
     )
+}
+
+/**
+ * The invite is only answered when the screen opens for the first time: once the system has killed the app, the
+ * restored screen would answer it again. One that is still open comes back as a card.
+ * Keywords: invite, lobby, view model, restore, process death, once
+ */
+@Composable
+private fun invitedViewModel(invitedLobbyId: String?): LiveGamesViewModel {
+    var isInviteTaken by rememberSaveable { mutableStateOf(false) }
+    val viewModel = koinViewModel<LiveGamesViewModel> { parametersOf(invitedLobbyId.takeUnless { isInviteTaken }) }
+    LaunchedEffect(Unit) { isInviteTaken = true }
+    return viewModel
 }
 
 /** [match] shows the running game over the whole screen. [scenery]: on top of the lobby, there a game can show something of its own. */
