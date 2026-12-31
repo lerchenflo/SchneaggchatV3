@@ -21,10 +21,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 - `chat-35` · L · Send documents: **in work on the first PC, not for the other one** (user, 2026-12-31) (chat.md)
 
-**In work here, not for the session on the other PC** (user, 2026-12-28): leave all files of Snail Rush alone.
-
-- `game-109` · L · Snail Rush: better look and feel, setting for the lanes, app and server (games.md)
-
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. The driving of Brennerautobahn is finished and accepted, leave it as it is. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
 - `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
@@ -32,18 +28,12 @@ When the user says "pick next todo", never start on your own: interview the user
 - `game-118` · S · no code · Brennerautobahn: guard rails on or off by default (games.md)
 - `game-119` · M · Brennerautobahn: tune the computer drivers, server work (games.md)
 
-
-**When the Tarock branches are there** (user, 2026-12-28; "Test game session" and server session, not the other PC):
-
-
 **Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
 
 - `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
 - `chat-35` · L · Send documents (chat.md)
 - `chat-29` · L · View-once messages and media (chat.md)
-- `event-6` · S · An event stays until it is over, not only until it starts; server and app (events.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
-- `game-12` · L · Schneaggguess (geo guesser), plan `docs/geoguesser-plan.md` (games.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -84,7 +74,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 - `chat-2` · M · Paste images and keyboard stickers into the chat bar (chat.md)
 - `noti-1` · M · iOS: reply and "Mark as read" directly from a message notification, like Android (notifications.md)
-- `game-1` · L · New game: Honeycomb puzzle / Wabenrätsel (games.md)
 
 ## For the other session: games and birthday presents (user, 2026-12-24)
 
