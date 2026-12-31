@@ -36,6 +36,7 @@ When the user says "pick next todo", never start on your own: interview the user
 - `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
 - `chat-35` · L · Send documents (chat.md)
 - `chat-29` · L · View-once messages and media (chat.md)
+- `chat-2` · M · Paste images, files and keyboard stickers into the chat bar, after `chat-35` and `chat-29`; tested here first, then an own library (chat.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, on the other PC (games.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 
@@ -76,7 +77,6 @@ Not for the night, needs the user: `game-19` (server release, proxy, real push, 
 
 **Next important** (user, 2026-11-17/18): the items below (the "User names by id" follow-ups are done, 2026-11-20); their order does not matter (user, 2026-11-18), the feedback contribute popup and the feedback tab badges are important. Each needs an interview before building; the open questions are listed in each item. Build one item at a time and don't commit, so the user can review (user, 2026-11-17).
 
-- `chat-2` · M · Paste images and keyboard stickers into the chat bar (chat.md)
 - `noti-1` · M · iOS: reply and "Mark as read" directly from a message notification, like Android (notifications.md)
 
 ## For the other session: games and birthday presents (user, 2026-12-24)
