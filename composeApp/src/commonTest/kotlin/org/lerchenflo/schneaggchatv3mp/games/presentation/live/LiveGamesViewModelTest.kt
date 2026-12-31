@@ -66,6 +66,16 @@ class LiveGamesViewModelTest {
         assertThat(viewModel.state.value.typedChat).isEqualTo("")
     }
 
+    @Test
+    fun `an invite ends the search for a friend`() = runViewModelTest(viewModels) {
+        val viewModel = createViewModel()
+
+        viewModel.onAction(LiveGamesAction.OnFriendSearchChange("clar"))
+        viewModel.onAction(LiveGamesAction.OnFriendInvite("clara"))
+
+        assertThat(viewModel.state.value.friendSearchQuery).isEqualTo("")
+    }
+
     private fun createViewModel() = viewModels.add(
         LiveGamesViewModel(
             invitedLobbyId = null,
