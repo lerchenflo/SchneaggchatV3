@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.material.icons.Icons
@@ -32,6 +33,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +53,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.semantics.contentType
+import androidx.compose.ui.semantics.password
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -71,6 +74,11 @@ import schneaggchatv3mp.composeapp.generated.resources.password
 import schneaggchatv3mp.composeapp.generated.resources.password_forgotten
 import schneaggchatv3mp.composeapp.generated.resources.sign_up
 
+/**
+ * Text field of the login and sign-up screens with a [label] above and [errortext] below it. With [KeyboardType.Password] the text is hidden until the user taps the eye.
+ * [visiblePasswordTransformation] styles a password while it is visible.
+ * Keywords: text field, input, password, login, signup, error, label
+ */
 @Composable
 fun InputTextField(
     value: String,
@@ -87,10 +95,21 @@ fun InputTextField(
     // What the field holds for password managers (autofill and saving logins), null: nothing to fill
     contentType: ContentType? = null,
     modifier: Modifier = Modifier,
-    maxLines: Int = 100
+    maxLines: Int = 100,
+    visiblePasswordTransformation: OutputTransformation? = null
 ) {
     var isPasswordVisible by remember {
         mutableStateOf(false)
+    }
+    var hasFocus by remember { mutableStateOf(false) }
+    var refocusAfterToggle by remember { mutableStateOf(false) }
+    val ownFocusRequester = remember { FocusRequester() }
+    val fieldFocus = focusRequester ?: ownFocusRequester
+
+    // Showing the password can swap the field for another one, which would close the keyboard
+    LaunchedEffect(isPasswordVisible) {
+        if (refocusAfterToggle) fieldFocus.requestFocus()
+        refocusAfterToggle = false
     }
 
     // The error shows only after a 1 s typing pause or when the field loses focus
@@ -114,15 +133,15 @@ fun InputTextField(
         }
         Spacer(modifier = Modifier.height(6.dp))
 
-        // build the field modifier conditionally (only attach focusRequester if provided)
-        var fieldModifier = Modifier.fillMaxWidth()
-        if (focusRequester != null) {
-            fieldModifier = fieldModifier.focusRequester(focusRequester)
-        }
+        // build the field modifier conditionally
+        var fieldModifier = Modifier.fillMaxWidth().focusRequester(fieldFocus)
         if (contentType != null) {
             fieldModifier = fieldModifier.semantics { this.contentType = contentType }
         }
-        fieldModifier = fieldModifier.onFocusChanged { delayedError.onFocusChanged(it.hasFocus) }
+        fieldModifier = fieldModifier.onFocusChanged {
+            hasFocus = it.hasFocus
+            delayedError.onFocusChanged(it.hasFocus)
+        }
         fieldModifier = fieldModifier.onPreviewKeyEvent { keyEvent ->
             // desktop Tab handling
             if (keyEvent.type == KeyEventType.KeyDown) {
@@ -178,7 +197,33 @@ fun InputTextField(
         }
         val shape = RoundedCornerShape(10.dp)
 
-        if (keyboardType == KeyboardType.Password) {
+        val passwordVisibilityButton: @Composable () -> Unit = {
+            PasswordVisibilityButton(
+                isPasswordVisible = isPasswordVisible,
+                onClick = {
+                    refocusAfterToggle = hasFocus
+                    isPasswordVisible = !isPasswordVisible
+                }
+            )
+        }
+
+        if (keyboardType == KeyboardType.Password && isPasswordVisible && visiblePasswordTransformation != null) {
+            // A secure field can't style its text, so the visible password is in a normal one
+            OutlinedTextField(
+                state = textFieldState,
+                modifier = fieldModifier.semantics { password() },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                outputTransformation = visiblePasswordTransformation,
+                colors = colors,
+                isError = visibleError != null,
+                placeholder = placeholder,
+                textStyle = MaterialTheme.typography.bodyLarge,
+                shape = shape,
+                keyboardOptions = keyboardOptions.copy(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
+                onKeyboardAction = onKeyboardAction,
+                trailingIcon = passwordVisibilityButton
+            )
+        } else if (keyboardType == KeyboardType.Password) {
             OutlinedSecureTextField(
                 state = textFieldState,
                 modifier = fieldModifier,
@@ -191,29 +236,7 @@ fun InputTextField(
                 shape = shape,
                 keyboardOptions = keyboardOptions,
                 onKeyboardAction = onKeyboardAction,
-                trailingIcon = {
-                    IconButton(
-                        onClick = {
-                            isPasswordVisible = !isPasswordVisible
-                        },
-                        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
-                    ){
-                        when {
-                            isPasswordVisible -> {
-                                Icon(
-                                    imageVector = Icons.Default.VisibilityOff,
-                                    contentDescription = "Hide password"
-                                )
-                            }
-                            !isPasswordVisible -> {
-                                Icon(
-                                    imageVector = Icons.Default.Visibility,
-                                    contentDescription = "Show password"
-                                )
-                            }
-                        }
-                    }
-                }
+                trailingIcon = passwordVisibilityButton
             )
         } else {
             OutlinedTextField(
@@ -239,6 +262,23 @@ fun InputTextField(
         }
     }
 
+}
+
+/**
+ * The eye at the end of a password field.
+ * Keywords: password, show, hide, eye, visibility, button
+ */
+@Composable
+private fun PasswordVisibilityButton(isPasswordVisible: Boolean, onClick: () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.pointerHoverIcon(PointerIcon.Hand)
+    ) {
+        Icon(
+            imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+            contentDescription = if (isPasswordVisible) "Hide password" else "Show password"
+        )
+    }
 }
 
 

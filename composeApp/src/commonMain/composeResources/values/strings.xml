@@ -93,7 +93,10 @@
     <string name="requirement_length">8 or more characters</string>
     <string name="requirement_digit">At least one number</string>
     <string name="requirement_special">At least one special character</string>
-    <string name="requirement_forbidden">Must not contain common or forbidden patterns</string>
+    <string name="requirement_forbidden">No easy parts like 123, password or qwerty</string>
+    <string name="password_part_digits_in_order">No digits in order, like 123</string>
+    <string name="password_part_keyboard_row">No keyboard rows, like qwerty</string>
+    <string name="password_part_easy_to_guess">No easy to guess parts, like password or test</string>
     <string name="password_missing_requirements">Missing: %1$s</string>
     <string name="logout">logout</string>
     <string name="are_you_sure_you_want_to_logout">Are you sure you want to log out?</string>

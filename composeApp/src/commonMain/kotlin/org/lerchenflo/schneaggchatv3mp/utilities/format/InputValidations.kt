@@ -10,6 +10,9 @@ import schneaggchatv3mp.composeapp.generated.resources.name_invalid_characters
 import schneaggchatv3mp.composeapp.generated.resources.name_reserved
 import schneaggchatv3mp.composeapp.generated.resources.name_too_long
 import schneaggchatv3mp.composeapp.generated.resources.name_too_short
+import schneaggchatv3mp.composeapp.generated.resources.password_part_digits_in_order
+import schneaggchatv3mp.composeapp.generated.resources.password_part_easy_to_guess
+import schneaggchatv3mp.composeapp.generated.resources.password_part_keyboard_row
 import schneaggchatv3mp.composeapp.generated.resources.requirement_digit
 import schneaggchatv3mp.composeapp.generated.resources.requirement_forbidden
 import schneaggchatv3mp.composeapp.generated.resources.requirement_length
@@ -117,9 +120,13 @@ enum class PasswordRequirement {
     SPECIAL,
     UPPERCASE,
     LOWERCASE,
+    NO_EASY_PARTS,
 }
 
-/** Every password rule and whether [password] meets it, in display order. */
+/**
+ * Every password rule and whether [password] meets it, in display order. An empty password meets none.
+ * Keywords: password, rules, requirements, check, strength, signup
+ */
 fun checkPasswordRequirements(password: String): Map<PasswordRequirement, Boolean> =
     PasswordRequirement.entries.associateWith { requirement ->
         when (requirement) {
@@ -128,39 +135,94 @@ fun checkPasswordRequirements(password: String): Map<PasswordRequirement, Boolea
             PasswordRequirement.SPECIAL -> password.any { !it.isLetterOrDigit() }
             PasswordRequirement.UPPERCASE -> password.any { it.isUpperCase() }
             PasswordRequirement.LOWERCASE -> password.any { it.isLowerCase() }
+            PasswordRequirement.NO_EASY_PARTS -> password.isNotEmpty() && findForbiddenPasswordParts(password).isEmpty()
         }
     }
 
-/** The text shown for a password rule. */
+/**
+ * The text shown for a password rule.
+ * Keywords: password, rule, requirement, text, label
+ */
 fun PasswordRequirement.toStringResource(): StringResource = when (this) {
     PasswordRequirement.LENGTH -> Res.string.requirement_length
     PasswordRequirement.DIGIT -> Res.string.requirement_digit
     PasswordRequirement.SPECIAL -> Res.string.requirement_special
     PasswordRequirement.UPPERCASE -> Res.string.requirement_uppercase
     PasswordRequirement.LOWERCASE -> Res.string.requirement_lowercase
+    PasswordRequirement.NO_EASY_PARTS -> Res.string.requirement_forbidden
 }
 
-// Easy to guess parts a password must not contain (app-side only, the server doesn't check them)
-private val FORBIDDEN_PASSWORD_PATTERNS = listOf(
-    "123", "234", "345", "456", "567", "678", "789", "890",
-    "987", "876", "765", "654", "543", "432", "321", "210",
-    "geheim", "test", "1234", "password", "qwerty", "asdfgh",
-    "zxcvbn", "letmein", "admin", "welcome", "111111", "abc123",
-    "passwort", "fortnite"
-)
+/** Why a part of a password is easy to guess, with the [patterns] it looks for (app-side only, the server doesn't check them). See [findForbiddenPasswordParts]. */
+enum class ForbiddenPasswordRule(val patterns: List<String>) {
+    DIGITS_IN_ORDER(
+        listOf(
+            "123", "234", "345", "456", "567", "678", "789", "890",
+            "987", "876", "765", "654", "543", "432", "321", "210",
+        )
+    ),
+    KEYBOARD_ROW(listOf("qwerty", "asdfgh", "zxcvbn")),
+    EASY_TO_GUESS(
+        listOf(
+            "geheim", "test", "password", "letmein", "admin", "welcome",
+            "111111", "abc123", "passwort", "fortnite",
+        )
+    ),
+}
 
-/** True when [password] contains an easy to guess part like "123" or "qwerty". */
-fun containsForbiddenPasswordPattern(password: String): Boolean =
-    FORBIDDEN_PASSWORD_PATTERNS.any { password.contains(it, ignoreCase = true) }
+/** The [range] of a password that is easy to guess and the [rule] it breaks. Found by [findForbiddenPasswordParts]. */
+data class ForbiddenPasswordPart(val range: IntRange, val rule: ForbiddenPasswordRule)
 
-suspend fun getMissingPasswordRequirements(password: String): List<String> {
-    val missing = checkPasswordRequirements(password)
+/**
+ * All easy to guess parts of [password] in the order they stand in it. Overlapping ones of the same rule are one part ("12345", not "123", "234" and "345").
+ * Keywords: password, forbidden, easy, guess, pattern, parts, weak
+ */
+fun findForbiddenPasswordParts(password: String): List<ForbiddenPasswordPart> {
+    val found = ForbiddenPasswordRule.entries.flatMap { rule -> rangesOf(rule, password).map { range -> ForbiddenPasswordPart(range, rule) } }
+    return found
+        .filterNot { (range) -> found.any { (other) -> other != range && range.first >= other.first && range.last <= other.last } }
+        .sortedBy { it.range.first }
+}
+
+/**
+ * Where the patterns of [rule] stand in [password], ignoring upper and lower case. Overlapping places are joined to one.
+ * Keywords: password, pattern, ranges, overlap, merge, find
+ */
+private fun rangesOf(rule: ForbiddenPasswordRule, password: String): List<IntRange> =
+    rule.patterns
+        .flatMap { pattern -> password.indices.filter { password.startsWith(pattern, it, ignoreCase = true) }.map { it until it + pattern.length } }
+        .sortedBy { it.first }
+        .fold(emptyList()) { joined, next ->
+            val last = joined.lastOrNull()
+            if (last == null || next.first > last.last) joined + listOf(next)
+            else joined.dropLast(1) + listOf(last.first..maxOf(last.last, next.last))
+        }
+
+/**
+ * One text for each [ForbiddenPasswordRule] that [password] breaks. It never names the part itself, so nobody can read a hidden password there. Empty when there is none.
+ * Keywords: password, forbidden, message, error, text, easy, guess
+ */
+suspend fun getForbiddenPasswordMessages(password: String): List<String> =
+    findForbiddenPasswordParts(password).map { it.rule }.distinct().map { rule -> getString(rule.toStringResource()) }
+
+/**
+ * The text shown when a password breaks this rule.
+ * Keywords: password, forbidden, rule, text, label
+ */
+private fun ForbiddenPasswordRule.toStringResource(): StringResource = when (this) {
+    ForbiddenPasswordRule.DIGITS_IN_ORDER -> Res.string.password_part_digits_in_order
+    ForbiddenPasswordRule.KEYBOARD_ROW -> Res.string.password_part_keyboard_row
+    ForbiddenPasswordRule.EASY_TO_GUESS -> Res.string.password_part_easy_to_guess
+}
+
+/**
+ * The texts of all rules [password] breaks. Easy to guess parts count as one rule, see [getForbiddenPasswordMessages] for which ones.
+ * Keywords: password, missing, requirements, rules, error, text
+ */
+suspend fun getMissingPasswordRequirements(password: String): List<String> =
+    checkPasswordRequirements(password)
         .filterValues { met -> !met }
         .keys
         .map { getString(it.toStringResource()) }
-    val forbidden = if (containsForbiddenPasswordPattern(password)) listOf(getString(Res.string.requirement_forbidden)) else emptyList()
-    return missing + forbidden
-}
 
 /** Why a user or group name is refused, see [validateName] and [validateUsername]. */
 enum class NameError {
