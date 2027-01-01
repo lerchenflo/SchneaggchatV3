@@ -19,8 +19,14 @@ sealed interface MessageAction {
     data class SeekAudio(val messageId: String, val position: Long) : MessageAction
 
     // Image actions
-    /** Tap on an image / voice message older than the auto-download window: load its file now. */
+    /** Tap on an image, voice message or file that is not on this device yet: load it now. */
     data class DownloadMedia(val message: Message) : MessageAction
+
+    // File actions, all three only for a file that is on this device
+    /** Opens it in another app at once, programs too (user, 2027-01-01). */
+    data class OpenFile(val message: Message) : MessageAction
+    data class ShareFile(val message: Message) : MessageAction
+    data class SaveFile(val message: Message) : MessageAction
 
 
     // Message actions (moving existing ones to be consistent)

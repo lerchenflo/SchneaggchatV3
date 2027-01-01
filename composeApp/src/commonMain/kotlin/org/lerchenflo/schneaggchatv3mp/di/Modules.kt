@@ -621,6 +621,8 @@ val sharedmodule = module{
             permissionsManager = get(),
             voiceFiles = get(),
             mediaDownloadTracker = get(),
+            shareUtils = get(),
+            appVersion = get(),
             chatId = chatId,
         )
 

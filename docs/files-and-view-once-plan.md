@@ -13,7 +13,7 @@ Status: approved 2026-12-31, in progress: step 5 (branch `files-view-once`). Thi
 - Before sending it says "Can be downloaded for 5 days". After sending there is no more note about it.
 - Every phone and computer downloads the file by itself, also on mobile data. A tap opens it in another app, "Save" puts it into Downloads (iPhone: Files), "Share" passes it on.
 - The server deletes it after 5 days, the phone keeps it. Whoever was offline longer sees "No longer available".
-- The app never runs a file. It shows the real ending and warns before opening programs (apk, exe, ...).
+- A tap opens every file at once, programs (apk, exe, ...) too, without a warning (user, 2027-01-01). Android: no permission to install an apk from the app (user), it has to be saved first. The bubble always shows the real ending. Save and Share are in the long press menu.
 
 ## View once: pictures, voice, text
 - One "1" button in the input bar for all three. It appears once there is something to send, hidden for files, off again after each send.
@@ -26,7 +26,7 @@ Status: approved 2026-12-31, in progress: step 5 (branch `files-view-once`). Thi
 ## Contract with the server (agreed with its session, 2026-12-31)
 Files:
 - `POST /messages/send/file`, multipart: part `file` (file name in UTF-8 and Content-Type on the part) and part `request` with `messageId` (null), `chatId`, `msgType` "FILE", `content` (caption or "", at most 10000), `answerId`, `clientMessageId`. Answer: the message.
-- Message: `file` with `name`, `size`, `mimeType`, else null. It stays when `mediaExpired` is true, so name and size can still be shown. The server cleans the name. `mimeType` is only what the sender claims: the program warning looks at the ending of the name.
+- Message: `file` with `name`, `size`, `mimeType`, else null. It stays when `mediaExpired` is true, so name and size can still be shown. The server cleans the name. `mimeType` is only what the sender claims, the app goes by the ending of the name.
 - `GET /messages/files/{id}`: always a download (`application/octet-stream`) with Content-Length for the progress. 410 expired, 404 unknown or not visible, 403 `CHAT_NOT_MEMBER`, 400 not a file message.
 - The caption can be edited with `POST /messages/edit`, like an image caption.
 - Deleted by the nightly run after 5 days, so in practice after 5 to 6.
@@ -58,7 +58,7 @@ Decided since (2027-01-01):
 5. **App, sending and loading:** next to the voice functions in `OfflineFirstMessageRepository.kt`; offline queue, automatic download, sweep of stray files, longer time limit (today 30 seconds).
 6. **App, platforms:** pick, open, save and share files on Android, iPhone and desktop. Own small picker, no new library.
 7. **App, sending screen:** "File" in `AddMediaMenu.kt`, preview with the 5-day note, size check before the upload.
-8. **App, file bubble:** icon, name, size, progress, warning, "No longer available".
+8. **App, file bubble:** icon, name, size, progress, "No longer available".
 9. **App, everywhere else:** chat list, quote, search, pushes on Android and iPhone, "Files" in shared content. Then you test files on your devices.
 
 ## Steps: view once
