@@ -14,19 +14,19 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.quote
-import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.exhausted
 import io.ktor.utils.io.readRemaining
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
-import kotlinx.io.Sink
+import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -63,6 +63,7 @@ class ServerClient(
     /**
      * GETs a large file straight into [fileName] in [directory], piece by piece, so it is never whole
      * in memory. The file only exists once it arrived completely. [onProgress]: see [progressListener].
+     * A full storage is [DataError.Unknown], not a network error: the app would count as offline.
      * Keywords: download, get, file, large, stream, pieces, save, storage, progress
      */
     suspend fun safeDownload(
@@ -82,7 +83,7 @@ class ServerClient(
                     onDownload(progressListener(onProgress))
                 }.execute { response ->
                     response.toDataResult(logger, request) {
-                        writeWholeFile(directory, fileName) { bodyAsChannel().writeTo(it) }
+                        saveBody(directory, fileName)
                     }
                 }
             }
@@ -142,12 +143,27 @@ internal fun progressListener(onProgress: (Float) -> Unit) = ProgressListener { 
 private const val DOWNLOAD_PIECE_BYTES = 64L * 1024
 
 /**
- * Writes everything this channel receives to [sink], in pieces of at most [DOWNLOAD_PIECE_BYTES].
- * Keywords: stream, channel, write, pieces, download, body
+ * Writes the body to [fileName] in [directory], in pieces of at most [DOWNLOAD_PIECE_BYTES]. Throws
+ * [IOException] only when the connection fails; a file that can't be written throws [IllegalStateException].
+ * Keywords: stream, body, write, pieces, download, save, storage full
  */
-private suspend fun ByteReadChannel.writeTo(sink: Sink) {
-    while (!exhausted()) {
-        readRemaining(DOWNLOAD_PIECE_BYTES).transferTo(sink)
+private suspend fun HttpResponse.saveBody(directory: String, fileName: String) {
+    var receiving = false
+    try {
+        writeWholeFile(directory, fileName) { sink ->
+            receiving = true
+            val body = bodyAsChannel()
+            while (!body.exhausted()) {
+                val piece = body.readRemaining(DOWNLOAD_PIECE_BYTES)
+                receiving = false
+                piece.transferTo(sink)
+                receiving = true
+            }
+            receiving = false
+        }
+    } catch (e: IOException) {
+        if (receiving) throw e
+        throw IllegalStateException("File not written: ${e.message}", e)
     }
 }
 
@@ -181,12 +197,13 @@ fun FormBuilder.appendStoredFile(
 }
 
 /**
- * The headers of a file part. The name is quoted, a quote or line break in it can't end the header.
+ * The headers of a file part. The name is quoted, a quote in it can't end the header; control characters
+ * are left out, Ktor refuses them.
  * Keywords: multipart, headers, file name, content type, quote
  */
 private fun filePartHeaders(fileName: String, contentType: String): Headers = Headers.build {
     append(HttpHeaders.ContentType, contentType)
-    append(HttpHeaders.ContentDisposition, "filename=${fileName.quote()}")
+    append(HttpHeaders.ContentDisposition, "filename=${fileName.filterNot { it.isISOControl() }.quote()}")
 }
 
 /** Appends the `profilepic` file part the server reads profile and group pictures from. */

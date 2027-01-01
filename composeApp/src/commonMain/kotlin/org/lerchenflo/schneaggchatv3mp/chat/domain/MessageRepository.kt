@@ -69,7 +69,11 @@ interface MessageRepository {
      */
     val fileProgress: StateFlow<Map<String, Float>>
 
-    /** Downloads every stored image and audio message's file that is missing locally. */
+    /**
+     * Downloads the file of every stored image, voice and file message that is missing on this device. Returns
+     * without waiting for the files of file messages, they can take minutes.
+     * Keywords: missing, media, download, pictures, voice, files
+     */
     suspend fun fetchMissingMessageMedia()
 
     // ─── Cleanup ──────────────────────────────────────────────────────────────

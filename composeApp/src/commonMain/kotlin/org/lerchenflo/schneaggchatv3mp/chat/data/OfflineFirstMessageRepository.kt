@@ -4,6 +4,7 @@ package org.lerchenflo.schneaggchatv3mp.chat.data
 
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -253,7 +254,11 @@ class OfflineFirstMessageRepository(
                     // Sync, socket and a tap can ask for the same file: whoever waited finds it here
                     val file = if (voiceFiles.exists(fileName)) DataResult.Success(Unit)
                     else messageRemoteDataSource.downloadFileOfFileMessage(messageId, voiceFiles.directory, fileName, onProgress).trackConnectivity()
-                    file.onSuccess { messageLocalDataSource.updateMediaPath(messageId, fileName) }
+                    file.onSuccess {
+                        // Its sender can delete the message while the file still loads
+                        if (messageLocalDataSource.getMessageById(messageId)?.deleted == false) messageLocalDataSource.updateMediaPath(messageId, fileName)
+                        else voiceFiles.delete(fileName)
+                    }
                 }
             }
             if (download is DataResult.Error) onMediaDownloadError(messageId, download.error, "File")
@@ -288,9 +293,7 @@ class OfflineFirstMessageRepository(
      * Keywords: missing, media, download, pictures, voice, files, sync
      */
     override suspend fun fetchMissingMessageMedia() {
-        externalScope.launch {
-            getFilesForMessageIds(linkOrListForDownload(messageLocalDataSource.getShownMessagesOfType(MessageType.FILE)))
-        }
+        startMissingFileDownloads()
 
         coroutineScope {
             val missingImageMessageIds = linkOrListForDownload(messageLocalDataSource.getShownMessagesOfType(MessageType.IMAGE))
@@ -306,6 +309,35 @@ class OfflineFirstMessageRepository(
             }
         }
     }
+
+    /** The download of missing files, null before the first one. */
+    @Volatile
+    private var missingFileDownloads: Job? = null
+
+    /** Missing files are not loaded by themselves before this moment, null = now. A tap always loads. */
+    @Volatile
+    private var missingFilesPausedUntil: TimeMark? = null
+
+    /**
+     * Downloads the missing files in the app scope. Does nothing while an earlier run still goes on, or within
+     * [FILE_RETRY_PAUSE] of one that left files missing: a broken download makes the app reconnect and sync
+     * again, which would start the same file from zero without a break.
+     * Keywords: missing, files, download, retry, pause, sync
+     */
+    private fun startMissingFileDownloads() {
+        if (missingFileDownloads?.isActive == true || missingFilesPausedUntil?.hasNotPassedNow() == true) return
+        missingFileDownloads = externalScope.launch {
+            getFilesForMessageIds(missingFileIds())
+            if (missingFileIds().isNotEmpty()) missingFilesPausedUntil = TimeSource.Monotonic.markNow() + FILE_RETRY_PAUSE
+        }
+    }
+
+    /**
+     * Ids of the file messages whose file should be here but is not, see [linkOrListForDownload].
+     * Keywords: missing, files, messages, ids, download
+     */
+    private suspend fun missingFileIds(): List<String> =
+        linkOrListForDownload(messageLocalDataSource.getShownMessagesOfType(MessageType.FILE))
 
     /**
      * Of these image, voice or file messages, the ids whose file must be downloaded. A file still on this
@@ -402,6 +434,7 @@ class OfflineFirstMessageRepository(
     override suspend fun deleteLocalMessage(localpk: Long) {
         val message = messageLocalDataSource.getMessageById(localpk)
         messageLocalDataSource.deleteMessage(localpk)
+        fileUploads.value[localpk]?.cancel()
         message?.let { deleteUnsentMedia(localpk, it.msgType) }
     }
 
@@ -519,6 +552,10 @@ class OfflineFirstMessageRepository(
     /** Files have their own line: one can upload for minutes, everything sent after it overtakes it (user, 2027-01-01). */
     private val sendFileLock = Mutex()
 
+    /**
+     * The line a message of [type] waits in.
+     * Keywords: send, lock, queue, order, file, message type
+     */
     private fun sendLock(type: MessageType): Mutex = if (type == MessageType.FILE) sendFileLock else sendMessageLock
 
     /**
@@ -704,18 +741,20 @@ class OfflineFirstMessageRepository(
                     }
 
                     is FileContent -> {
-                        val unsentFile = unsentFileName(localpkintern)
-                        withFileProgress(unsentFile) { onProgress ->
-                            messageRemoteDataSource.sendFileMessageToServer(
-                                chatId = chatId,
-                                path = voiceFiles.path(unsentFile),
-                                fileName = content.file.name,
-                                text = content.text,
-                                answerid = answerid,
-                                clientMessageId = clientMessageIdIntern,
-                                onProgress = onProgress,
-                            )
-                        }
+                        uploadUnlessDeleted(localpkintern) {
+                            val unsentFile = unsentFileName(localpkintern)
+                            withFileProgress(unsentFile) { onProgress ->
+                                messageRemoteDataSource.sendFileMessageToServer(
+                                    chatId = chatId,
+                                    path = voiceFiles.path(unsentFile),
+                                    fileName = content.file.name,
+                                    text = content.text,
+                                    answerid = answerid,
+                                    clientMessageId = clientMessageIdIntern,
+                                    onProgress = onProgress,
+                                )
+                            }
+                        } ?: return@withLock null
                     }
                 }.trackConnectivity()
 
@@ -752,6 +791,27 @@ class OfflineFirstMessageRepository(
             }
         }.await()
 
+    }
+
+    /** The running uploads of files by the local number of their message, so deleting it can stop them. */
+    private val fileUploads = MutableStateFlow<Map<Long, Job>>(emptyMap())
+
+    /**
+     * Runs [upload] for the unsent message [localPK]. Null when the user deleted the message meanwhile: the
+     * upload is stopped then, nobody gets the file.
+     * Keywords: upload, file, cancel, stop, delete, unsent
+     */
+    private suspend fun <T : Any> uploadUnlessDeleted(localPK: Long, upload: suspend () -> T): T? = coroutineScope {
+        val running = async { upload() }
+        fileUploads.update { it + (localPK to running) }
+        try {
+            running.await()
+        } catch (e: CancellationException) {
+            currentCoroutineContext().ensureActive() // The send itself was cancelled, not only the upload
+            null
+        } finally {
+            fileUploads.update { it - localPK }
+        }
     }
 
     /**
@@ -802,6 +862,10 @@ class OfflineFirstMessageRepository(
         )
     }
 
+    /**
+     * The type a message with this content gets.
+     * Keywords: message, content, type, convert
+     */
     private fun MessageContent.messageType(): MessageType = when (this) {
         is TextContent -> MessageType.TEXT
         is ImageContent -> MessageType.IMAGE
@@ -814,6 +878,10 @@ class OfflineFirstMessageRepository(
 
     private fun unsentVoiceName(localPK: Long) = "$UNSENT_MEDIA_PREFIX$localPK$VOICEMSG_FILE_NAME"
 
+    /**
+     * Name of the stored file of the unsent file message [localPK].
+     * Keywords: unsent, file, name, storage, queue
+     */
     private fun unsentFileName(localPK: Long) = "$UNSENT_MEDIA_PREFIX$localPK$SENTFILE_FILE_NAME"
 
     /**
@@ -924,14 +992,16 @@ class OfflineFirstMessageRepository(
     /**
      * Uploads the waiting [files] in the app scope: whoever empties the queue (the app start with its data
      * sync) does not wait minutes for them. Does nothing while an earlier upload still runs, or within
-     * [FILE_RETRY_PAUSE] of a failed one: the queue is run every few seconds, each time up to 25 MB.
+     * [FILE_RETRY_PAUSE] of one that left files waiting, whatever the error was: the queue is run every few
+     * seconds, and each try uploads up to 25 MB.
      * Keywords: offline, queue, files, upload, waiting, retry, pause
      */
     private fun startQueuedFiles(ownId: String, files: List<Message>, onError: suspend (DataError) -> Unit) {
         if (queuedFileSend?.isActive == true || filesPausedUntil?.hasNotPassedNow() == true) return
         queuedFileSend = externalScope.launch {
-            val finished = sendQueuedMessages(ownId, files, onError)
-            if (!finished) filesPausedUntil = TimeSource.Monotonic.markNow() + FILE_RETRY_PAUSE
+            sendQueuedMessages(ownId, files, onError)
+            val filesLeft = messageLocalDataSource.getUnsentMessages().any { it.msgType == MessageType.FILE }
+            if (filesLeft) filesPausedUntil = TimeSource.Monotonic.markNow() + FILE_RETRY_PAUSE
         }
     }
 
@@ -1253,7 +1323,7 @@ class OfflineFirstMessageRepository(
 /** Status of a media download whose file the server deleted (media retention, 60 days). */
 private const val HTTP_GONE = 410
 
-/** How long waiting files rest after an upload that failed, e.g. because the connection broke. */
+/** How long files rest after a run that could not upload or download all of them. */
 private val FILE_RETRY_PAUSE = 1.minutes
 
 /** How much of a picked file is in memory at once. */
