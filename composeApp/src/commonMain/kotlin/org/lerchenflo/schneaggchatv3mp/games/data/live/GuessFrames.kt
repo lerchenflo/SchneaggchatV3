@@ -110,6 +110,7 @@ data class PhotoDto(
     val photographer: String = "",
     val panorama: Boolean = false,
     val compassAngle: Double? = null,
+    val rotation: List<Double>? = null,
 )
 
 @Serializable
@@ -199,7 +200,7 @@ private fun GuessDto.toPlayerResult() = GuessPlayerResult(
     damage = damage,
 )
 
-private fun PhotoDto.toPhoto() = GuessLivePhoto(url, photographer, panorama, compassAngle)
+private fun PhotoDto.toPhoto() = GuessLivePhoto(url, photographer, panorama, compassAngle, rotation)
 
 private fun List<StandingDto>.toStandings() =
     map { GuessStanding(it.userId, it.place, it.totalPoints, it.health, it.eliminated) }

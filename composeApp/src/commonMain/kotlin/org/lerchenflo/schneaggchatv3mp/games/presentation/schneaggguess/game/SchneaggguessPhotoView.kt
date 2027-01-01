@@ -148,7 +148,7 @@ private fun BoxScope.PanoramaPhoto(
     val loadedImage = image ?: return
     if (isPanoramaShaped(loadedImage)) {
         val viewState = rememberPanoramaViewState()
-        PanoramaView(image = loadedImage, state = viewState)
+        PanoramaView(image = loadedImage, state = viewState, cameraRotation = photo.rotation)
         PhotoCompass(photo = photo, alignment = compassAlignment, panoramaState = viewState)
     } else {
         Image(
