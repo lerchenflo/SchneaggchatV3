@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -92,6 +93,7 @@ import schneaggchatv3mp.composeapp.generated.resources.shared_images
 import schneaggchatv3mp.composeapp.generated.resources.shared_links
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_audio
+import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_file
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_image
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_poll
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_system
@@ -581,6 +583,7 @@ private fun MessageType.labelRes(): StringResource = when (this) {
     MessageType.IMAGE -> Res.string.shared_messages_type_image
     MessageType.POLL -> Res.string.shared_messages_type_poll
     MessageType.AUDIO -> Res.string.shared_messages_type_audio
+    MessageType.FILE -> Res.string.shared_messages_type_file
     MessageType.SYSTEM -> Res.string.shared_messages_type_system
     MessageType.UNKNOWN -> Res.string.message_unknown_type
 }
@@ -594,6 +597,7 @@ private fun MessageType.icon(): ImageVector = when (this) {
     MessageType.IMAGE -> Icons.Default.Image
     MessageType.POLL -> Icons.Default.Poll
     MessageType.AUDIO -> Icons.Default.Mic
+    MessageType.FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
     MessageType.SYSTEM -> Icons.Default.Info
     MessageType.UNKNOWN -> Icons.Default.SystemUpdate
 }

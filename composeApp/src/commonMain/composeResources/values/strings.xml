@@ -1913,6 +1913,7 @@
     <string name="shared_messages_type_image">Images</string>
     <string name="shared_messages_type_poll">Polls</string>
     <string name="shared_messages_type_audio">Voice messages</string>
+    <string name="shared_messages_type_file">Files</string>
     <string name="shared_messages_type_system">System messages</string>
     <string name="shared_polls_subpoll_count">%1$s sub polls</string>
     <string name="go_to_message">Go to message</string>

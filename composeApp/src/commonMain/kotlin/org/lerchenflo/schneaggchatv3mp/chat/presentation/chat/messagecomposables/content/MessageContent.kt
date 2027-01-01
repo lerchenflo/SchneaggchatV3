@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
@@ -84,6 +85,8 @@ fun MessageContent(
             }
             //Contentrow
             Row {
+                // The pair AudioMessageContentView uses on the same bubble
+                val placeholderColor = if (mymessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 when(message.msgType){
                     MessageType.TEXT -> TextMessageContentView(
                         useMD = useMD,
@@ -123,6 +126,12 @@ fun MessageContent(
                         )
                     }
 
+                    MessageType.FILE -> MediaPlaceholder(
+                        icon = Icons.AutoMirrored.Outlined.InsertDriveFile,
+                        text = message.file?.name.orEmpty(),
+                        color = placeholderColor,
+                    )
+
                     // Unreachable - SYSTEM messages are rendered as a standalone
                     // MessageDisplayItem.SystemMessage in Chat.kt, never wrapped in a bubble.
                     MessageType.SYSTEM -> {}
@@ -130,8 +139,7 @@ fun MessageContent(
                     MessageType.UNKNOWN -> MediaPlaceholder(
                         icon = Icons.Outlined.SystemUpdate,
                         text = stringResource(Res.string.message_unknown_type),
-                        // The pair AudioMessageContentView uses on the same bubble
-                        color = if (mymessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = placeholderColor,
                     )
                 }
             }

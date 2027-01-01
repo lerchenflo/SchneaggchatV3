@@ -15,6 +15,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.SessionTerminator
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
+import org.lerchenflo.schneaggchatv3mp.chat.data.forSentFiles
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.network.auth.AuthSessionManager
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.SocketConnectionManager
@@ -105,14 +106,16 @@ class LocalSessionTerminator(
         }
 
     /**
-     * Pictures and voice messages of this account must not stay on the device for the next one.
+     * Pictures, voice messages and sent files of this account must not stay on the device for the next one.
      * Only on logout - "App broken" ([resetLocalData]) keeps them. Never throws.
+     * Keywords: logout, delete, media, pictures, voice, files, storage
      */
     private suspend fun deleteStoredMedia() {
         try {
             val pictures = pictureManager.deleteAllStoredPictures()
             val voiceMessages = voiceFiles.deleteAll()
-            loggingRepository.logInfo("Logout: deleted $pictures pictures and $voiceMessages voice messages")
+            val sentFiles = voiceFiles.forSentFiles().deleteAll()
+            loggingRepository.logInfo("Logout: deleted $pictures pictures, $voiceMessages voice messages and $sentFiles files")
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             loggingRepository.logError("Logout: deleting the stored media failed (${e.message})")

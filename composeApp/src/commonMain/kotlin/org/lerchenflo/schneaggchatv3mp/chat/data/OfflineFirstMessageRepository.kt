@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
+import org.lerchenflo.schneaggchatv3mp.SENTFILE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.VOICEMSG_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
@@ -284,10 +285,10 @@ class OfflineFirstMessageRepository(
         return database.chatDao().getChatById(chatId)?.membershipState == MembershipState.LEFT
     }
 
-    /** Whether the picture / voice file of this stored image or audio message is on this device. */
+    /** Whether the picture, voice or sent file of this stored message is on this device. */
     private fun Message.hasMediaFile(): Boolean = when (msgType) {
         MessageType.IMAGE -> pictureManager.checkImageExists(mediaPath.orEmpty())
-        MessageType.AUDIO -> voiceFiles.exists(mediaPath.orEmpty())
+        MessageType.AUDIO, MessageType.FILE -> voiceFiles.exists(mediaPath.orEmpty())
         else -> false
     }
 
@@ -647,6 +648,8 @@ class OfflineFirstMessageRepository(
 
     private fun unsentVoiceName(localPK: Long) = "$UNSENT_MEDIA_PREFIX$localPK$VOICEMSG_FILE_NAME"
 
+    private fun unsentFileName(localPK: Long) = "$UNSENT_MEDIA_PREFIX$localPK$SENTFILE_FILE_NAME"
+
     /**
      * Stores the file of an unsent image or voice message and its path in the row, so the chat shows it
      * right away. A file that can't be written (storage full) doesn't stop the send, only a later retry
@@ -701,13 +704,14 @@ class OfflineFirstMessageRepository(
     }
 
     /**
-     * Deletes the picture or voice file of the unsent message [localPK]; other types have none.
+     * Deletes the picture, voice or sent file of the unsent message [localPK]; other types have none.
      * Keywords: delete, unsent, media, file, picture, voice, queue
      */
     private suspend fun deleteUnsentMedia(localPK: Long, type: MessageType) {
         when (type) {
             MessageType.IMAGE -> pictureManager.deletePicture(unsentPictureName(localPK))
             MessageType.AUDIO -> voiceFiles.delete(unsentVoiceName(localPK))
+            MessageType.FILE -> voiceFiles.delete(unsentFileName(localPK))
             MessageType.TEXT, MessageType.POLL, MessageType.SYSTEM, MessageType.UNKNOWN -> {}
         }
     }
@@ -783,7 +787,8 @@ class OfflineFirstMessageRepository(
                             ?.let { audio -> AudioContent(audio = audio) }
                     }
 
-                    MessageType.SYSTEM, MessageType.UNKNOWN ->
+                    // FILE joins the types above with the sending of files, until then none is queued
+                    MessageType.FILE, MessageType.SYSTEM, MessageType.UNKNOWN ->
                         error("${m.msgType} messages only come from the server and are never queued locally as unsent")
                 }
 
