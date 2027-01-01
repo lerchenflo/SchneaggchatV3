@@ -35,8 +35,8 @@ import schneaggchatv3mp.composeapp.generated.resources.media_expired_file
 
 /**
  * A file message bubble: icon, name and size of the file, and the caption below. A file that is not on
- * this device yet is loaded with a tap; one the server deleted says so.
- * Keywords: message, bubble, file, document, name, size, download, caption
+ * this device yet is loaded with a tap, else a tap opens it in another app; one the server deleted says so.
+ * Keywords: message, bubble, file, document, name, size, download, open, caption
  */
 @Composable
 fun FileMessageContentView(
@@ -66,6 +66,7 @@ fun FileMessageContentView(
         useMD = useMD,
         myMessage = myMessage,
         onDownload = { onAction(MessageAction.DownloadMedia(message)) },
+        onOpen = { onAction(MessageAction.OpenFile(message)) },
         modifier = modifier,
     )
 }
@@ -84,6 +85,7 @@ private fun FileMessageBubble(
     useMD: Boolean,
     myMessage: Boolean,
     onDownload: () -> Unit,
+    onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val color = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
@@ -102,9 +104,7 @@ private fun FileMessageBubble(
             },
             loading = downloading,
             color = color,
-            modifier = if (canDownload) {
-                Modifier.clickable(enabled = !downloading, onClick = onDownload)
-            } else Modifier,
+            modifier = Modifier.clickable(enabled = !gone && !downloading, onClick = if (hasFile) onOpen else onDownload),
         )
 
         if (message.content.isNotEmpty()) {
@@ -137,11 +137,11 @@ private fun FileMessageBubblePreview() {
     SchneaggchatTheme {
         Surface(color = MaterialTheme.colorScheme.primaryContainer) {
             Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FileMessageBubble(message, "2", hasFile = true, downloading = false, inGroupChat = false, useMD = false, myMessage = true, onDownload = {})
-                FileMessageBubble(message, "2", hasFile = false, downloading = true, inGroupChat = false, useMD = false, myMessage = true, onDownload = {})
+                FileMessageBubble(message, "2", hasFile = true, downloading = false, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {})
+                FileMessageBubble(message, "2", hasFile = false, downloading = true, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {})
                 FileMessageBubble(
                     message.copy(content = "", mediaExpired = true), "2",
-                    hasFile = false, downloading = false, inGroupChat = false, useMD = false, myMessage = true, onDownload = {},
+                    hasFile = false, downloading = false, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {},
                 )
             }
         }

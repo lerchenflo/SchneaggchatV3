@@ -105,6 +105,8 @@ fun ChatMessageItem(
                 onAction(MessageAction.ToggleReaction(message.id ?: "", reaction))
                 showMessageOptionPopup = false
             },
+            onSaveFile = { onAction(MessageAction.SaveFile(message)) },
+            onShareFile = { onAction(MessageAction.ShareFile(message)) },
             readOnly = readOnly,
             modifier = Modifier.align(
                 if (message.myMessage) Alignment.TopEnd else Alignment.TopStart

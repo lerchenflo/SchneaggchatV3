@@ -29,8 +29,8 @@ interface ShareUtils {
 
     /**
      * Opens the file at [path], a stored file without its real name, as [fileName]: Android in the app the
-     * user picks, desktop in its usual app, iPhone in the system's preview. On desktop this starts a
-     * program, so never call it for one.
+     * user picks, desktop in its usual app, iPhone in the system's preview. A program starts at once on
+     * desktop, without a question (user, 2027-01-01).
      * @return false when there is no app for it or the file is gone
      * Keywords: open, file, view, preview, app
      */
