@@ -594,11 +594,16 @@
 
     <!-- Games -->
     <string name="games_dartcounter_title">Dartcounter</string>
+    <string name="games_dartcounter_keywords">darts, score, counter, 501, 301</string>
     <string name="games_undercover_title">Undercover</string>
+    <string name="games_undercover_keywords">spy, impostor, secret word, party, talking</string>
     <string name="games_stack_tower">Stack Tower</string>
+    <string name="games_stack_tower_keywords">Jenga, tower, blocks, stacking, building</string>
     <string name="games_morse_title">Morse</string>
+    <string name="games_morse_keywords">morse code, signals, letters, radio</string>
     <string name="games_morse_press_hint">Press · short / long −</string>
     <string name="games_coinflip_title">Coin Flip</string>
+    <string name="games_coinflip_keywords">coin, heads or tails, toss, decision, chance</string>
     <string name="games_coinflip_tails_label">Tails label</string>
     <string name="games_coinflip_tails_default">Tails</string>
     <string name="games_coinflip_heads">Heads</string>
@@ -606,6 +611,7 @@
     <string name="games_coinflip_flipping">Flipping…</string>
     <string name="games_coinflip_swipe_hint">Swipe up or tap the button to flip</string>
     <string name="games_fingerpicker_title">Finger Picker</string>
+    <string name="games_fingerpicker_keywords">choose, random, who starts, chance, chooser</string>
     <string name="games_fingerpicker_hint">Everyone place a finger on the screen</string>
     <string name="games_fingerpicker_holding">Hold still…</string>
     <string name="games_fingerpicker_result">%1$d fingers picked!</string>
@@ -648,8 +654,10 @@
     <string name="dartcounter_darts_left_format">%1$d darts left</string>
     <string name="dartcounter_double_in_hint">Hit a double to start scoring</string>
     <string name="games_jasscounter_title">Jass counter</string>
+    <string name="games_jasscounter_keywords">cards, points, score, Weis, Swiss</string>
     <string name="games_jasscounter_description">Count Jass points for any number of teams, with Weis, Stöck and Match</string>
     <string name="games_schneaggguess_title">Schneaggguess</string>
+    <string name="games_schneaggguess_keywords">GeoGuessr, map, place, photo, street, geography, world, guess</string>
     <string name="games_schneaggguess_description">Guess where a street photo was taken, with a daily challenge</string>
     <string name="schneaggguess_retry">Retry</string>
     <string name="schneaggguess_no_regions">No regions available right now</string>
@@ -954,6 +962,7 @@
     <!-- Bug Report Dialog -->
     <!-- Games: Yatzi -->
     <string name="games_yahtzee_title">Dice Poker</string>
+    <string name="games_yahtzee_keywords">Yahtzee, Kniffel, Yatzy, dice, roll, full house</string>
     <string name="yatzi_setup_title">Dice Poker Setup</string>
     <string name="yatzi_game_title">Dice Poker Game</string>
     <string name="yatzi_add_manage_players">Add / Manage Players</string>
@@ -985,6 +994,7 @@
 
     <!-- Games: Tetris -->
     <string name="games_tetris_title">Blockfall</string>
+    <string name="games_tetris_keywords">Tetris, blocks, falling, rows, puzzle</string>
     <string name="games_tetris_score">Score: %1$d</string>
     <string name="games_tetris_pause_resume">Pause/Resume</string>
     <string name="games_tetris_restart">Restart</string>
@@ -998,6 +1008,7 @@
 
     <!-- Games: Schneaggahus -->
     <string name="games_schneaggahus_title">Schneaggahus</string>
+    <string name="games_schneaggahus_keywords">Train of Thought, snail, house, switches, tracks</string>
     <string name="games_schneaggahus_instructions">Schneaggs crawl out of the tunnel and follow the tracks. Tap a switch to change where its track leads — it only counts if you flip it before the Schneagg reaches the switch. Guide every Schneagg to the house of its color; the next colors are shown beside the tunnel.\n\nThe game runs in waves: each wave sends a fixed number of Schneaggs, gets faster and bigger, and every second wave adds a house. Deliver correctly and the Schneaggs come quicker; mistakes give you a breather. Each correct delivery scores 10 points times the wave number — after 3 Schneaggs end up in a wrong house, the game is over.</string>
     <string name="games_schneaggahus_wave">Wave %1$d</string>
     <string name="games_schneaggahus_next_up">Next</string>
@@ -1006,6 +1017,7 @@
 
     <!-- Games: Crossword -->
     <string name="games_crossword_title">Crossword</string>
+    <string name="games_crossword_keywords">words, clues, letters, puzzle, newspaper</string>
     <string name="games_crossword_instructions">A big crossword like in the newspaper: the clues stand in the grid, and an arrow shows where the word begins. Tap a cell to select it, tap it again to switch between across and down, or tap a clue. Move and zoom the grid with your fingers. In German words, Ä is written AE and ß is SS. Every puzzle is generated fresh, in English and in German. The bigger the grid you solve and the faster you are, the better your place on the leaderboard.</string>
     <string name="games_crossword_language_question">Choose your puzzle language</string>
     <string name="games_crossword_language_english">English</string>
@@ -1026,6 +1038,7 @@
 
     <!-- Games: Wordle -->
     <string name="games_wordle_title">Word Guess</string>
+    <string name="games_wordle_keywords">Wordle, words, letters, five, guess</string>
     <string name="games_wordle_instructions">Guess the five-letter word in six tries, as often as you like! As soon as a row is full it is checked automatically: green means the letter is in the right spot, orange means it is in the word but somewhere else, and grey means it is not in the word at all.\n\nThe English and German words come from our own lists. The fewer letters you need and the faster you are, the better your place on the leaderboard.</string>
     <string name="games_wordle_language_question">Choose your word language</string>
     <string name="games_wordle_language_english">English</string>
@@ -1041,12 +1054,14 @@
     <string name="games_daily_section">Daily challenge (%1$s)</string>
     <string name="games_daily_reset">A new daily challenge is available – your progress was reset.</string>
     <string name="games_gridrush_title">Grid Rush</string>
+    <string name="games_gridrush_keywords">Onet, tiles, match, link, connect, pairs, daily</string>
     <string name="games_gridrush_instructions">Drag a line through neighboring tiles of the same color — releasing on 2 or more tiles clears them and the tiles above fall down. Clear the whole board to win!\n\nLonger chains score more points and finishing under par earns a bonus. If no two matching tiles touch anymore, the run is over. Everyone plays the same board each day — the timer only starts with your first move, so plan ahead!</string>
     <string name="games_gridrush_moves">Moves: %1$d / Par %2$d</string>
 
 
     <!-- Games: Odd One Out -->
     <string name="games_oddoneout_title">Odd One Out</string>
+    <string name="games_oddoneout_keywords">difference, tile, color, find, eyes</string>
     <string name="games_oddoneout_instructions">A grid of tiles appears — every tile is identical except one. Tap the odd one out before the timer runs out!\n\nA correct tap scores more points the faster you find it. A wrong tap or a timeout costs one of your 3 lives — lose them all and the run ends. Rounds get faster and the odd tile gets sneakier the longer you survive!</string>
     <string name="games_oddoneout_lives_remaining">%1$d lives remaining</string>
 
@@ -1056,6 +1071,7 @@
 
     <!-- Games: 2048 -->
     <string name="games_2048_title">2048</string>
+    <string name="games_2048_keywords">Threes, numbers, merge, tiles, puzzle</string>
     <string name="games_2048_instructions">Swipe (up, down, left, right) or use arrow keys to move the tiles. When two tiles with the same number touch, they merge into one!\n\nJoin the numbers and reach the 2048 tile to win, and keep going for the highest score! The board shrinks as the difficulty goes up.</string>
     <string name="games_2048_reached">★ 2048 reached! ★</string>
 
@@ -1921,6 +1937,7 @@
     <!-- Tools tab and two-stroke fuel mix calculator -->
     <string name="games_tab_tools">Tools</string>
     <string name="tools_fuel_title">Mixture calculator</string>
+    <string name="tools_fuel_keywords">petrol, oil, two-stroke, moped, chainsaw, fuel</string>
     <string name="tools_fuel_description">Work out the oil for a petrol mix</string>
     <string name="tools_fuel_explanation">Pick the quantity you already have and read off the rest. The ratio is petrol to oil, so 1:50 means 50 parts petrol for one part oil.</string>
     <string name="tools_fuel_basis_title">Known quantity</string>
@@ -1957,6 +1974,7 @@
     <string name="games_oddoneout_description">Spot the one tile that is different</string>
     <string name="games_2048_description">Merge matching numbers to reach 2048</string>
     <string name="games_honeycomb_title">Honeycomb puzzle</string>
+    <string name="games_honeycomb_keywords">hexagon, numbers, logic, Sudoku, Suguru, puzzle</string>
     <string name="games_honeycomb_description">Fill every area with 1 to its size</string>
     <string name="games_honeycomb_instructions">Every area with a thick border holds the numbers 1 up to its size exactly once: an area of 4 cells holds 1, 2, 3 and 4. Two touching cells never hold the same number, also across areas. Every puzzle has exactly one solution.\n\nTap a cell, then a number in the top row. The "Maybe" row writes small candidates into the cell, the red "Not here" row rules a number out. Drag your finger over several cells to note a number in all of them at once, two fingers zoom and move the board. A hint fills one cell but adds 30 seconds to your time.</string>
     <string name="honeycomb_row_number">Number</string>
@@ -1977,6 +1995,7 @@
     <string name="games_dartcounter_description">Count down a 301 or 501 leg</string>
     <string name="games_undercover_description">Unmask the impostor by describing your secret word</string>
     <string name="games_schneaggrodeo_title">Schneagg Rodeo</string>
+    <string name="games_schneaggrodeo_keywords">horse, riding, lasso, ravens, jump, snail</string>
     <string name="games_schneaggrodeo_description">Jump the fences, lasso the snails and outrun the ravens</string>
     <string name="games_schneaggrodeo_instructions">Ride as far as you can while a flock of ravens chases you. Tap (or press space) to jump the fences and throw the lasso to catch snails – they buy super jumps and more. Every mistake lets the ravens come closer, and after a while they catch up on their own – every snail you catch pushes them back. When they reach you they swoop down and peck off your hat, then an arm, then a leg – the fourth peck ends the ride.</string>
     <string name="games_schneaggrodeo_start_easier">Easier</string>
@@ -2150,6 +2169,7 @@
     <string name="logged_in_devices_logout_all_confirm">Log out all devices, including this one? Other devices will be logged out within the next 15 minutes.</string>
     <string name="email_check_hello">Hello %1$s!</string>
     <string name="games_cchallenge_title">C Challenge</string>
+    <string name="games_cchallenge_keywords">programming, code, coding, computer, daily</string>
     <string name="games_cchallenge_description">A daily C coding puzzle</string>
     <string name="games_cchallenge_instructions">Every day brings a new C puzzle — the same one for everyone. Spot the syntax error, pick the missing line, predict what a program prints or put scrambled lines back in order.\n\nYou have 3 tries: solving on the first try earns 100 points, on the second 60 and on the third 30. Solve it every day to grow your streak!</string>
     <string name="games_cchallenge_number">Challenge #%1$d</string>
@@ -2332,6 +2352,7 @@
     <string name="poll_option_reorder">Reorder</string>
     <string name="wake_failed">The wake-up could not be sent</string>
     <string name="games_tictactoe_title">Tic Tac Toe</string>
+    <string name="games_tictactoe_keywords">tictactoe, noughts and crosses, three in a row, board</string>
     <string name="games_tictactoe_description">Classic for two, chaos for three and four: bigger boards, vanishing marks, gravity, bombs and shuffles</string>
     <string name="tictactoe_players_title">Players</string>
     <string name="tictactoe_choose_players">Choose players</string>
@@ -2365,6 +2386,7 @@
     <string name="tictactoe_rules_text">Take turns placing your symbol. The first to get a line - across, down or diagonal - wins the round.\n\n2 players play on 3×3 and need 3 in a row. 3 players play on 5×5, 4 players on 6×6, and both need 4 in a row.\n\nA line completed by a fall or a shuffle counts too. If several players get one at once, the player whose turn it was wins, otherwise the next one in turn order.\n\nThe starting player changes every round. When you finish the match, everyone's wins can be added to the leaderboard at once.</string>
     <string name="tictactoe_cell_description">Row %1$d, column %2$d</string>
     <string name="games_fourinarow_title">Four in a Row</string>
+    <string name="games_fourinarow_keywords">Connect Four, connect 4, discs, board</string>
     <string name="games_fourinarow_description">Drop discs and get four in a row: 2 to 4 players or 2 vs 2, with power discs, board twists and pop-out</string>
     <string name="fourinarow_players_title">Players</string>
     <string name="fourinarow_choose_players">Choose players</string>
@@ -2424,6 +2446,7 @@
     <string name="featurequiz_description">Give feedback fast: answer questions and rate the features. It helps support Schneaggchat.</string>
     <string name="games_random_game">Start a random game</string>
     <string name="featurequiz_title">Feature quiz</string>
+    <string name="featurequiz_keywords">feedback, questions, rate, opinion, survey</string>
     <string name="featurequiz_title_with_count">Feature quiz (%1$d)</string>
     <string name="featurequiz_progress">%1$d / %2$d</string>
     <string name="featurequiz_correct">Correct!</string>
@@ -3077,6 +3100,7 @@
     <!-- Live games -->
     <string name="live_games_title">Play online</string>
     <string name="live_game_io_title">Schneagg.io</string>
+    <string name="live_game_io_keywords">Paper.io, snail, land, area, trail</string>
     <string name="live_game_unknown">Another game</string>
     <string name="live_game_guess_description">Everyone sees the same street photo: who guesses the closest spot?</string>
     <string name="live_game_io_description">Steer your snail, circle land and cut the trails of the others</string>
@@ -3252,6 +3276,7 @@
     <string name="live_io_result_detail">Land %1$d · Cuts %2$d</string>
     <string name="live_io_own_cuts">Cuts: %1$d</string>
     <string name="live_game_boom_title">Boom Grid</string>
+    <string name="live_game_boom_keywords">Bomberman, bomb, explosion, board, last one standing</string>
     <string name="live_game_boom_description">Pick a step and a bomb in secret, then everything goes off at once. Last one standing wins</string>
     <string name="live_boom_move">Step</string>
     <string name="live_boom_bomb">Bomb</string>
@@ -3284,6 +3309,7 @@
         <item quantity="other">knocked over %1$d</item>
     </plurals>
     <string name="live_game_who_title">Who wrote it?</string>
+    <string name="live_game_who_keywords">text, writing, friends, guess, party</string>
     <string name="live_game_who_description">Everybody writes a text about themselves. Then find out whose text is whose</string>
     <string name="live_setting_write_seconds">Time to write</string>
     <string name="live_setting_guess_seconds">Time to guess</string>
@@ -3310,6 +3336,7 @@
         <item quantity="other">You found %1$d authors</item>
     </plurals>
     <string name="live_game_maze_title">Schneaggman</string>
+    <string name="live_game_maze_keywords">Pac-Man, Pacman, maze, ghosts, dots</string>
     <string name="live_game_maze_description">Some run through the maze and eat every dot, the others are ghosts and hunt them</string>
     <string name="live_setting_runners">Snails</string>
     <string name="live_maze_runner">Runs</string>
@@ -3326,6 +3353,7 @@
         <item quantity="other">caught %1$d</item>
     </plurals>
     <string name="live_game_salt_title">Salt!</string>
+    <string name="live_game_salt_keywords">Among Us, impostor, snail, tasks, farm, traitor</string>
     <string name="live_game_salt_description">Do strange tasks on the farm. One of you is the impostor and salts the snails</string>
     <string name="live_setting_impostors">Impostors</string>
     <string name="live_setting_tasks">Tasks for everybody</string>
@@ -3390,6 +3418,7 @@
     <string name="live_salt_area_bath">Bath house</string>
     <string name="live_salt_area_yard">Yard</string>
     <string name="live_game_tarock_title">Tarock</string>
+    <string name="live_game_tarock_keywords">cards, Königrufen, tarot, king, Austrian</string>
     <string name="live_game_tarock_description">Königrufen for four: bid for a game, call a king and catch the most points. The computer takes the empty seats</string>
     <string name="live_tarock_no_bid">No bid yet</string>
     <string name="live_tarock_pick_game">Which game?</string>
@@ -3460,6 +3489,7 @@
     <string name="live_tarock_all_games">All</string>
     <string name="live_tarock_games_without">Without %1$s</string>
     <string name="live_game_swipe_title">Swipe</string>
+    <string name="live_game_swipe_keywords">arrow, reaction, fast, direction</string>
     <string name="live_game_swipe_description">Everybody sees the same arrow: swipe along or against it, wrong or too late is out</string>
     <string name="live_swipe_go">Swipe!</string>
     <string name="live_swipe_waiting">Swiped, waiting for the others…</string>
@@ -3476,6 +3506,7 @@
     <string name="live_swipe_watching">You are out and can watch the others</string>
     <string name="live_swipe_rounds">Rounds: %1$d</string>
     <string name="live_game_jass_title">Jass</string>
+    <string name="live_game_jass_keywords">cards, trump, Steigern, Swiss, Vorarlberg</string>
     <string name="live_game_jass_description">With 36 cards: two against two, or Steigern. The computer takes the empty seats</string>
     <string name="live_your_turn">Your turn</string>
     <string name="live_setting_no_trump">Bock, Geiss and Slalom</string>
@@ -3684,6 +3715,7 @@
     <string name="live_rules_boom_edge_text">After every third turn the red edge falls away</string>
     <string name="live_rules_boom_ghost_text">Whoever is out keeps dropping bombs until the next round</string>
     <string name="live_game_schneaggo_title">Schneaggo</string>
+    <string name="live_game_schneaggo_keywords">UNO, cards, colors, draw two</string>
     <string name="live_game_schneaggo_description">Match color or sign and get rid of all cards first. For 2 to 50 players, the computer plays too</string>
     <string name="live_schneaggo_red">Red</string>
     <string name="live_schneaggo_green">Green</string>
@@ -3746,6 +3778,7 @@
         <item quantity="other">%1$s forgot Schneaggo! and draws %2$d cards</item>
     </plurals>
     <string name="live_game_blackjack_title">Blackjack</string>
+    <string name="live_game_blackjack_keywords">cards, 21, casino, bank, chips, twenty-one</string>
     <string name="live_game_blackjack_description">Closer to 21 than the bank, without going over. With play chips, the computer plays too</string>
     <string name="live_blackjack_bank">Bank</string>
     <string name="live_blackjack_hidden_card">Hidden card</string>
@@ -3854,6 +3887,7 @@
     <string name="live_pin_choosing">Still choosing</string>
     <string name="live_pin_guessed">Has guessed</string>
     <string name="live_game_chess_title">Chess</string>
+    <string name="live_game_chess_keywords">board, king, queen, checkmate, clock</string>
     <string name="live_game_chess_description">The classic for two, with a chess clock</string>
     <string name="live_setting_clock">Time per player</string>
     <string name="chess_check">Check!</string>
@@ -3879,6 +3913,7 @@
 
     <!-- Draw and Guess -->
     <string name="live_game_draw_title">Draw &amp; Guess</string>
+    <string name="live_game_draw_keywords">Pictionary, skribbl, Montagsmaler, painting, drawing, picture</string>
     <string name="live_game_draw_description">One draws, all the others guess what it is</string>
     <string name="live_draw_first">%1$s draws first</string>
     <string name="live_draw_choose">What do you want to draw?</string>
@@ -3944,8 +3979,10 @@
     <string name="live_rules_rodeo_win_last">The last one in the saddle</string>
     <string name="live_rules_rodeo_win_points">Whoever has the most points once all are out or the time is up</string>
     <string name="live_game_runner_title">Snail Rush</string>
+    <string name="live_game_runner_keywords">Subway Surfers, runner, running, race, skateboard, coins</string>
     <string name="live_game_runner_description">Race on skateboards through Vorarlberg, dodge what is in your way and push the others off the track</string>
     <string name="live_game_party_title">Party</string>
+    <string name="live_game_party_keywords">random, mix, several games, tournament</string>
     <string name="live_game_party_description">5 random games in a row, the most wins win</string>
     <string name="live_party_game_number">Game %1$d of %2$d</string>
     <string name="live_party_wins_after">Party: wins after game %1$d of %2$d</string>
@@ -4011,6 +4048,7 @@
     <string name="live_rules_runner_propeller_text">You fly over everything for a few seconds, there are coins up there too</string>
     <string name="live_rules_runner_double_points_text">Coins and hits count twice for a while</string>
     <string name="live_game_elements_title">Fire &amp; Water</string>
+    <string name="live_game_elements_keywords">Fireboy and Watergirl, temple, team, together, ice</string>
     <string name="live_game_elements_description">Through the temple together: everybody is an element, and only yours lets you pass. Or two teams in a race</string>
     <string name="live_elements_fire">Fire</string>
     <string name="live_elements_water">Water</string>
@@ -4071,6 +4109,7 @@
 
     <!-- Brennerautobahn, the street race -->
     <string name="live_game_categories_title">Categories</string>
+    <string name="live_game_categories_keywords">Scattergories, Stadt Land Fluss, words, letter, name place animal</string>
     <string name="live_game_categories_description">One letter, many categories: find a word for each of them before the time is up</string>
     <string name="live_setting_rare_letters">With Q, X and Y</string>
     <string name="live_setting_stop_early">Hurry</string>
@@ -4115,6 +4154,7 @@
         <item quantity="other">%1$d words nobody else had</item>
     </plurals>
     <string name="live_game_racer_title">Brennerautobahn</string>
+    <string name="live_game_racer_keywords">racing, race, car, motorcycle, traffic, street, drift, Vollgas</string>
     <string name="live_game_racer_description">Race through dense traffic in the mountains, slip past the others and ram them aside</string>
     <string name="live_option_finish">To the finish</string>
     <string name="live_option_last_driver">Last one driving</string>
