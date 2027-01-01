@@ -202,6 +202,8 @@
     <string name="image_picker_error">Error: %1$s</string>
     <string name="send_image_full_quality">Full quality</string>
     <string name="images_could_not_be_loaded">Some images could not be loaded</string>
+    <string name="files_not_added">Not added, a file must not be empty or larger than 25 MB: %1$s</string>
+    <string name="file_available_days">Can be downloaded for 5 days</string>
     <string name="image_full_quality_failed">An image could not be prepared in full quality and was not sent</string>
 
     <string name="new_chat">new chat</string>
