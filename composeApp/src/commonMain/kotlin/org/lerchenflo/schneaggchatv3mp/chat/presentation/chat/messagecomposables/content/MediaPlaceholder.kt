@@ -117,8 +117,8 @@ fun VoiceDownloadPlaceholder(
 }
 
 /**
- * One file: [icon], and next to it the [name] over [info] (its size or state).
- * Keywords: file, row, icon, name, size, state
+ * One file: [icon], and next to it the [name] over [info] (its size or state). [progress]: see [RoundMediaIcon].
+ * Keywords: file, row, icon, name, size, state, progress
  */
 @Composable
 fun FileRow(
@@ -128,13 +128,14 @@ fun FileRow(
     loading: Boolean,
     color: Color,
     modifier: Modifier = Modifier,
+    progress: Float? = null,
 ) {
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundMediaIcon(icon = icon, loading = loading, color = color)
+        RoundMediaIcon(icon = icon, loading = loading, color = color, progress = progress)
         Column(modifier = Modifier.weight(1f, fill = false)) {
             // Cut in the middle, so the real ending always shows
             Text(
@@ -154,15 +155,16 @@ fun FileRow(
 }
 
 /**
- * [icon] in a faint round box, as large as the play button of a voice message; a spinner while [loading].
- * The text next to it says what it means.
- * Keywords: icon, round, media, file, voice, download, spinner
+ * [icon] in a faint round box, as large as the play button of a voice message. While [loading] a ring instead:
+ * filled up to [progress] (0 to 1), a spinner when that is not known. The text next to it says what it means.
+ * Keywords: icon, round, media, file, voice, download, spinner, progress
  */
 @Composable
 fun RoundMediaIcon(
     icon: ImageVector,
     loading: Boolean,
     color: Color,
+    progress: Float? = null,
 ) {
     Box(
         modifier = Modifier
@@ -171,7 +173,15 @@ fun RoundMediaIcon(
             .background(color.copy(alpha = PLACEHOLDER_BACKGROUND_ALPHA)),
         contentAlignment = Alignment.Center,
     ) {
-        if (loading) {
+        if (loading && progress != null && progress > 0f) {
+            CircularProgressIndicator(
+                progress = { progress },
+                color = color,
+                trackColor = color.copy(alpha = PLACEHOLDER_BACKGROUND_ALPHA),
+                strokeWidth = 3.dp,
+                modifier = Modifier.size(32.dp),
+            )
+        } else if (loading) {
             CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
         } else {
             Icon(
@@ -316,6 +326,7 @@ private fun FileRowPreview() {
         FileRow(Icons.AutoMirrored.Outlined.InsertDriveFile, "Invoice 2026.pdf", "3.4 MB", loading = false, color = color)
         FileRow(Icons.Outlined.Download, "A very long name that does not fit into the bubble.docx", "870 KB", loading = false, color = color)
         FileRow(Icons.Outlined.Download, "holiday.zip", "Downloading…", loading = true, color = color)
+        FileRow(Icons.Outlined.Download, "music.zip", "42 % · 18.2 MB", loading = true, color = color, progress = 0.42f)
         FileRow(Icons.AutoMirrored.Outlined.InsertDriveFile, "old.pdf", "No longer available", loading = false, color = color)
     }
 }

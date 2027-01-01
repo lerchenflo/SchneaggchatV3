@@ -85,6 +85,8 @@ class FakeMessageRepository : MessageRepository {
     /** What [isChatHistoryCompleteFlow] serves for every chat. */
     val historyComplete = MutableStateFlow(false)
 
+    override val fileProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
+
     /** What [sendMessage], [sendVoiceMessage] and [sendFile] answer. */
     var sendResult: EmptyDataResult<DataError> = DataResult.Success(Unit)
 

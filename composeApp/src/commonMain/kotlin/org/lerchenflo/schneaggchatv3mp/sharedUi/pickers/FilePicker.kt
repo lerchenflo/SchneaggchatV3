@@ -14,7 +14,7 @@ class PickedFile(
     val name: String,
     /** In bytes, null when the app the file comes from doesn't tell: count while copying then. */
     val size: Long?,
-    /** Opens the file for reading piece by piece. Throws when it is gone. */
+    /** Opens the file for reading piece by piece, only once: iPhone deletes its copy then. Throws when it is gone. */
     val open: () -> RawSource,
 )
 

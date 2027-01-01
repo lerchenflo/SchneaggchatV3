@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
@@ -32,6 +34,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.decimal_separator
 import schneaggchatv3mp.composeapp.generated.resources.media_downloading
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_file
+import kotlin.math.roundToInt
 
 /**
  * A file message bubble: icon, name and size of the file, and the caption below. A file that is not on
@@ -55,6 +58,11 @@ fun FileMessageContentView(
     val storedName = message.mediaPath.orEmpty()
     val downloadingIds by mediaDownloadTracker.downloading.collectAsState()
     val downloading = message.id in downloadingIds
+    // Only this file's part, so the other file bubbles are not redrawn with every percent
+    val progressKey = message.id ?: storedName
+    val progress by remember(progressKey, mediaDownloadTracker) {
+        mediaDownloadTracker.fileProgress.map { it[progressKey] }.distinctUntilChanged()
+    }.collectAsState(initial = mediaDownloadTracker.fileProgress.value[progressKey])
     val hasFile = remember(storedName, downloading) { storedName.isNotBlank() && voiceFiles.exists(storedName) }
 
     FileMessageBubble(
@@ -62,6 +70,7 @@ fun FileMessageContentView(
         ownId = ownId,
         hasFile = hasFile,
         downloading = downloading,
+        progress = progress,
         inGroupChat = inGroupChat,
         useMD = useMD,
         myMessage = myMessage,
@@ -73,6 +82,7 @@ fun FileMessageContentView(
 
 /**
  * [FileMessageContentView] without the lookups, so it shows in a preview. [hasFile]: the file is on this device.
+ * [progress]: the finished part of a running upload or download, 0 to 1, null when none runs.
  * Keywords: message, bubble, file, name, size, state, caption
  */
 @Composable
@@ -81,6 +91,7 @@ private fun FileMessageBubble(
     ownId: String,
     hasFile: Boolean,
     downloading: Boolean,
+    progress: Float?,
     inGroupChat: Boolean,
     useMD: Boolean,
     myMessage: Boolean,
@@ -92,6 +103,9 @@ private fun FileMessageBubble(
     // Deleted on the server, or an unsent message whose file is gone: it will never come
     val gone = !hasFile && (message.mediaExpired || message.id == null)
     val canDownload = !hasFile && !gone
+    val loading = downloading || progress != null
+
+    val size = formatFileSize(message.file?.size ?: 0L, stringResource(Res.string.decimal_separator))
 
     Column(modifier = modifier) {
         FileRow(
@@ -99,12 +113,14 @@ private fun FileMessageBubble(
             name = message.file?.name.orEmpty(),
             info = when {
                 gone -> stringResource(Res.string.media_expired_file)
+                progress != null -> "${(progress * 100).roundToInt()} % · $size"
                 downloading -> stringResource(Res.string.media_downloading)
-                else -> formatFileSize(message.file?.size ?: 0L, stringResource(Res.string.decimal_separator))
+                else -> size
             },
-            loading = downloading,
+            loading = loading,
+            progress = progress,
             color = color,
-            modifier = Modifier.clickable(enabled = !gone && !downloading, onClick = if (hasFile) onOpen else onDownload),
+            modifier = Modifier.clickable(enabled = hasFile || (!gone && !loading), onClick = if (hasFile) onOpen else onDownload),
         )
 
         if (message.content.isNotEmpty()) {
@@ -137,11 +153,11 @@ private fun FileMessageBubblePreview() {
     SchneaggchatTheme {
         Surface(color = MaterialTheme.colorScheme.primaryContainer) {
             Column(modifier = Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                FileMessageBubble(message, "2", hasFile = true, downloading = false, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {})
-                FileMessageBubble(message, "2", hasFile = false, downloading = true, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {})
+                FileMessageBubble(message, "2", hasFile = true, downloading = false, progress = null, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {})
+                FileMessageBubble(message, "2", hasFile = false, downloading = true, progress = 0.42f, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {})
                 FileMessageBubble(
                     message.copy(content = "", mediaExpired = true), "2",
-                    hasFile = false, downloading = false, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {},
+                    hasFile = false, downloading = false, progress = null, inGroupChat = false, useMD = false, myMessage = true, onDownload = {}, onOpen = {},
                 )
             }
         }
