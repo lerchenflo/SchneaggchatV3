@@ -24,6 +24,12 @@ When the user says "pick next todo", never start on your own: interview the user
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. The driving of Brennerautobahn is finished and accepted, leave it as it is. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
 - `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
+- `game-129` · L · New game like Hitster: hear a song, sort it by year; first an own song database, then any Spotify playlist by link, scraped for now (games.md)
+- `game-124` · S · Online games: no more warning "This game is not open anymore" when coming back to the app (games.md)
+- `game-127` · M · Schneaggguess: horizon is crooked in some 360° photos when turning around, app + server (games.md)
+- `game-128` · M · Schneaggguess: sharper photos by default, zoom in further, app + server (games.md)
+- `game-126` · S · Schneaggguess: text of the button "Show result" in the daily challenge view is cut off (games.md)
+- `game-125` · M · Search field for the games, also finds them by keywords such as the known game they are like (games.md)
 - `game-117` · S · no code · Brennerautobahn: how do players learn wheelies, tricks, driver's view, driving off the road (games.md)
 - `game-118` · S · no code · Brennerautobahn: guard rails on or off by default (games.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, server work, for 3.1.3 (games.md)
@@ -36,7 +42,8 @@ When the user says "pick next todo", never start on your own: interview the user
 - `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
 - `chat-35` · L · Send documents (chat.md)
 - `chat-29` · L · View-once messages and media (chat.md)
-- `chat-2` · M · Paste images, files and keyboard stickers into the chat bar, after `chat-35` and `chat-29`; tested here first, then an own library (chat.md)
+- `chat-2` · M · Paste images, videos, files and keyboard stickers into the chat bar on all platforms, after `chat-35` and `chat-29`; tested here first, then an own library (chat.md)
+- `chat-44` · M · Links show title and picture of the page, setting to turn it off (on by default) (chat.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, on the other PC (games.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 
@@ -157,6 +164,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
+- `prof-10` · S · Sign-up: show which part of the password is forbidden, or which rule it breaks (profile.md)
 
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …
