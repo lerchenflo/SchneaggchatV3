@@ -43,6 +43,7 @@ internal fun LiveGameTitle(title: String, onBackClick: () -> Unit, modifier: Mod
         modifier = modifier,
         isTitleScrollable = false,
         actions = {
+            LiveSpectatorCount()
             actions()
             if (chat != null) OpenChatButton(chat)
         },

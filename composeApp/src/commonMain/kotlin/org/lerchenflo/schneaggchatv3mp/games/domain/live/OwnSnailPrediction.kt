@@ -53,10 +53,14 @@ class OwnSnailPrediction(private val map: IoMap, private val tuning: IoTuning) {
 
     private class PathPoint(var pose: IoPose, val millis: Double)
 
-    /** One frame toward [targetAngle]; null keeps the heading. */
+    /**
+     * One frame toward [targetAngle]; null keeps the heading.
+     * Keywords: move, steer, predict, snail, frame, step
+     */
     fun advance(targetAngle: Double?, frameMillis: Double) {
         val current = pose ?: return
-        val millis = frameMillis.coerceAtMost(MAX_STEP_MILLIS)
+        // Android's frame times can go back by a nanosecond
+        val millis = frameMillis.coerceIn(0.0, MAX_STEP_MILLIS)
         val moved = step(current, targetAngle ?: current.angle, millis)
         pose = moved
         path.addLast(PathPoint(moved, millis))

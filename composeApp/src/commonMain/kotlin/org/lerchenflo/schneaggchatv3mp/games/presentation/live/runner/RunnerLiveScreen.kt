@@ -47,6 +47,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.CenteredProgress
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSpectatorCount
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudWatchingBar
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveEndLine
@@ -221,7 +222,12 @@ private fun RaceControls(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxWidth().padding(8.dp),
         ) {
-            RunnerTopBar(match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick) { RunnerStandings(state, match.mode) }
+            RunnerTopBar(match = match, numbers = numbers, serverNow = serverNow, onBackClick = onBackClick) {
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    RunnerStandings(state, match.mode)
+                    HudSpectatorCount()
+                }
+            }
             state.placeWhenOut?.let { OwnPlace(place = it) }
             if (state.isReconnecting) HudText(text = stringResource(Res.string.live_reconnecting), style = MaterialTheme.typography.titleMedium)
         }

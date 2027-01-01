@@ -20,4 +20,10 @@ interface Notifier {
     fun cancelChatNotifications(chatId: String) {
         cancelMessageNotifications(listOf(chatId.hashCode().absoluteValue))
     }
+
+    /**
+     * Removes the invite to the live game lobby [lobbyId], whether it came as a push or over a socket.
+     * Keywords: remove, cancel, notification, game, invite, lobby
+     */
+    fun cancelGameInvite(lobbyId: String) = cancelNotification(gameInviteNotificationId(lobbyId))
 }

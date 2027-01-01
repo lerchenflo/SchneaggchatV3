@@ -23,18 +23,12 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. Leave the driving of Brennerautobahn as it is until the user approves `game-122`. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
-- `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
 - `game-129` · L · New game like Hitster: hear a song, sort it by year; first an own song database, then any Spotify playlist by link, scraped for now (games.md)
 - `game-124` · S · Online games: no more warning "This game is not open anymore" when coming back to the app (games.md)
 - `game-127` · M · Schneaggguess: horizon is crooked in some 360° photos when turning around, app + server (games.md)
 - `game-128` · M · Schneaggguess: sharper photos by default, zoom in further, app + server (games.md)
-- `game-126` · S · Schneaggguess: text of the button "Show result" in the daily challenge view is cut off (games.md)
-- `game-117` · S · no code · Brennerautobahn: how do players learn wheelies, tricks, driver's view, driving off the road (games.md)
-- `game-118` · S · no code · Brennerautobahn: guard rails on or off by default (games.md)
-- `game-121` · M · Schneaggguess: fewer photos of pure nature, server work, for 3.1.3 (games.md)
-- `game-123` · S · Jass: the hard computer player must never lead its last trump, server work (games.md)
 - `game-119` · M · Brennerautobahn: tune the computer drivers, server work (games.md)
-- `game-19` · M · Online games: what the release needs, tour step and real game invites on Android and iPhone (games.md)
+- `game-19` · M · Online games: what the release needs, real game invites on Android and iPhone (games.md)
 - `game-47` · S · Vori texts of the live games (468 missing), together with the user (games.md)
 
 **Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
@@ -44,7 +38,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `chat-29` · L · View-once messages and media (chat.md)
 - `chat-2` · M · Paste images, videos, files and keyboard stickers into the chat bar on all platforms, after `chat-35` and `chat-29`; tested here first, then an own library (chat.md)
 - `chat-44` · M · Links show title and picture of the page, setting to turn it off (on by default) (chat.md)
-- `game-121` · M · Schneaggguess: fewer photos of pure nature, on the other PC (games.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
 - `chat-43` · L · One viewer for every kind of file, sending videos, PDF and HTML with preview; after `chat-35` (chat.md)
 
@@ -71,7 +64,7 @@ After the 3.1.1 release (shipped 2026-12-10):
 
 **Next night, for the other session** (user, 2026-12-24), the user gives the start and more instructions:
 
-- `game-24` · M · Online games: look at what is still unseen on an emulator (games.md)
+- `game-24` · S · Online games: the last things nobody has seen: long Rodeo run, Chess with two apps (games.md)
 - `tool-15` · S · Clean up after the night of 2026-12-23 (tooling.md)
 
 How: start from the newest `main` (server: `beta`, or `live-chat` while that isn't merged), work on an own branch per item, small commits, compile before each. No push to `main` or `beta`, no merge into them. No questions in the night: decide, note it, go on. Changes outside `games/` only where needed, listed in the summary. Ask about the 90 % usage stop at the start. Never touch the real phone, production, or Hufly on the emulators. Helpers for local servers and the build queue: `.scratch/play/` (`server.sh`, `heavy.sh`; only on the Mac, not in git). At the end: finished items out of the list, a short summary of what is done and what is not.
@@ -133,6 +126,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `noti-5` · M · iOS: opening a chat clears all delivered notifications (`IosNotifier.cancelMessageNotifications` …
 - `noti-6` · M · iOS: Communication Notifications, Apple's way for chat pushes
 - `noti-11` · S · Reaction notifications show in which chat the reaction was sent
+- `noti-12` · S · iPhone: a tap on a notification of the running app does nothing (chats, events, map)
 
 ### Events → `events.md`
 - `event-1` · S · Event re-link to its old group chat: client part
@@ -294,7 +288,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 ### Games → `games.md`
 - `game-14` · M · Schneaggguess background music
 - `game-15` · S · Schneaggguess: best players of a region easier to see
-- `game-19` · M · with the release · Online games: what the release needs (server first, proxy, tour step, real push)
+- `game-19` · M · with the release · Online games: what the release needs (server first, proxy, real push)
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms

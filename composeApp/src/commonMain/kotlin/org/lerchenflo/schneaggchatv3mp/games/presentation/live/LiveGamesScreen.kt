@@ -142,7 +142,7 @@ internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 fun LiveGamesRoot(
     invitedLobbyId: String?,
     gameToHost: LiveGameId?,
-    viewModel: LiveGamesViewModel = koinViewModel { parametersOf(invitedLobbyId) },
+    viewModel: LiveGamesViewModel = invitedViewModel(invitedLobbyId),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
@@ -211,6 +211,19 @@ fun LiveGamesRoot(
     )
 }
 
+/**
+ * The invite is only answered when the screen opens for the first time: once the system has killed the app, the
+ * restored screen would answer it again. One that is still open comes back as a card.
+ * Keywords: invite, lobby, view model, restore, process death, once
+ */
+@Composable
+private fun invitedViewModel(invitedLobbyId: String?): LiveGamesViewModel {
+    var isInviteTaken by rememberSaveable { mutableStateOf(false) }
+    val viewModel = koinViewModel<LiveGamesViewModel> { parametersOf(invitedLobbyId.takeUnless { isInviteTaken }) }
+    LaunchedEffect(Unit) { isInviteTaken = true }
+    return viewModel
+}
+
 /** [match] shows the running game over the whole screen. [scenery]: on top of the lobby, there a game can show something of its own. */
 @Composable
 fun LiveGamesScreen(
@@ -254,6 +267,7 @@ fun LiveGamesScreen(
                     CompositionLocalProvider(
                         LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT },
                         LocalLiveParty provides partyAccess(state, serverNow, onAction),
+                        LocalSpectatorCount provides state.lobby.matchSpectatorCount,
                     ) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction, scenery = scenery)

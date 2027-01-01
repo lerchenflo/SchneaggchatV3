@@ -59,6 +59,9 @@ interface LiveGamesRepository {
     val lobbies: StateFlow<List<LiveLobbyListItem>>
     val invites: StateFlow<List<LiveInvite>>
 
+    /** Lobby ids of invites that were answered, withdrawn or ran out: their notifications are outdated. */
+    val endedInviteLobbyIds: Flow<String>
+
     /** Lobby of an invite the user tapped while in another lobby or match: the user is asked before switching. */
     val askedInviteLobbyId: StateFlow<String?>
 
@@ -137,7 +140,9 @@ interface LiveGamesRepository {
 
     /** Null takes the own proposal back. */
     suspend fun proposeGame(gameWireId: String?)
-    suspend fun sendChat(text: String)
+
+    /** False without a connection: nobody gets it. */
+    suspend fun sendChat(text: String): Boolean
 
     /** Whether the living are spared what those who are out and the watchers write, see [LiveChatMessage.isOutOnly]. */
     val separatesOutChat: Boolean

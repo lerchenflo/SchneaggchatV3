@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerSection
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerSpeed
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.SpeedCurve
 
 /** LAST_RUNNER: the last one running wins. POINTS: the most points when the time is up. */
 enum class RunnerMode { LAST_RUNNER, POINTS }
@@ -82,7 +83,7 @@ data class RunnerMatch(
     /** Null without a time limit the players know of. */
     val endsAt: Long? = null,
     val mode: RunnerMode = RunnerMode.LAST_RUNNER,
-    val speed: RunnerSpeed = RunnerSpeed.NORMAL,
+    val speed: SpeedCurve = RunnerSpeed.NORMAL,
     val lanes: Int = LANES,
     /** As chosen in the lobby. */
     val hasPushing: Boolean = true,

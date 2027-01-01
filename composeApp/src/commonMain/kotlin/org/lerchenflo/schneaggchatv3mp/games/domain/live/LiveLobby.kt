@@ -159,16 +159,26 @@ data class LiveLobby(
     /** The match is over and the lobby not open again: until then nothing in it can be changed. */
     val isMatchOver: Boolean get() = phase == LiveLobbyPhase.ENDED
 
+    /** The last game of the party has no result to look at, but another one follows: the lobby shows the wins until then. */
+    private val isPartyGameBrokenOff: Boolean get() = isMatchOver && !hasResult && party?.isOver == false
+
     /** This lobby as the server sent it after [known]: the result stays until the user leaves it or the next match starts. */
     fun withResultOf(known: LiveLobby?): LiveLobby {
         val before = known?.takeIf { it.lobbyId == lobbyId }
         val shownGameId = when (phase) {
-            LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true) before.shownResultGameId else gameId
+            LiveLobbyPhase.ENDED -> if (before?.isMatchOver == true && !before.isPartyGameBrokenOff) before.shownResultGameId else gameId.takeUnless { isPartyGameBrokenOff }
             LiveLobbyPhase.LOBBY -> before?.shownResultGameId
             LiveLobbyPhase.STARTING, LiveLobbyPhase.RUNNING -> null
         }
         return copy(shownResultGameId = shownGameId, party = party ?: before?.party.takeIf { shownGameId != null })
     }
+
+    /**
+     * Whether a new match runs while the user still looks at the last result of [known]: its start was missed without a connection.
+     * Keywords: rematch, next match, missed start, reconnect, old result
+     */
+    fun runsNewMatchAfterResultOf(known: LiveLobby?): Boolean =
+        known?.lobbyId == lobbyId && known.shownResultGameId != null && phase == LiveLobbyPhase.RUNNING
 
     /** Whether the party that was going on in [known] is over, so this is the lobby for a new one. */
     fun isOpenAgainAfterPartyOf(known: LiveLobby?): Boolean =
@@ -180,6 +190,9 @@ data class LiveLobby(
     val players: List<LiveMember> get() = members.filter { it.role == LiveRole.PLAYER }
 
     val spectators: List<LiveMember> get() = members.filter { it.role == LiveRole.SPECTATOR }
+
+    /** How many watch the running match, 0 outside of one. */
+    val matchSpectatorCount: Int get() = if (phase == LiveLobbyPhase.RUNNING) spectators.size else 0
 
     fun member(userId: String): LiveMember? = members.find { it.userId == userId }
 

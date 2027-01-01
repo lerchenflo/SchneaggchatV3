@@ -133,6 +133,9 @@ class SocketLiveGamesRepository(
     private val _invites = MutableStateFlow<List<LiveInvite>>(emptyList())
     override val invites = _invites.asStateFlow()
 
+    private val _endedInviteLobbyIds = MutableSharedFlow<String>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val endedInviteLobbyIds: Flow<String> = _endedInviteLobbyIds.asSharedFlow()
+
     private val _askedInviteLobbyId = MutableStateFlow<String?>(null)
     override val askedInviteLobbyId = _askedInviteLobbyId.asStateFlow()
 
@@ -223,7 +226,7 @@ class SocketLiveGamesRepository(
             is LiveServerFrame.Invite -> _invites.update { invites ->
                 invites.filterNot { it.lobbyId == frame.lobbyId } + frame.toInvite()
             }
-            is LiveServerFrame.InviteGone -> removeInvite(frame.lobbyId)
+            is LiveServerFrame.InviteGone -> endInvite(frame.lobbyId)
             is LiveServerFrame.Game -> if (frame.lobbyId == _lobby.value?.lobbyId) onGameFrame(frame.payload)
             is LiveServerFrame.Chat -> if (frame.lobbyId == _lobby.value?.lobbyId) {
                 _chat.update { (it + LiveChatMessage(frame.userId, frame.text, number = it.lastNumber + 1, isOutOnly = frame.outOnly)).takeLast(MAX_CHAT_MESSAGES) }
@@ -267,10 +270,12 @@ class SocketLiveGamesRepository(
 
         val lobby = frame.toLobby().withResultOf(known)
         // A match belongs to one lobby, and nobody sees it any more once its result was left
-        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null) _match.value = null
-        if (known?.lobbyId != lobby.lobbyId) _chat.value = emptyList()
+        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null || lobby.runsNewMatchAfterResultOf(known)) _match.value = null
+        if (known?.lobbyId != lobby.lobbyId) {
+            _chat.value = emptyList()
+            endInvite(lobby.lobbyId)
+        }
         _lobby.value = lobby
-        removeInvite(lobby.lobbyId)
         if (lobby.isMatchOver && lobby.shownResultGameId != null) frame.results?.let { onGameFrame(it) }
 
         val isNewGame = gameRequest?.isAnsweredBy(lobby) == true
@@ -438,7 +443,14 @@ class SocketLiveGamesRepository(
         }
     }
 
-    private fun removeInvite(lobbyId: String) = _invites.update { invites -> invites.filterNot { it.lobbyId == lobbyId } }
+    /**
+     * The invite to [lobbyId] was answered or is over, so its card and its notification go.
+     * Keywords: remove, invite, lobby, answered, expired, notification
+     */
+    private fun endInvite(lobbyId: String) {
+        _invites.update { invites -> invites.filterNot { it.lobbyId == lobbyId } }
+        _endedInviteLobbyIds.tryEmit(lobbyId)
+    }
 
     // ─── Requests ─────────────────────────────────────────────────────────────
 
@@ -495,7 +507,7 @@ class SocketLiveGamesRepository(
 
     override suspend fun answerInvite(lobbyId: String, accept: Boolean) {
         send(LiveClientFrame.AnswerInvite(lobbyId = lobbyId, accept = accept))
-        removeInvite(lobbyId)
+        endInvite(lobbyId)
     }
 
     override suspend fun kick(userId: String) = send(LiveClientFrame.Kick(userId))
@@ -503,7 +515,7 @@ class SocketLiveGamesRepository(
     override suspend fun voteKick(userId: String, vote: Boolean) = send(LiveClientFrame.VoteKick(userId = userId, vote = vote))
 
     override suspend fun proposeGame(gameWireId: String?) = send(LiveClientFrame.SuggestGame(gameWireId))
-    override suspend fun sendChat(text: String) = send(LiveClientFrame.Chat(text))
+    override suspend fun sendChat(text: String): Boolean = isSent(LiveClientFrame.Chat(text))
 
     override suspend fun start() = send(LiveClientFrame.Start)
 

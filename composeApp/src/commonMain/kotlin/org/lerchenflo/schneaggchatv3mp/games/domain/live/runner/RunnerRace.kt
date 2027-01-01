@@ -11,6 +11,9 @@ import kotlin.math.abs
 
 private const val TARGET_STAYS_METERS = 0.8
 
+/** Without a top speed. Longer ones would miss the last meter of a ramp, where somebody is high enough for the platform behind it. */
+private const val LONGEST_STEP_METERS = 0.75
+
 /** What can be chosen in the lobby. */
 const val FEWEST_LANES = 2
 const val MOST_LANES = 7
@@ -169,8 +172,29 @@ class RunnerRace(match: RunnerMatch, private val ownUserId: String, serverNow: L
 
     // ── Running ──
 
+    /**
+     * Runs on to [serverNow]. Without a top speed in short steps, so that at any speed and after a hanging picture nothing on the way is left out.
+     * Keywords: advance, tick, run, step, time, collision
+     */
     fun advance(serverNow: Long) {
-        now = maxOf(now, serverNow - startsAt)
+        val until = maxOf(now, serverNow - startsAt)
+        do {
+            now = if (match.speed.top.isInfinite()) minOf(until, now + longestStepMillis()) else until
+            runOn()
+        } while (now < until)
+    }
+
+    /**
+     * How long the pack needs for [LONGEST_STEP_METERS] now.
+     * Keywords: step, duration, speed, meters, milliseconds
+     */
+    private fun longestStepMillis(): Long = (LONGEST_STEP_METERS / pace.speedAt(pace.distanceAt(now)) * 1000).toLong().coerceAtLeast(1)
+
+    /**
+     * Brings everybody to [now].
+     * Keywords: run, step, move, runners, window
+     */
+    private fun runOn() {
         if (now < 0) return
         window.moveTo(pace.distanceAt(now))
         runs.forEach { run ->
