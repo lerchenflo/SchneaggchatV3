@@ -36,6 +36,20 @@ interface MessageRemoteDataSource {
         clientMessageId: String
     ): DataResult<MessageResponse, DataError>
 
+    /**
+     * Uploads the file at [path] (up to 25 MB, read piece by piece) as [fileName], with the caption [text]
+     * ("" = none).
+     * Keywords: send, upload, file, message, caption
+     */
+    suspend fun sendFileMessageToServer(
+        chatId: String,
+        path: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        clientMessageId: String
+    ): DataResult<MessageResponse, DataError>
+
     suspend fun sendPollMessageToServer(chatId: String, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
 
     suspend fun messageSync(since: Long) : DataResult<MessageSyncResponse, DataError>

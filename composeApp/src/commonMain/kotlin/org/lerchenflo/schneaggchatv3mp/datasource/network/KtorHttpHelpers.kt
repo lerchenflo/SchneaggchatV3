@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.FormBuilder
+import io.ktor.client.request.forms.InputProvider
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
@@ -15,6 +16,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.http.quote
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.exhausted
 import io.ktor.utils.io.readRemaining
@@ -22,6 +24,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.io.Sink
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.SerializationStrategy
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
@@ -92,13 +97,19 @@ class ServerClient(
         }
     }
 
-    /** POSTs a multipart form built by [parts]. */
+    /**
+     * POSTs a multipart form built by [parts]. [requestTimeoutMillis]: own limit for a large upload; null
+     * keeps the client default.
+     * Keywords: post, multipart, form, upload, file, timeout
+     */
     suspend inline fun <reified R> safePostMultipart(
         endpoint: String,
+        requestTimeoutMillis: Long? = null,
         crossinline parts: FormBuilder.() -> Unit
     ): DataResult<R, DataError> {
         return safeNetworkCall(logger, "POST $endpoint") {
             client.post(preferenceManager.buildServerUrl(endpoint)) {
+                if (requestTimeoutMillis != null) timeout { this.requestTimeoutMillis = requestTimeoutMillis }
                 setBody(MultiPartFormDataContent(formData { parts() }))
             }
         }
@@ -123,17 +134,42 @@ private suspend fun ByteReadChannel.writeTo(sink: Sink) {
     }
 }
 
-/** Appends a file part under [key], with its content type and file name. */
+/**
+ * Appends a file part under [key], with its content type and file name.
+ * Keywords: multipart, form, file, part, bytes, upload
+ */
 fun FormBuilder.appendFile(
     key: String,
     bytes: ByteArray,
     fileName: String,
     contentType: String,
 ) {
-    append(key, bytes, Headers.build {
-        append(HttpHeaders.ContentType, contentType)
-        append(HttpHeaders.ContentDisposition, "filename=\"$fileName\"")
-    })
+    append(key, bytes, filePartHeaders(fileName, contentType))
+}
+
+/**
+ * Like [appendFile] for a large file: the file at [path] is read piece by piece while it is sent, so it
+ * is never whole in memory. The receiver sees it as [fileName].
+ * Keywords: multipart, form, file, part, upload, large, stream, path
+ */
+fun FormBuilder.appendStoredFile(
+    key: String,
+    path: String,
+    fileName: String,
+    contentType: String,
+) {
+    val file = Path(path)
+    val size = SystemFileSystem.metadataOrNull(file)?.size
+    append(key, InputProvider(size) { SystemFileSystem.source(file).buffered() }, filePartHeaders(fileName, contentType))
+}
+
+/**
+ * The headers of a file part. The name is quoted, a quote or line break in it can't end the header.
+ * Keywords: multipart, headers, file name, content type, quote
+ */
+private fun filePartHeaders(fileName: String, contentType: String): Headers = Headers.build {
+    append(HttpHeaders.ContentType, contentType)
+    append(HttpHeaders.ContentDisposition, "filename=${fileName.quote()}")
 }
 
 /** Appends the `profilepic` file part the server reads profile and group pictures from. */

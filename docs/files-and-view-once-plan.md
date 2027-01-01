@@ -1,6 +1,6 @@
 # Files, then view once (`chat-35` + `chat-29`)
 
-Status: approved 2026-12-31, in progress: step 1 (branch `files-view-once`). This is your plan from 27 Dec with today's answers in it. It replaces the draft `docs/view-once-messages-plan.md`; details there stay valid unless something else is written here.
+Status: approved 2026-12-31, in progress: step 5 (branch `files-view-once`). This is your plan from 27 Dec with today's answers in it. It replaces the draft `docs/view-once-messages-plan.md`; details there stay valid unless something else is written here.
 
 ## New today
 - Files are built completely first, then view once.
@@ -30,7 +30,7 @@ Files:
 - `GET /messages/files/{id}`: always a download (`application/octet-stream`) with Content-Length for the progress. 410 expired, 404 unknown or not visible, 403 `CHAT_NOT_MEMBER`, 400 not a file message.
 - The caption can be edited with `POST /messages/edit`, like an image caption.
 - Deleted by the nightly run after 5 days, so in practice after 5 to 6.
-- Push: `messageType` "FILE", `content` = caption, new optional field `fileName` (proposal, see "Open").
+- Push of a new message: `content` is the text or caption, else the poll's title, else the file's name, else "" (user, 2027-01-01: reuse existing fields, so no `fileName`). `messageType` "FILE" does not say which of them it is, so never store it as the caption. Reactions stay as they are.
 
 Errors (the body is the code as plain text, also for pictures and voice):
 - Too big: 413. Empty file: 400, so check it before sending.
@@ -45,9 +45,10 @@ View once:
 - After the deletion: empty `content`, `mediaExpired` true, new version. This also happens to TEXT, so `mediaExpired` is not only about pictures and voice.
 - Push: empty `content` and `viewOnce` true, so the phone can write "Photo, view once".
 
-Open:
-- File name in the push text: the server proposes yes, the user decides.
-- Disk threshold: the server proposes to keep 5 GB free, the user confirms it there.
+Decided since (2027-01-01):
+- The app stores only name and size of a file, the name's ending tells the type. Picture, voice and file share `mediaPath`, caption is `content`.
+- One rule for the one-line preview everywhere: caption, poll title or file name, the type word only without one (`Message.previewText`).
+- The server keeps at least 5 GB of its disk free. Deleting a message does not give its bytes back to the daily limit.
 
 ## Steps: files (max 5 files each, review after each)
 1. **App:** an unknown message type shows "Please update the app" instead of stopping the sync, so later types never cause this again.

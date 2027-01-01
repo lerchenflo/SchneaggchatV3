@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.remote
 
 import io.ktor.client.HttpClient
+import io.ktor.http.ContentType
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
@@ -20,6 +21,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.datasource.network.ServerClient
 import org.lerchenflo.schneaggchatv3mp.datasource.network.appendFile
 import org.lerchenflo.schneaggchatv3mp.datasource.network.appendJsonPart
+import org.lerchenflo.schneaggchatv3mp.datasource.network.appendStoredFile
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.ImageFileFormat
@@ -123,6 +125,34 @@ class KtorMessageRemoteDataSource(
             parts = {
                 appendFile(key = "audio", bytes = audio, fileName = "message_audio.m4a", contentType = "audio/mp4")
                 appendJsonPart(key = "request", serializer = AudioMessageRequest.serializer(), value = messageRequest)
+            }
+        )
+    }
+
+    override suspend fun sendFileMessageToServer(
+        chatId: String,
+        path: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        clientMessageId: String
+    ): DataResult<MessageResponse, DataError> {
+        val messageRequest = MessageRequest(
+            messageId = null,
+            chatId = chatId,
+            msgType = MessageType.FILE,
+            content = text,
+            answerId = answerid,
+            clientMessageId = clientMessageId,
+        )
+
+        return server.safePostMultipart(
+            endpoint = "/messages/send/file",
+            requestTimeoutMillis = FILE_TRANSFER_TIMEOUT_MILLIS,
+            parts = {
+                // The type is only a claim nobody reads, the ending of the name tells it
+                appendStoredFile(key = "file", path = path, fileName = fileName, contentType = ContentType.Application.OctetStream.toString())
+                appendJsonPart(key = "request", serializer = MessageRequest.serializer(), value = messageRequest)
             }
         )
     }

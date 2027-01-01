@@ -80,6 +80,7 @@ import platform.UIKit.UIImageJPEGRepresentation
 import platform.UIKit.UIImageOrientation
 import platform.posix.memcpy
 import kotlin.coroutines.resume
+import kotlin.math.round
 
 @OptIn(BetaInteropApi::class)
 class IosPictureManager : PictureManager {
@@ -230,21 +231,13 @@ class IosPictureManager : PictureManager {
 
         // If we estimate resizing is needed, do it first
         if (estimatedScale < 0.95) {
-            memScoped {
-                val originalSize = uiImage.size
-                val newWidth = (originalSize.useContents { width } * estimatedScale).coerceAtLeast(100.0)
-                val newHeight = (originalSize.useContents { height } * estimatedScale).coerceAtLeast(100.0)
+            val newWidth = (uiImage.size.useContents { width } * estimatedScale).coerceAtLeast(100.0)
+            val newHeight = (uiImage.size.useContents { height } * estimatedScale).coerceAtLeast(100.0)
+            val resizedImage = resizeToWholePixels(uiImage, newWidth, newHeight)
 
-                val newSize = CGSizeMake(newWidth, newHeight)
-                UIGraphicsBeginImageContextWithOptions(newSize, false, 1.0)
-                uiImage.drawInRect(CGRectMake(0.0, 0.0, newWidth, newHeight))
-                val resizedImage = UIGraphicsGetImageFromCurrentImageContext()
-                UIGraphicsEndImageContext()
-
-                if (resizedImage != null) {
-                    uiImage = resizedImage
-                    println("iOS: Pre-scaled to ${newWidth}x${newHeight}")
-                }
+            if (resizedImage != null) {
+                uiImage = resizedImage
+                println("iOS: Pre-scaled to ${newWidth}x${newHeight}")
             }
         }
 
@@ -267,23 +260,15 @@ class IosPictureManager : PictureManager {
 
             if (overshootRatio > 1.5 && uiImage.size.useContents { width } > 200.0) {
                 // We're way over, need to resize more aggressively
-                memScoped {
-                    val scaleReduction = 0.85
-                    val currentSize = uiImage.size
-                    val newWidth = currentSize.useContents { width } * scaleReduction
-                    val newHeight = currentSize.useContents { height } * scaleReduction
+                val scaleReduction = 0.85
+                val newWidth = uiImage.size.useContents { width } * scaleReduction
+                val newHeight = uiImage.size.useContents { height } * scaleReduction
+                val resizedImage = resizeToWholePixels(uiImage, newWidth, newHeight)
 
-                    val newSize = CGSizeMake(newWidth, newHeight)
-                    UIGraphicsBeginImageContextWithOptions(newSize, false, 1.0)
-                    uiImage.drawInRect(CGRectMake(0.0, 0.0, newWidth, newHeight))
-                    val resizedImage = UIGraphicsGetImageFromCurrentImageContext()
-                    UIGraphicsEndImageContext()
-
-                    if (resizedImage != null) {
-                        uiImage = resizedImage
-                        quality = 0.8 // Reset quality after resize
-                        println("iOS: Resized to ${newWidth}x${newHeight} (overshoot: ${overshootRatio}x)")
-                    }
+                if (resizedImage != null) {
+                    uiImage = resizedImage
+                    quality = 0.8 // Reset quality after resize
+                    println("iOS: Resized to ${newWidth}x${newHeight} (overshoot: ${overshootRatio}x)")
                 }
             } else {
                 // Fine-tune with quality adjustment
@@ -426,6 +411,24 @@ class IosPictureManager : PictureManager {
         }
 
     override fun toImageBitmap(image: CoilImage): ImageBitmap = image.toBitmap().asComposeImageBitmap()
+}
+
+/**
+ * Draws [image] at [width] x [height] pixels, both rounded to whole pixels: on a fractional size
+ * the last column and row are only partly covered and turn into a white edge in the JPEG. Null if
+ * iOS can't create the image.
+ * Keywords: resize, scale, downscale, image, picture, round, pixels, edge
+ */
+private fun resizeToWholePixels(image: UIImage, width: Double, height: Double): UIImage? {
+    val wholeWidth = round(width)
+    val wholeHeight = round(height)
+
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(wholeWidth, wholeHeight), false, 1.0)
+    image.drawInRect(CGRectMake(0.0, 0.0, wholeWidth, wholeHeight))
+    val resizedImage = UIGraphicsGetImageFromCurrentImageContext()
+    UIGraphicsEndImageContext()
+
+    return resizedImage
 }
 
 /**
