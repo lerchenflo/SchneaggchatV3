@@ -11,6 +11,14 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import org.jetbrains.compose.resources.StringResource
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.audio
+import schneaggchatv3mp.composeapp.generated.resources.image
+import schneaggchatv3mp.composeapp.generated.resources.message
+import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
+import schneaggchatv3mp.composeapp.generated.resources.poll
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -36,6 +44,17 @@ enum class MessageType {
          */
         fun fromServerName(name: String): MessageType = entries.firstOrNull { it.name == name } ?: UNKNOWN
     }
+}
+
+/**
+ * The word for one message of this type, e.g. "image". A filter for many uses its own plural names.
+ * Keywords: message type, word, label, name, image, audio, poll
+ */
+fun MessageType.wordRes(): StringResource = when (this) {
+    MessageType.IMAGE -> Res.string.image
+    MessageType.AUDIO -> Res.string.audio
+    MessageType.POLL -> Res.string.poll
+    MessageType.TEXT, MessageType.SYSTEM, MessageType.UNKNOWN -> Res.string.message
 }
 
 /**
@@ -187,6 +206,27 @@ data class Message(
     }
 }
 
+/**
+ * What a message says in one line: the only rule for the chat list, reply quotes, shared content and
+ * notifications. Its text, caption, poll title or file name; without one the word for its type. May
+ * hold raw mentions and links. Not for SYSTEM messages, their text comes from `systemEventText`.
+ * Keywords: message, preview, one line, headline, last message, quote, notification
+ */
+fun Message.previewText(): UiText = messagePreviewText(
+    type = msgType,
+    text = poll?.title ?: content.ifBlank { file?.name.orEmpty() },
+)
+
+/**
+ * [previewText] for callers that only have the [type] and the [text] of a message.
+ * Keywords: message, preview, one line, type, text
+ */
+fun messagePreviewText(type: MessageType, text: String): UiText = when (type) {
+    MessageType.UNKNOWN -> UiText.StringResourceText(Res.string.message_unknown_type)
+    MessageType.TEXT, MessageType.SYSTEM -> UiText.DynamicString(text)
+    MessageType.IMAGE, MessageType.AUDIO, MessageType.POLL ->
+        if (text.isBlank()) UiText.StringResourceText(type.wordRes()) else UiText.DynamicString(text)
+}
 
 enum class MessageMinimal {
     NONE, FIRST, MIDDLE, LAST

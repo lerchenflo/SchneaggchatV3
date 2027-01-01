@@ -32,7 +32,7 @@ data class InboundResult(val message: Message, val previous: Message?, val appli
 /**
  * What [MessageHandler.applyPush] found, for the push banner.
  * @param alreadyStored the message (for a reaction: the message reacted to) was stored before this push
- * @param text the decoded text of a TEXT push; null for other types, for reactions and when the message was stored already
+ * @param text the decoded text or caption of the push; null without one, for reactions and when the message was stored already
  */
 data class PushResult(val alreadyStored: Boolean, val text: String?)
 
@@ -227,6 +227,7 @@ class MessageHandler(
      * message. Never overwrites a stored row; the next sync replaces the provisional row with the
      * real one (readers, reactions, version). A push of a chat this device does not know yet stores
      * nothing (no chat sync here, the banner must not wait); the text is still decoded for it.
+     * Keywords: push, apply, message, reaction, store, provisional, banner
      */
     suspend fun applyPush(push: DecodedNotification.Message): PushResult = writeLock.withLock {
         val stored = messageLocalDataSource.getMessageById(push.msgId)
@@ -236,11 +237,11 @@ class MessageHandler(
         }
         if (stored != null) return@withLock PushResult(alreadyStored = true, text = null)
 
-        // Only TEXT pushes carry enough for a useful row - IMAGE/AUDIO/POLL wait for the sync and
-        // the media fetch instead of flashing an empty bubble.
-        val text = if (push.messageType == MessageType.TEXT) codec.decodePush(push) else null
+        val text = codec.decodePush(push)
         val knownChatId = push.chatId?.takeIf { chatLocalDataSource.getChatById(it) != null }
-        if (text != null && knownChatId != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, knownChatId, text))
+        // Only TEXT pushes carry enough for a useful row - the other types wait for the sync and the
+        // media fetch instead of flashing an empty bubble.
+        if (push.messageType == MessageType.TEXT && text != null && knownChatId != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, knownChatId, text))
         PushResult(alreadyStored = false, text = text)
     }
 
