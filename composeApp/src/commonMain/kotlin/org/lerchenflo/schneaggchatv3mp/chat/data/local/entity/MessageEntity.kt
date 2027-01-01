@@ -4,12 +4,14 @@ import androidx.room.Entity
 import androidx.room.Ignore
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageFile
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageMinimal
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 
+/** A stored [org.lerchenflo.schneaggchatv3mp.chat.domain.Message]; its readers are [MessageReaderEntity] rows. */
 @Entity(
     tableName = "messages",
     indices = [
@@ -43,7 +45,9 @@ data class MessageEntity(
     var content: String = "",
     var poll: PollMessage? = null,
     var systemEvent: SystemEventMessage? = null,
-    // File name of the picture (IMAGE) or voice message (AUDIO) on this device, null until it is here
+    // See Message.file
+    val file: MessageFile? = null,
+    // Name of the picture, voice message or sent file in the app's storage, null until it is here
     var mediaPath: String? = null,
 
     // Null for SYSTEM messages (written by the server)
@@ -83,8 +87,11 @@ data class MessageEntity(
     // instead of creating a second message. Never set on a message we received.
     var clientMessageId: String? = null,
 
-    // Server deleted the media file (older than 60 days), see Message.mediaExpired
+    // Server deleted the content, see Message.mediaExpired
     var mediaExpired: Boolean = false,
+
+    // See Message.viewOnce
+    val viewOnce: Boolean = false,
 
     ) {
     @Ignore

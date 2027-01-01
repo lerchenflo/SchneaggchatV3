@@ -51,6 +51,19 @@ object MessageTypeSerializer : KSerializer<MessageType> {
     override fun deserialize(decoder: Decoder): MessageType = MessageType.fromServerName(decoder.decodeString())
 }
 
+/**
+ * The file a [Message] carries: what the bubble shows of it. The file itself is stored under
+ * [Message.mediaPath] once it is on this device.
+ */
+@Serializable
+data class MessageFile(
+    /** Name with its ending, cleaned by the server. Only for showing, never a path. */
+    val name: String,
+    /** In bytes. */
+    val size: Long,
+    /** What the sender's device said, not checked: decide by the ending of [name] whether it is a program. */
+    val mimeType: String,
+)
 
 /**
  * Declared @Immutable so Compose can skip recomposing a message row whose content is unchanged
@@ -68,7 +81,9 @@ data class Message(
     var content: String = "",
     var poll: PollMessage? = null,
     var systemEvent: SystemEventMessage? = null,
-    /** File name of the picture (IMAGE) or voice message (AUDIO) on this device, null until it is here. */
+    /** Name, size and type of a sent file, null for every other message. Stays when the file [mediaExpired]. */
+    val file: MessageFile? = null,
+    /** Name of the picture, voice message or sent file in the app's storage, null until it is here. */
     var mediaPath: String? = null,
 
     /** Null for SYSTEM messages: the server writes them, the actor is in [systemEvent]. */
@@ -95,8 +110,13 @@ data class Message(
      */
     var createdVersion: Long = 0L,
     var clientMessageId: String? = null,
-    /** The server deleted the image / voice file (older than 60 days): never download it again. */
+    /**
+     * The server deleted the content: never download it again. A picture or voice message after 60
+     * days, a file after 5, a [viewOnce] message (text too) after it was opened or 5 days unopened.
+     */
     var mediaExpired: Boolean = false,
+    /** Can be opened only once, then the content is gone. Who opened it: [MessageReader.openedAt]. */
+    val viewOnce: Boolean = false,
 ) {
     fun isPicture(): Boolean = msgType == MessageType.IMAGE
     fun isAudio(): Boolean = msgType == MessageType.AUDIO
