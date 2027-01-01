@@ -64,6 +64,7 @@ import schneaggchatv3mp.composeapp.generated.resources.chat_pinned
 import schneaggchatv3mp.composeapp.generated.resources.event_group_marker
 import schneaggchatv3mp.composeapp.generated.resources.group_fork_marker
 import schneaggchatv3mp.composeapp.generated.resources.image
+import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.member_friend_request_sent
 import schneaggchatv3mp.composeapp.generated.resources.no_status
@@ -405,6 +406,7 @@ private fun GroupMarker(
 /**
  * "Name: text" of the chat's last message, mentions as plain names. System messages (e.g. "Flo added
  * Max") are already a full sentence and get no name in front.
+ * Keywords: last message, preview, chat list, sender, name, type
  */
 @Composable
 private fun lastMessagePreview(message: Message, names: Map<String, UserIdentityName>): String {
@@ -414,6 +416,7 @@ private fun lastMessagePreview(message: Message, names: Map<String, UserIdentity
         MessageType.IMAGE -> stringResource(Res.string.image)
         MessageType.POLL -> stringResource(Res.string.poll)
         MessageType.AUDIO -> stringResource(Res.string.audio)
+        MessageType.UNKNOWN -> stringResource(Res.string.message_unknown_type)
     }
     val sender = if (message.myMessage) stringResource(Res.string.you_sender) else names[message.senderId].text()
     return "$sender: $content"

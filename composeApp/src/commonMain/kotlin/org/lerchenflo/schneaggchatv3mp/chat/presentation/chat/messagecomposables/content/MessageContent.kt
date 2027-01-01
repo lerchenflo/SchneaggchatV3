@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -36,7 +38,13 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.readableMemberNameColor
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.message_edited
+import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 
+/**
+ * What a message bubble holds: the sender's name (groups only), the content by [Message.msgType],
+ * and below it the edited mark, time and read state.
+ * Keywords: message, bubble, content, type, sender name, time, read state
+ */
 @Composable
 fun MessageContent(
     ownId: String,
@@ -119,6 +127,12 @@ fun MessageContent(
                     // MessageDisplayItem.SystemMessage in Chat.kt, never wrapped in a bubble.
                     MessageType.SYSTEM -> {}
 
+                    MessageType.UNKNOWN -> MediaPlaceholder(
+                        icon = Icons.Outlined.SystemUpdate,
+                        text = stringResource(Res.string.message_unknown_type),
+                        // The pair AudioMessageContentView uses on the same bubble
+                        color = if (mymessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
 

@@ -516,6 +516,7 @@
     <string name="no_friends">no friends</string>
 
     <string name="message_delete_info">Do you really want to delete this message?</string>
+    <string name="message_unknown_type">Please update the app to see this message</string>
     <string name="chat_message_image">message image</string>
     <string name="chat_remove_image">remove image</string>
     <string name="chat_discard_recording">discard recording</string>

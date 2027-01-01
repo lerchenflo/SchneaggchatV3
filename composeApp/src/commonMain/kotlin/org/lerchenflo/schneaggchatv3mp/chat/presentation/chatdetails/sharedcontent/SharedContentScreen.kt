@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -95,6 +96,7 @@ import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_imag
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_poll
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_system
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_text
+import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.shared_polls_subpoll_count
 
 @Composable
@@ -381,7 +383,11 @@ private fun SharedLinkRow(
     }
 }
 
-/** Picks which message type the MESSAGES tab lists. */
+/**
+ * Picks which message type the MESSAGES tab lists. [MessageType.UNKNOWN] is left out, there is
+ * nothing to see in it.
+ * Keywords: message type, filter, dropdown, shared content, pick
+ */
 @Composable
 private fun MessageTypeDropdown(
     selected: MessageType,
@@ -410,7 +416,7 @@ private fun MessageTypeDropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            MessageType.entries.forEach { type ->
+            MessageType.entries.filter { it != MessageType.UNKNOWN }.forEach { type ->
                 DropdownMenuItem(
                     text = { Text(stringResource(type.labelRes())) },
                     leadingIcon = { Icon(type.icon(), contentDescription = null) },
@@ -566,18 +572,28 @@ private fun SharedContentTab.labelRes(): StringResource = when (this) {
     SharedContentTab.MESSAGES -> Res.string.shared_messages
 }
 
+/**
+ * The name of a message type in the filter.
+ * Keywords: message type, label, name, filter
+ */
 private fun MessageType.labelRes(): StringResource = when (this) {
     MessageType.TEXT -> Res.string.shared_messages_type_text
     MessageType.IMAGE -> Res.string.shared_messages_type_image
     MessageType.POLL -> Res.string.shared_messages_type_poll
     MessageType.AUDIO -> Res.string.shared_messages_type_audio
     MessageType.SYSTEM -> Res.string.shared_messages_type_system
+    MessageType.UNKNOWN -> Res.string.message_unknown_type
 }
 
+/**
+ * The icon of a message type in the filter.
+ * Keywords: message type, icon, filter
+ */
 private fun MessageType.icon(): ImageVector = when (this) {
     MessageType.TEXT -> Icons.AutoMirrored.Filled.Message
     MessageType.IMAGE -> Icons.Default.Image
     MessageType.POLL -> Icons.Default.Poll
     MessageType.AUDIO -> Icons.Default.Mic
     MessageType.SYSTEM -> Icons.Default.Info
+    MessageType.UNKNOWN -> Icons.Default.SystemUpdate
 }
