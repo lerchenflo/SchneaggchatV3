@@ -12,6 +12,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.Chat
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.previewText
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.logSocketError
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
@@ -272,8 +273,7 @@ private suspend fun showFallbackMessageNotification(message: Message, senderName
             inGroupChat = inGroupChat,
             senderName = senderName,
             groupName = groupName,
-            messageType = message.msgType,
-            text = message.content,
+            text = runCatching { message.previewText().load() }.getOrDefault(""),
             reaction = false,
         )
     }
@@ -292,7 +292,6 @@ private suspend fun showFallbackReactionNotification(
         inGroupChat = inGroupChat,
         senderName = reactorName,
         groupName = "",
-        messageType = message.msgType,
         text = emoji,
         reaction = true,
     )

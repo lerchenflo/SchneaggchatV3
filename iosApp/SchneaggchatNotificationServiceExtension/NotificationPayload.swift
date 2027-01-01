@@ -53,6 +53,7 @@ enum MessageType: String {
     case IMAGE
     case AUDIO
     case POLL
+    case FILE
 
     static func parse(_ raw: String?) -> MessageType {
         guard let raw, let value = MessageType(rawValue: raw) else { return .TEXT }

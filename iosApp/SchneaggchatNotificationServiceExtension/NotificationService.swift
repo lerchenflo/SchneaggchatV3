@@ -87,6 +87,18 @@ class NotificationService: UNNotificationServiceExtension {
         }
     }
 
+    /// The word for a message type, as in "Anna reacted to your picture".
+    /// Keywords: message type, word, text, picture, voice, poll, file
+    private func typeKey(_ messageType: MessageType) -> NotificationStringKey {
+        switch messageType {
+        case .TEXT:  return .message
+        case .IMAGE: return .image
+        case .AUDIO: return .audio
+        case .POLL:  return .poll
+        case .FILE:  return .file
+        }
+    }
+
     private func resolve(
         decoded: DecodedNotification,
         language: String?
@@ -94,14 +106,7 @@ class NotificationService: UNNotificationServiceExtension {
         switch decoded {
         case let .message(_, senderName, chatName, messageType, inGroupChat, content, reaction):
             if reaction {
-                let typeKey: NotificationStringKey
-                switch messageType {
-                case .TEXT:  typeKey = .message
-                case .IMAGE: typeKey = .image
-                case .AUDIO: typeKey = .audio
-                case .POLL:  typeKey = .poll
-                }
-                let typeWord = NotificationStrings.get(typeKey, language: language)
+                let typeWord = NotificationStrings.get(typeKey(messageType), language: language)
                 let reactionTitle = NotificationStrings.get(.newMessageReaction, language: language, senderName, typeWord)
                 return (reactionTitle, content)
             }
@@ -113,17 +118,15 @@ class NotificationService: UNNotificationServiceExtension {
             } else {
                 title = senderName
             }
+            // The text, caption, poll title or file name, as in the app (Message.previewText); the word for the
+            // type only without one. An empty text comes from a server that predates the plaintext `content` field.
             let body: String
-            switch messageType {
-            case .TEXT:
-                // Empty when the push came from a server that predates the plaintext `content` field.
-                body = content.isEmpty ? NotificationStrings.get(.youHaveNewMessages, language: language) : content
-            case .IMAGE:
-                body = NotificationStrings.get(.image, language: language)
-            case .AUDIO:
-                body = NotificationStrings.get(.audio, language: language)
-            case .POLL:
-                body = NotificationStrings.get(.poll, language: language)
+            if !content.isEmpty {
+                body = content
+            } else if messageType == .TEXT {
+                body = NotificationStrings.get(.youHaveNewMessages, language: language)
+            } else {
+                body = NotificationStrings.get(typeKey(messageType), language: language)
             }
             return (title, body)
 

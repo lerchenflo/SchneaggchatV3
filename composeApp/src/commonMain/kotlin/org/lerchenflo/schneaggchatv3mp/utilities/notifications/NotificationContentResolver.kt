@@ -316,7 +316,6 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
             inGroupChat = decoded.inGroupChat,
             senderName = decoded.senderName,
             groupName = decoded.chatName,
-            messageType = decoded.messageType,
             text = decoded.content,
             reaction = decoded.reaction,
         )
@@ -380,8 +379,9 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
 
 /**
  * Plain banner for a message or reaction whose normal banner failed, from fields at hand only (no
- * database lookups). Never throws. The socket and the push path share it. [text] shows for TEXT
- * messages and reactions (the emoji); every other type gets the generic body.
+ * database lookups). Never throws. The socket and the push path share it. [text] is the emoji of a
+ * reaction, else the text, caption, poll title or file name; blank shows the generic body.
+ * Keywords: fallback, notification, banner, push, message, reaction, text
  */
 suspend fun messageFallbackContent(
     msgId: String,
@@ -389,7 +389,6 @@ suspend fun messageFallbackContent(
     inGroupChat: Boolean,
     senderName: String,
     groupName: String,
-    messageType: MessageType,
     text: String,
     reaction: Boolean,
 ): NotificationContent {
@@ -406,8 +405,7 @@ suspend fun messageFallbackContent(
             chatId.hashCode().absoluteValue
         },
         title = title,
-        body = text.takeIf { reaction || messageType == MessageType.TEXT }
-            ?.ifBlank { null }
+        body = text.ifBlank { null }
             ?: stringOrEmpty(Res.string.notification_fallback_body),
         chatId = chatId,
         inGroupChat = inGroupChat,
