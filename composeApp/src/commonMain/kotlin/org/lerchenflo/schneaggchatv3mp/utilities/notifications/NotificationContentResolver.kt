@@ -5,6 +5,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.wordRes
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
@@ -102,15 +103,7 @@ suspend fun reactionNotificationContent(
     emoji: String,
     messageType: MessageType,
 ): NotificationContent {
-    val typeWord = getString(
-        when (messageType) {
-            MessageType.TEXT  -> Res.string.message
-            MessageType.IMAGE -> Res.string.image
-            MessageType.AUDIO -> Res.string.audio
-            MessageType.POLL  -> Res.string.poll
-            MessageType.SYSTEM, MessageType.UNKNOWN -> Res.string.message
-        }
-    )
+    val typeWord = getString(messageType.wordRes())
 
     val title = getString(Res.string.new_message_reaction, reactorName, typeWord)
 

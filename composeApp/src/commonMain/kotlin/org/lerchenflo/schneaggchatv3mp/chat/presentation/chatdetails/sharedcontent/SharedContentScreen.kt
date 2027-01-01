@@ -64,8 +64,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.messagePreviewText
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewerDialog
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.messageHeadline
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -460,7 +460,7 @@ private fun SharedMessageRow(
 
     val headline = when (message.type) {
         MessageType.SYSTEM -> message.systemEvent?.let { systemEventText(it, message.systemEventNames) }.orEmpty()
-        else -> messageHeadline(message.type, message.text)
+        else -> messagePreviewText(message.type, message.text).asString()
     }
 
     val pollDetails = poll?.let {

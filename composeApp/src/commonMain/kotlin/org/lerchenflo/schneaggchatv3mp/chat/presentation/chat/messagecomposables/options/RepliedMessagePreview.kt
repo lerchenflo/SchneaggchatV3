@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.messageHeadline
+import org.lerchenflo.schneaggchatv3mp.chat.domain.previewText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.readableMemberNameColor
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
@@ -30,6 +30,7 @@ import schneaggchatv3mp.composeapp.generated.resources.you_sender
 
 /**
  * Preview for the message that was replied to in an already sent message
+ * Keywords: reply, quote, answer, preview, message, bubble
  */
 @Composable
 fun RepliedMessagePreview(
@@ -79,9 +80,8 @@ fun RepliedMessagePreview(
                 }
 
                 Text(
-                    // A poll's message content is empty, its text is the title
                     text = rememberComboPlainText(
-                        text = messageHeadline(message.msgType, message.poll?.title ?: message.content),
+                        text = message.previewText().asString(),
                         annotationSources = annotationSources
                     ),
                     style = MaterialTheme.typography.bodySmall,
