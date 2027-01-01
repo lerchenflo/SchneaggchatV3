@@ -1959,6 +1959,10 @@
     <!-- One-line game summaries for the game selector cards -->
     <string name="games_tab_solo">Singolo</string>
     <string name="games_tab_multiplayer">Multiplayer</string>
+    <string name="games_search">Cerca giochi e strumenti</string>
+    <string name="games_search_empty">Nessun gioco trovato per “%1$s”</string>
+    <string name="games_search_online">Online</string>
+    <string name="live_games_search">Cerca giochi</string>
     <string name="games_tetris_description">Comporre righe complete con i pezzi che cadono</string>
     <string name="games_stack_tower_description">Impilare le piattaforme il più in alto possibile</string>
     <string name="games_morse_description">Inviare codice morse contro il tempo</string>

@@ -32,6 +32,9 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,18 +53,22 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameInfo
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.inPickingOrder
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.keywords
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggguess.selector.SchneaggguessRegionListSheet
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ListSectionHeader
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.matchesSearch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.games_search_empty
 import schneaggchatv3mp.composeapp.generated.resources.live_change_game
 import schneaggchatv3mp.composeapp.generated.resources.live_choose_game
 import schneaggchatv3mp.composeapp.generated.resources.live_friend_search
 import schneaggchatv3mp.composeapp.generated.resources.live_friend_search_empty
 import schneaggchatv3mp.composeapp.generated.resources.live_game_fits_with_bots
+import schneaggchatv3mp.composeapp.generated.resources.live_games_search
 import schneaggchatv3mp.composeapp.generated.resources.live_invite
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_here
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_message
@@ -140,12 +147,39 @@ private fun LiveSheetFrame(title: String?, onDismiss: () -> Unit, content: @Comp
     }
 }
 
+/**
+ * The list a game is picked from, with a search above it that is empty again each time the sheet opens.
+ * Keywords: game, picker, sheet, search, choose, lobby
+ */
 @Composable
 private fun GamePickerSheet(title: StringResource, games: List<LiveGameInfo>, playerCount: Int?, onAction: (LiveGamesAction) -> Unit) {
+    var searchQuery by remember { mutableStateOf("") }
     LiveSheetFrame(title = stringResource(title), onDismiss = { onAction(LiveGamesAction.OnSheetDismiss) }) {
-        GameOptions(games = games.inPickingOrder(playerCount), playerCount = playerCount, onPick = { onAction(LiveGamesAction.OnGamePick(it)) })
+        SearchPillTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = stringResource(Res.string.live_games_search),
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        )
+        val foundGames = games.inPickingOrder(playerCount).filter { it.gameId.isFoundBy(searchQuery) }
+        if (foundGames.isEmpty() && searchQuery.isNotBlank()) {
+            Text(
+                text = stringResource(Res.string.games_search_empty, searchQuery.trim()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = 16.dp),
+            )
+        }
+        GameOptions(games = foundGames, playerCount = playerCount, onPick = { onAction(LiveGamesAction.OnGamePick(it)) })
     }
 }
+
+/**
+ * Whether the search for [query] finds this game by its title or its hidden [keywords].
+ * Keywords: search, find, game, filter, query
+ */
+@Composable
+internal fun LiveGameId?.isFoundBy(query: String): Boolean = matchesSearch(query, listOf(stringResource(title), stringResource(keywords)))
 
 /** The party above the single games. [playerCount]: how many are in the lobby, null before there is one. */
 @Composable

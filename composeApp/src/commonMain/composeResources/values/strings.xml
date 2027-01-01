@@ -1966,6 +1966,10 @@
     <!-- One-line game summaries for the game selector cards -->
     <string name="games_tab_solo">Solo</string>
     <string name="games_tab_multiplayer">Multiplayer</string>
+    <string name="games_search">Search games and tools</string>
+    <string name="games_search_empty">No game found for “%1$s”</string>
+    <string name="games_search_online">Online</string>
+    <string name="live_games_search">Search games</string>
     <string name="games_tetris_description">Fit the falling pieces into full rows</string>
     <string name="games_stack_tower_description">Stack the platforms as high as you can</string>
     <string name="games_morse_description">Send morse code against the clock</string>
