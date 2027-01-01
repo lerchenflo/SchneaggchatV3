@@ -5,6 +5,10 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageReader
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 
+/**
+ * Server answer -> domain, keeping what only this device knows (the `existing...` values of the stored row).
+ * Keywords: message, response, server, domain, map, convert, sync
+ */
 fun MessageResponse.toDomainMessage(
     ownId: String,
     existingLocalPK: Long = 0L,
@@ -21,6 +25,7 @@ fun MessageResponse.toDomainMessage(
     mediaPath = existingMediaPath,
     poll = pollResponse?.toPollMessage(ownId),
     systemEvent = systemEventResponse?.toSystemEventMessage(),
+    file = file,
     senderId = senderId,
     chatId = chatId,
     sendDate = sendDate.toString(),
@@ -38,12 +43,14 @@ fun MessageResponse.toDomainMessage(
             readerEntryId = 0L,
             messageId = this.messageId,
             readerId = it.userId,
-            readDate = it.readAt.toString()
+            readDate = it.readAt.toString(),
+            openedAt = it.openedAt,
         )
     },
     reactions = reactions.map { Reaction(userId = it.userId, content = it.content, reactedAt = it.reactedAt) },
     version = version,
     createdVersion = createdVersion,
     clientMessageId = existingClientMessageId,
-    mediaExpired = mediaExpired
+    mediaExpired = mediaExpired,
+    viewOnce = viewOnce,
 )

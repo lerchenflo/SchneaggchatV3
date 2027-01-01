@@ -112,5 +112,32 @@ class DatabaseMigrationTest {
         }
     }
 
+    @Test
+    fun from116MessagesAndReadersStayAndAreNoFilesAndNotViewOnce() {
+        val file = createOldDatabase(116) {
+            execSQL(
+                """INSERT INTO messages (id, msgType, content, mediaPath, senderId, chatId, sendDate, updatedAt,
+                    deleted, edited, myMessage, readByMe, sent, reactions, version, createdVersion, mediaExpired)
+                    VALUES ('image', 'IMAGE', 'caption', 'image_bild.drawable', 'user', 'chat', 1000, '1000',
+                    0, 0, 0, 1, 1, '[]', 7, 7, 0)"""
+            )
+            execSQL("INSERT INTO message_readers (messageId, readerID, readDate) VALUES ('image', 'reader', '2000')")
+        }
+
+        openLikeTheApp(file) { database ->
+            val message = assertNotNull(database.messageDao().getMessageById("image"), "message is gone").toMessage()
+
+            assertEquals("caption", message.content)
+            assertEquals("image_bild.drawable", message.mediaPath)
+            assertNull(message.file)
+            assertEquals(false, message.viewOnce)
+
+            val reader = message.readers.single()
+            assertEquals("reader", reader.readerId)
+            assertEquals("2000", reader.readDate)
+            assertNull(reader.openedAt)
+        }
+    }
+
     private fun String?.sql() = this?.let { "'$it'" } ?: "NULL"
 }
