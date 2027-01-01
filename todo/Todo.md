@@ -166,7 +166,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 
 ### Login, profile, tags, settings → `profile.md`
 - `prof-9` · S · Password manager fills and saves logins (profile.md)
-- `prof-10` · S · Sign-up: show which part of the password is forbidden, or which rule it breaks (profile.md)
 
 ### App UI → `ui.md`
 - `ui-2` · S · no code · User-tapped actions that fail with a 401 show no feedback any more: since 2026-10-21 …

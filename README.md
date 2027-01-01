@@ -36,6 +36,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss, Stack Tower in 3D, Schneagga-Rennen allein
 - Extensions: Zitate sammeln, Geburtstagsgeschenke planen
 - Profil: Verknüpfter Partner sichtbar
+- Login: Passwort-Regeln verständlicher
 
 #### Bugfixes
 - 2 Fehler behoben
