@@ -21,7 +21,7 @@ When the user says "pick next todo", never start on your own: interview the user
 
 - `chat-35` · L · Send documents: **in work on the first PC, not for the other one** (user, 2026-12-31) (chat.md)
 
-**For the session on the other PC** (user, 2026-12-31): the open points of the games. The driving of Brennerautobahn is finished and accepted, leave it as it is. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
+**For the session on the other PC** (user, 2026-12-31): the open points of the games. Leave the driving of Brennerautobahn as it is until the user approves `game-122`. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
 - `game-114` · S · Live games: number of spectators during a game, hidden when it is 0 (games.md)
 - `game-129` · L · New game like Hitster: hear a song, sort it by year; first an own song database, then any Spotify playlist by link, scraped for now (games.md)
@@ -33,6 +33,7 @@ When the user says "pick next todo", never start on your own: interview the user
 - `game-117` · S · no code · Brennerautobahn: how do players learn wheelies, tricks, driver's view, driving off the road (games.md)
 - `game-118` · S · no code · Brennerautobahn: guard rails on or off by default (games.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, server work, for 3.1.3 (games.md)
+- `game-123` · S · Jass: the hard computer player must never lead its last trump, server work (games.md)
 - `game-119` · M · Brennerautobahn: tune the computer drivers, server work (games.md)
 - `game-19` · M · Online games: what the release needs, tour step and real game invites on Android and iPhone (games.md)
 - `game-47` · S · Vori texts of the live games (468 missing), together with the user (games.md)
@@ -46,6 +47,7 @@ When the user says "pick next todo", never start on your own: interview the user
 - `chat-44` · M · Links show title and picture of the page, setting to turn it off (on by default) (chat.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, on the other PC (games.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
+- `chat-43` · L · One viewer for every kind of file, sending videos, PDF and HTML with preview; after `chat-35` (chat.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -303,6 +305,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-98` · L · Optional, not now, only when the user says so: new online game like Splatoon, the players pee the colour on the ground, teams, bridges, app and server together (games.md)
 - `game-110` · S · no code · Brennerautobahn: hairpins at 60 km/h, look again with the user once drifting is tested (games.md)
 - `game-116` · S · Brennerautobahn: the road of a free ride ends after 120 km (games.md)
+- `game-122` · M · **Wait for the user's OK** · Brennerautobahn: lower jumps, above all in a drift, better handling off the road (games.md)
 - `game-120` · M · Optional: Brennerautobahn: very steep ground between two close legs of a hairpin (games.md)
 - `game-101` · L · Not now, decide with the user first: Brennerautobahn: catch-up motorcycle and gadgets (games.md)
 - `game-93` · L · Optional, not now: Brennerautobahn: roadblocks that close one lane, app and server together (games.md)
