@@ -38,8 +38,8 @@ interface MessageRemoteDataSource {
 
     /**
      * Uploads the file at [path] (up to 25 MB, read piece by piece) as [fileName], with the caption [text]
-     * ("" = none).
-     * Keywords: send, upload, file, message, caption
+     * ("" = none). [onProgress] gets the sent part, 0 to 1.
+     * Keywords: send, upload, file, message, caption, progress
      */
     suspend fun sendFileMessageToServer(
         chatId: String,
@@ -47,7 +47,8 @@ interface MessageRemoteDataSource {
         fileName: String,
         text: String,
         answerid: String?,
-        clientMessageId: String
+        clientMessageId: String,
+        onProgress: (Float) -> Unit,
     ): DataResult<MessageResponse, DataError>
 
     suspend fun sendPollMessageToServer(chatId: String, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
@@ -79,8 +80,13 @@ interface MessageRemoteDataSource {
 
     /**
      * Downloads the file of a FILE message (up to 25 MB) straight into [fileName] in [directory], which
-     * only exists once it is complete.
-     * Keywords: download, file, message, save, storage
+     * only exists once it is complete. [onProgress] gets the loaded part, 0 to 1.
+     * Keywords: download, file, message, save, storage, progress
      */
-    suspend fun downloadFileOfFileMessage(messageId: String, directory: String, fileName: String): DataResult<Unit, DataError>
+    suspend fun downloadFileOfFileMessage(
+        messageId: String,
+        directory: String,
+        fileName: String,
+        onProgress: (Float) -> Unit,
+    ): DataResult<Unit, DataError>
 }

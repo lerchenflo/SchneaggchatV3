@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.io.RawSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
@@ -61,6 +62,12 @@ interface MessageRepository {
      * Keywords: download, files, messages, storage, media
      */
     suspend fun getFilesForMessageIds(ids: List<String>)
+
+    /**
+     * The files uploading or downloading right now, with the finished part from 0 to 1 in steps of a percent.
+     * The key is the message's id, for an unsent message its [Message.mediaPath].
+     */
+    val fileProgress: StateFlow<Map<String, Float>>
 
     /** Downloads every stored image and audio message's file that is missing locally. */
     suspend fun fetchMissingMessageMedia()

@@ -16,10 +16,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -245,14 +249,34 @@ class OfflineFirstMessageRepository(
         ids.forEach { messageId ->
             val fileName = messageId + SENTFILE_FILE_NAME
             val download = fileDownloads.download {
-                // Sync, socket and a tap can ask for the same file: whoever waited finds it here
-                if (voiceFiles.exists(fileName)) DataResult.Success(Unit)
-                else messageRemoteDataSource.downloadFileOfFileMessage(messageId, voiceFiles.directory, fileName).trackConnectivity()
+                withFileProgress(messageId) { onProgress ->
+                    // Sync, socket and a tap can ask for the same file: whoever waited finds it here
+                    val file = if (voiceFiles.exists(fileName)) DataResult.Success(Unit)
+                    else messageRemoteDataSource.downloadFileOfFileMessage(messageId, voiceFiles.directory, fileName, onProgress).trackConnectivity()
+                    file.onSuccess { messageLocalDataSource.updateMediaPath(messageId, fileName) }
+                }
             }
-            when (download) {
-                is DataResult.Error<DataError> -> onMediaDownloadError(messageId, download.error, "File")
-                is DataResult.Success<Unit> -> messageLocalDataSource.updateMediaPath(messageId, fileName)
+            if (download is DataResult.Error) onMediaDownloadError(messageId, download.error, "File")
+        }
+    }
+
+    private val _fileProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
+    override val fileProgress: StateFlow<Map<String, Float>> = _fileProgress.asStateFlow()
+
+    /**
+     * Shows [key] in [fileProgress] while [transfer] runs, from 0 on. The function [transfer] gets takes the
+     * finished part, 0 to 1, as often as it likes: only a new whole percent changes the state.
+     * Keywords: file, progress, percent, upload, download, state
+     */
+    private suspend fun <T> withFileProgress(key: String, transfer: suspend (onProgress: (Float) -> Unit) -> T): T {
+        _fileProgress.update { it + (key to 0f) }
+        try {
+            return transfer { part ->
+                val wholePercent = (part * 100).toInt() / 100f
+                if (_fileProgress.value[key] != wholePercent) _fileProgress.update { it + (key to wholePercent) }
             }
+        } finally {
+            _fileProgress.update { it - key }
         }
     }
 
@@ -680,14 +704,18 @@ class OfflineFirstMessageRepository(
                     }
 
                     is FileContent -> {
-                        messageRemoteDataSource.sendFileMessageToServer(
-                            chatId = chatId,
-                            path = voiceFiles.path(unsentFileName(localpkintern)),
-                            fileName = content.file.name,
-                            text = content.text,
-                            answerid = answerid,
-                            clientMessageId = clientMessageIdIntern
-                        )
+                        val unsentFile = unsentFileName(localpkintern)
+                        withFileProgress(unsentFile) { onProgress ->
+                            messageRemoteDataSource.sendFileMessageToServer(
+                                chatId = chatId,
+                                path = voiceFiles.path(unsentFile),
+                                fileName = content.file.name,
+                                text = content.text,
+                                answerid = answerid,
+                                clientMessageId = clientMessageIdIntern,
+                                onProgress = onProgress,
+                            )
+                        }
                     }
                 }.trackConnectivity()
 

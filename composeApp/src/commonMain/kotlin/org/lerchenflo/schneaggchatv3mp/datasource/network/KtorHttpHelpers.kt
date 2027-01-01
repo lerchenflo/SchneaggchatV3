@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.datasource.network
 
 import io.ktor.client.HttpClient
+import io.ktor.client.content.ProgressListener
+import io.ktor.client.plugins.onDownload
+import io.ktor.client.plugins.onUpload
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.FormBuilder
@@ -59,14 +62,15 @@ class ServerClient(
 
     /**
      * GETs a large file straight into [fileName] in [directory], piece by piece, so it is never whole
-     * in memory. The file only exists once it arrived completely.
-     * Keywords: download, get, file, large, stream, pieces, save, storage
+     * in memory. The file only exists once it arrived completely. [onProgress]: see [progressListener].
+     * Keywords: download, get, file, large, stream, pieces, save, storage, progress
      */
     suspend fun safeDownload(
         endpoint: String,
         directory: String,
         fileName: String,
         requestTimeoutMillis: Long,
+        onProgress: (Float) -> Unit,
     ): DataResult<Unit, DataError> {
         val request = "GET $endpoint"
         return catchNetworkErrors(logger, request) {
@@ -75,6 +79,7 @@ class ServerClient(
                 // prepareGet: a plain get() would load the whole body into memory first
                 client.prepareGet(url) {
                     timeout { this.requestTimeoutMillis = requestTimeoutMillis }
+                    onDownload(progressListener(onProgress))
                 }.execute { response ->
                     response.toDataResult(logger, request) {
                         writeWholeFile(directory, fileName) { bodyAsChannel().writeTo(it) }
@@ -99,17 +104,19 @@ class ServerClient(
 
     /**
      * POSTs a multipart form built by [parts]. [requestTimeoutMillis]: own limit for a large upload; null
-     * keeps the client default.
-     * Keywords: post, multipart, form, upload, file, timeout
+     * keeps the client default. [onProgress]: see [progressListener].
+     * Keywords: post, multipart, form, upload, file, timeout, progress
      */
     suspend inline fun <reified R> safePostMultipart(
         endpoint: String,
         requestTimeoutMillis: Long? = null,
+        noinline onProgress: ((Float) -> Unit)? = null,
         crossinline parts: FormBuilder.() -> Unit
     ): DataResult<R, DataError> {
         return safeNetworkCall(logger, "POST $endpoint") {
             client.post(preferenceManager.buildServerUrl(endpoint)) {
                 if (requestTimeoutMillis != null) timeout { this.requestTimeoutMillis = requestTimeoutMillis }
+                if (onProgress != null) onUpload(progressListener(onProgress))
                 setBody(MultiPartFormDataContent(formData { parts() }))
             }
         }
@@ -120,6 +127,16 @@ class ServerClient(
             client.delete(preferenceManager.buildServerUrl(endpoint))
         }
     }
+}
+
+/**
+ * Calls [onProgress] with the transferred part of a body, 0 to 1, many times a second. Never called when
+ * the size is unknown.
+ * Keywords: progress, percent, upload, download, transfer, listener
+ */
+@PublishedApi
+internal fun progressListener(onProgress: (Float) -> Unit) = ProgressListener { transferred, total ->
+    if (total != null && total > 0) onProgress((transferred.toFloat() / total).coerceAtMost(1f))
 }
 
 private const val DOWNLOAD_PIECE_BYTES = 64L * 1024

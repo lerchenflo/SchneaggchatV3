@@ -135,7 +135,8 @@ class KtorMessageRemoteDataSource(
         fileName: String,
         text: String,
         answerid: String?,
-        clientMessageId: String
+        clientMessageId: String,
+        onProgress: (Float) -> Unit,
     ): DataResult<MessageResponse, DataError> {
         val messageRequest = MessageRequest(
             messageId = null,
@@ -149,6 +150,7 @@ class KtorMessageRemoteDataSource(
         return server.safePostMultipart(
             endpoint = "/messages/send/file",
             requestTimeoutMillis = FILE_TRANSFER_TIMEOUT_MILLIS,
+            onProgress = onProgress,
             parts = {
                 // The type is only a claim nobody reads, the ending of the name tells it
                 appendStoredFile(key = "file", path = path, fileName = fileName, contentType = ContentType.Application.OctetStream.toString())
@@ -235,12 +237,18 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun downloadFileOfFileMessage(messageId: String, directory: String, fileName: String): DataResult<Unit, DataError> {
+    override suspend fun downloadFileOfFileMessage(
+        messageId: String,
+        directory: String,
+        fileName: String,
+        onProgress: (Float) -> Unit,
+    ): DataResult<Unit, DataError> {
         return server.safeDownload(
             endpoint = "/messages/files/$messageId",
             directory = directory,
             fileName = fileName,
             requestTimeoutMillis = FILE_TRANSFER_TIMEOUT_MILLIS,
+            onProgress = onProgress,
         )
     }
 }
