@@ -64,6 +64,17 @@
             android:name="firebase_messaging_installation_id_enabled"
             android:value="true" />
 
+        <!-- Lets another app read one sent file, only after the user opens or shares it with that app (AndroidShareUtils) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <service
             android:name="org.lerchenflo.schneaggchatv3mp.utilities.notifications.AppFirebaseMessagingService"
             android:exported="false">

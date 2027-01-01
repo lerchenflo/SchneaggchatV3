@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.io.Buffer
+import kotlinx.io.RawSource
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
@@ -55,6 +57,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.FileContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.ImageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.PollContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent.TextContent
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MAX_SENT_FILE_BYTES
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageFile
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
@@ -76,6 +80,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisString
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.writeWholeFile
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
@@ -517,6 +522,60 @@ class OfflineFirstMessageRepository(
             sendMessageForResult(ownId, null, chatId, content, answerid, localPK, clientMessageId).toSendResult()
         }.await()
     }
+
+    override suspend fun sendFile(
+        ownId: String,
+        chatId: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        open: () -> RawSource,
+    ): EmptyDataResult<DataError> {
+        // externalScope: see sendVoiceMessage
+        return externalScope.async {
+            // Copied before the message gets its row: a file from a cloud app can take minutes to read,
+            // and storeUnsentLock would hold up every other message that long
+            val copyName = "$PICKED_FILE_PREFIX${Uuid.random()}$SENTFILE_FILE_NAME"
+            when (val size = copyIntoStorage(copyName, open)) {
+                is DataResult.Error -> size
+                is DataResult.Success -> {
+                    val content = FileContent(voiceFiles.path(copyName), MessageFile(fileName, size.data), text)
+                    sendMessageForResult(ownId, null, chatId, content, answerid, 0L, null).toSendResult()
+                }
+            }
+        }.await()
+    }
+
+    /**
+     * Copies what [open] reads to [fileName] in the app's file folder, in pieces. On an error no file is left.
+     * @return the size in bytes, or the errors of [MessageRepository.sendFile]
+     * Keywords: copy, file, storage, pieces, size, limit, picked
+     */
+    private suspend fun copyIntoStorage(fileName: String, open: () -> RawSource): DataResult<Long, DataError> =
+        withContext(ioDispatcher) {
+            try {
+                var size = 0L
+                writeWholeFile(voiceFiles.directory, fileName) { target ->
+                    open().use { source ->
+                        val piece = Buffer()
+                        while (true) {
+                            val read = source.readAtMostTo(piece, COPY_PIECE_BYTES)
+                            if (read == -1L) break
+                            size += read
+                            if (size > MAX_SENT_FILE_BYTES) return@withContext DataResult.Error(DataError.PayloadTooLarge())
+                            target.write(piece, read)
+                            currentCoroutineContext().ensureActive()
+                        }
+                        if (size == 0L) return@withContext DataResult.Error(DataError.BadRequest(debugInfo = "Picked file is empty"))
+                    }
+                }
+                DataResult.Success(size)
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                loggingRepository.logWarning("Picked file not readable: ${e.message}")
+                DataResult.Error(DataError.Unknown(debugInfo = e.message))
+            }
+        }
 
     /** For a recording whose message has its own copy: nothing reads the recording any more. */
     private suspend fun deleteRecording(recordingPath: String) {
@@ -1157,3 +1216,9 @@ private const val HTTP_GONE = 410
 
 /** How long waiting files rest after an upload that failed, e.g. because the connection broke. */
 private val FILE_RETRY_PAUSE = 1.minutes
+
+/** Name start of a picked file's copy until its message takes it over. */
+private const val PICKED_FILE_PREFIX = "picked_"
+
+/** How much of a picked file is in memory at once. */
+private const val COPY_PIECE_BYTES = 64L * 1024

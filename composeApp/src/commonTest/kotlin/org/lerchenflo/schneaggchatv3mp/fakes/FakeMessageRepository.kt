@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.fakes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.io.RawSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
@@ -84,7 +85,7 @@ class FakeMessageRepository : MessageRepository {
     /** What [isChatHistoryCompleteFlow] serves for every chat. */
     val historyComplete = MutableStateFlow(false)
 
-    /** What [sendMessage] and [sendVoiceMessage] answer. */
+    /** What [sendMessage], [sendVoiceMessage] and [sendFile] answer. */
     var sendResult: EmptyDataResult<DataError> = DataResult.Success(Unit)
 
     /** What [sendOfflineMessages] reports to its callback. */
@@ -203,6 +204,15 @@ class FakeMessageRepository : MessageRepository {
         onSendMessage(call)
         return sendResult
     }
+
+    override suspend fun sendFile(
+        ownId: String,
+        chatId: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        open: () -> RawSource,
+    ): EmptyDataResult<DataError> = sendResult
 
     override suspend fun sendVoiceMessage(
         ownId: String,

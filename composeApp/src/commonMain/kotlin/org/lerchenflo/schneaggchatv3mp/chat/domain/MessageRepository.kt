@@ -1,9 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.chat.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.io.RawSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
+
+/** Largest file a message can carry, in bytes; the server answers 413 above it. */
+const val MAX_SENT_FILE_BYTES = 25L * 1024 * 1024
 
 /**
  * Messages: reads come from the local database, edits, deletes, reactions and poll votes go to
@@ -141,6 +145,23 @@ interface MessageRepository {
         answerid: String?,
         localpk: Long = 0,
         clientMessageId: String? = null,
+    ): EmptyDataResult<DataError>
+
+    /**
+     * [sendMessage] for a file of any type with its caption [text] ("" = none): reads it piece by piece
+     * from [open] into the app's storage, inside the app-wide scope, so a closed chat screen can't stop it.
+     * Nothing is stored or sent when it is empty ([DataError.BadRequest]), larger than
+     * [MAX_SENT_FILE_BYTES] ([DataError.PayloadTooLarge]) or not readable ([DataError.Unknown]).
+     * @param fileName name with its ending, as the others see it
+     * Keywords: send, file, document, attachment, caption, upload
+     */
+    suspend fun sendFile(
+        ownId: String,
+        chatId: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        open: () -> RawSource,
     ): EmptyDataResult<DataError>
 
     /**
