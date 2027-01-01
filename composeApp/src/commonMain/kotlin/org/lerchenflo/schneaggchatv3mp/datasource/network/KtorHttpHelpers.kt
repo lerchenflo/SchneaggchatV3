@@ -8,17 +8,29 @@ import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.get
 import io.ktor.client.request.post
+import io.ktor.client.request.prepareGet
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.exhausted
+import io.ktor.utils.io.readRemaining
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import kotlinx.io.Sink
 import kotlinx.serialization.SerializationStrategy
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
+import org.lerchenflo.schneaggchatv3mp.datasource.network.util.catchNetworkErrors
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.safeNetworkCall
+import org.lerchenflo.schneaggchatv3mp.datasource.network.util.toDataResult
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.writeWholeFile
 
 /**
  * [client] bound to the server the user configured: every call takes a server endpoint, builds
@@ -36,6 +48,33 @@ class ServerClient(
         return safeNetworkCall(logger, "GET $endpoint") {
             client.get(preferenceManager.buildServerUrl(endpoint)) {
                 if (requestTimeoutMillis != null) timeout { this.requestTimeoutMillis = requestTimeoutMillis }
+            }
+        }
+    }
+
+    /**
+     * GETs a large file straight into [fileName] in [directory], piece by piece, so it is never whole
+     * in memory. The file only exists once it arrived completely.
+     * Keywords: download, get, file, large, stream, pieces, save, storage
+     */
+    suspend fun safeDownload(
+        endpoint: String,
+        directory: String,
+        fileName: String,
+        requestTimeoutMillis: Long,
+    ): DataResult<Unit, DataError> {
+        val request = "GET $endpoint"
+        return catchNetworkErrors(logger, request) {
+            val url = preferenceManager.buildServerUrl(endpoint)
+            withContext(Dispatchers.IO) {
+                // prepareGet: a plain get() would load the whole body into memory first
+                client.prepareGet(url) {
+                    timeout { this.requestTimeoutMillis = requestTimeoutMillis }
+                }.execute { response ->
+                    response.toDataResult(logger, request) {
+                        writeWholeFile(directory, fileName) { bodyAsChannel().writeTo(it) }
+                    }
+                }
             }
         }
     }
@@ -69,6 +108,18 @@ class ServerClient(
         return safeNetworkCall(logger, "DELETE $endpoint") {
             client.delete(preferenceManager.buildServerUrl(endpoint))
         }
+    }
+}
+
+private const val DOWNLOAD_PIECE_BYTES = 64L * 1024
+
+/**
+ * Writes everything this channel receives to [sink], in pieces of at most [DOWNLOAD_PIECE_BYTES].
+ * Keywords: stream, channel, write, pieces, download, body
+ */
+private suspend fun ByteReadChannel.writeTo(sink: Sink) {
+    while (!exhausted()) {
+        readRemaining(DOWNLOAD_PIECE_BYTES).transferTo(sink)
     }
 }
 

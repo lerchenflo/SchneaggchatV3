@@ -62,4 +62,11 @@ interface MessageRemoteDataSource {
     suspend fun getImageForImageMessage(messageId: String) : DataResult<ByteArray, DataError>
 
     suspend fun getAudioForAudioMessage(messageId: String) : DataResult<ByteArray, DataError>
+
+    /**
+     * Downloads the file of a FILE message (up to 25 MB) straight into [fileName] in [directory], which
+     * only exists once it is complete.
+     * Keywords: download, file, message, save, storage
+     */
+    suspend fun downloadFileOfFileMessage(messageId: String, directory: String, fileName: String): DataResult<Unit, DataError>
 }
