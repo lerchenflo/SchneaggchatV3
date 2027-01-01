@@ -126,8 +126,8 @@ class OfflineFirstChatListRepository(
      * selector search. Returns an empty flow for terms shorter than [MESSAGE_SEARCH_MIN_TERM_LENGTH]
      * so typing a single character never scans the whole message table.
      *
-     * Matches message text (which doubles as the caption of image/audio messages) plus poll title,
-     * description and vote options. Deleted messages are skipped - their content is a tombstone.
+     * Matches message text (which doubles as the caption of image/audio/file messages), the name of a
+     * sent file, plus poll title, description and vote options. Deleted messages are skipped - their content is a tombstone.
      */
     override fun getMessageSearchFlow(
         searchTerm: String,
@@ -186,10 +186,14 @@ class OfflineFirstChatListRepository(
     private fun Message.previewNames(names: Map<String, UserIdentityName>): Map<String, UserIdentityName> =
         previewUserIds().associateWith { names[it] ?: UserIdentityName.Unknown }
 
-    /** True when any searchable text of this message contains the already lowercased [term]. */
+    /**
+     * True when any searchable text of this message contains the already lowercased [term].
+     * Keywords: message, search, match, term, caption, file name, poll
+     */
     private fun Message.matchesSearchTerm(term: String): Boolean {
         if (deleted) return false
         if (content.lowercase().contains(term)) return true
+        if (file?.name?.lowercase()?.contains(term) == true) return true
 
         val poll = poll ?: return false
         return poll.title.lowercase().contains(term) ||
@@ -197,9 +201,12 @@ class OfflineFirstChatListRepository(
                 poll.voteOptions.any { it.text.lowercase().contains(term) }
     }
 
-    /** Text shown underneath a search result - the poll title stands in for polls without text. */
+    /**
+     * Text shown underneath a search result - without a text the poll title or the file name.
+     * Keywords: message, search, result, preview, text, file name, poll
+     */
     private fun Message.searchPreview(): String =
-        content.takeIf { it.isNotBlank() } ?: poll?.title.orEmpty()
+        content.ifBlank { poll?.title ?: file?.name.orEmpty() }
 
 
     // Pinned chats follow the same push pattern as the settings in SettingsRepository: write the

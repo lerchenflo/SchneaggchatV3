@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
+import org.lerchenflo.schneaggchatv3mp.chat.domain.previewText
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.saveStoredPictureByHand
 import org.lerchenflo.schneaggchatv3mp.utilities.device.copyToClipboard
@@ -135,8 +136,9 @@ class SharedContentViewModel(
             messageId = id,
             localPK = localPK,
             type = msgType,
-            text = poll?.title ?: content,
+            headline = previewText(),
             pictureUrl = mediaPath.takeIf { isPicture() },
+            file = file,
             systemEvent = systemEvent,
             systemEventNames = systemEvent?.userIds()?.associateWith { senderNames[it] ?: UserIdentityName.Unknown }.orEmpty(),
             senderName = senderName(senderNames),

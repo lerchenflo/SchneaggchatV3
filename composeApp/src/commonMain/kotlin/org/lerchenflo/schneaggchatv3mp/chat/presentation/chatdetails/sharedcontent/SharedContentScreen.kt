@@ -65,7 +65,6 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
-import org.lerchenflo.schneaggchatv3mp.chat.domain.messagePreviewText
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewerDialog
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
@@ -76,10 +75,12 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import org.lerchenflo.schneaggchatv3mp.utilities.format.formatFileSize
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toOpenableUrl
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.copy_link
+import schneaggchatv3mp.composeapp.generated.resources.decimal_separator
 import schneaggchatv3mp.composeapp.generated.resources.download
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
 import schneaggchatv3mp.composeapp.generated.resources.go_to_message
@@ -462,7 +463,13 @@ private fun SharedMessageRow(
 
     val headline = when (message.type) {
         MessageType.SYSTEM -> message.systemEvent?.let { systemEventText(it, message.systemEventNames) }.orEmpty()
-        else -> messagePreviewText(message.type, message.text).asString()
+        else -> message.headline.asString()
+    }
+
+    // The name too when a caption is the headline
+    val fileDetails = message.file?.let { file ->
+        val size = formatFileSize(file.size, stringResource(Res.string.decimal_separator))
+        if (headline == file.name) size else "${file.name} · $size"
     }
 
     val pollDetails = poll?.let {
@@ -490,6 +497,12 @@ private fun SharedMessageRow(
                     ),
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (fileDetails != null) {
+                    Text(
+                        text = fileDetails,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 if (pollDetails != null) {
                     Text(
                         text = pollDetails,

@@ -227,20 +227,14 @@ fun Message.waitsAfterRefusal(nowMillis: Long): Boolean {
  * hold raw mentions and links. Not for SYSTEM messages, their text comes from `systemEventText`.
  * Keywords: message, preview, one line, headline, last message, quote, notification
  */
-fun Message.previewText(): UiText = messagePreviewText(
-    type = msgType,
-    text = poll?.title ?: content.ifBlank { file?.name.orEmpty() },
-)
-
-/**
- * [previewText] for callers that only have the [type] and the [text] of a message.
- * Keywords: message, preview, one line, type, text
- */
-fun messagePreviewText(type: MessageType, text: String): UiText = when (type) {
-    MessageType.UNKNOWN -> UiText.StringResourceText(Res.string.message_unknown_type)
-    MessageType.TEXT, MessageType.SYSTEM -> UiText.DynamicString(text)
-    MessageType.IMAGE, MessageType.AUDIO, MessageType.FILE, MessageType.POLL ->
-        if (text.isBlank()) UiText.StringResourceText(type.wordRes()) else UiText.DynamicString(text)
+fun Message.previewText(): UiText {
+    val text = poll?.title ?: content.ifBlank { file?.name.orEmpty() }
+    return when (msgType) {
+        MessageType.UNKNOWN -> UiText.StringResourceText(Res.string.message_unknown_type)
+        MessageType.TEXT, MessageType.SYSTEM -> UiText.DynamicString(text)
+        MessageType.IMAGE, MessageType.AUDIO, MessageType.FILE, MessageType.POLL ->
+            if (text.isBlank()) UiText.StringResourceText(msgType.wordRes()) else UiText.DynamicString(text)
+    }
 }
 
 enum class MessageMinimal {
