@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
@@ -32,6 +31,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.ReadIndicator
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.ReadState
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.audio.AudioMessageContentView
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.file.FileMessageContentView
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image.ImageMessageContentView
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.poll.PollMessageContentView
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.text.TextMessageContentView
@@ -85,8 +85,6 @@ fun MessageContent(
             }
             //Contentrow
             Row {
-                // The pair AudioMessageContentView uses on the same bubble
-                val placeholderColor = if (mymessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
                 when(message.msgType){
                     MessageType.TEXT -> TextMessageContentView(
                         useMD = useMD,
@@ -126,10 +124,13 @@ fun MessageContent(
                         )
                     }
 
-                    MessageType.FILE -> MediaPlaceholder(
-                        icon = Icons.AutoMirrored.Outlined.InsertDriveFile,
-                        text = message.file?.name.orEmpty(),
-                        color = placeholderColor,
+                    MessageType.FILE -> FileMessageContentView(
+                        message = message,
+                        ownId = ownId,
+                        inGroupChat = sender?.inGroupChat == true,
+                        myMessage = mymessage,
+                        useMD = useMD,
+                        onAction = onAction,
                     )
 
                     // Unreachable - SYSTEM messages are rendered as a standalone
@@ -139,7 +140,8 @@ fun MessageContent(
                     MessageType.UNKNOWN -> MediaPlaceholder(
                         icon = Icons.Outlined.SystemUpdate,
                         text = stringResource(Res.string.message_unknown_type),
-                        color = placeholderColor,
+                        // The pair AudioMessageContentView uses on the same bubble
+                        color = if (mymessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

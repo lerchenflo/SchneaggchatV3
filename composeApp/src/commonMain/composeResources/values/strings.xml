@@ -528,6 +528,7 @@
     <string name="voice_message_play">Play voice message</string>
     <string name="media_expired_image">Image no longer available</string>
     <string name="media_expired_voice">Voice message no longer available</string>
+    <string name="media_expired_file">No longer available</string>
     <string name="media_image_unavailable">Image not available</string>
     <string name="media_tap_to_download_image">Tap to download image</string>
     <string name="media_tap_to_download_voice">Tap to download voice message</string>

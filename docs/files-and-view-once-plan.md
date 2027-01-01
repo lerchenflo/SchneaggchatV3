@@ -66,7 +66,7 @@ Decided since (2027-01-01):
 11. **App, sending:** `viewOnce` for text, picture and voice, "1" button.
 12. **App, bubble:** blue box, open, vanish, "opened", also after a crash or on a second device.
 13. **App, hide it everywhere:** pushes on Android and iPhone, chat list, quote, search, gallery, shared content.
-14. **Finish:** texts en/de/it, changelog, tour step for the "1" button, compile, merge of the branch.
+14. **Finish:** texts en/de/it, changelog, tour steps for sending files (at the "+" button, shown once, user 2027-01-01) and for the "1" button, compile, merge of the branch.
 
 ## Not in this change
 - Own to-dos for later: voice keeps playing (`chat-39`), "heard" mark (`chat-40`), quick snap (`chat-41`), expiry date (`chat-42`).

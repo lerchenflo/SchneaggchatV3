@@ -50,6 +50,16 @@ fun parseAmountToCents(text: String): Long? {
 }
 
 /**
+ * "870 B", "12 KB" or "3,4 MB", in steps of 1024 like the upload limit. [decimalSeparator] as in [formatMoney].
+ * Keywords: file, size, bytes, kilobyte, megabyte, format
+ */
+fun formatFileSize(bytes: Long, decimalSeparator: String): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> "${(bytes / 1024.0).toFixed(0)} KB"
+    else -> "${(bytes / (1024.0 * 1024.0)).toFixed(1).replace(".", decimalSeparator)} MB"
+}
+
+/**
  * Fixed-decimal formatting, because kotlin common has no printf and toString() would fall back to
  * scientific notation on the extremes.
  */
