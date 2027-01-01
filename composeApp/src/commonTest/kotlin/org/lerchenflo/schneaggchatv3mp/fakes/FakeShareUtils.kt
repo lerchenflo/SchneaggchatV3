@@ -20,4 +20,7 @@ class FakeShareUtils : ShareUtils {
         startDateMillis: Long,
         endDateMillis: Long?,
     ) = Unit
+    override suspend fun openFile(path: String, fileName: String): Boolean = true
+    override suspend fun shareFile(path: String, fileName: String): Boolean = true
+    override suspend fun saveFile(path: String, fileName: String): Boolean = true
 }

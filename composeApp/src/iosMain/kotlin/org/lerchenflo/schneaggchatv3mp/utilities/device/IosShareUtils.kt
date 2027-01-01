@@ -3,6 +3,9 @@ package org.lerchenflo.schneaggchatv3mp.utilities.device
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGRectMake
 import platform.EventKit.EKEvent
 import platform.EventKit.EKEventStore
@@ -10,8 +13,11 @@ import platform.EventKitUI.EKEventEditViewAction
 import platform.EventKitUI.EKEventEditViewController
 import platform.EventKitUI.EKEventEditViewDelegateProtocol
 import platform.Foundation.NSDate
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSString
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSURL
+import platform.Foundation.NSUUID
 import platform.Foundation.create
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.UIKit.UIActivityViewController
@@ -20,6 +26,9 @@ import platform.UIKit.UIAlertActionStyleDefault
 import platform.UIKit.UIAlertController
 import platform.UIKit.UIAlertControllerStyleAlert
 import platform.UIKit.UIApplication
+import platform.UIKit.UIDocumentInteractionController
+import platform.UIKit.UIDocumentInteractionControllerDelegateProtocol
+import platform.UIKit.UIDocumentPickerViewController
 import platform.UIKit.UIPasteboard
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindow
@@ -43,9 +52,22 @@ private class EventEditDelegate(
     }
 }
 
+/** Tells iOS which screen the preview of a file opens on. */
+private class FilePreviewDelegate(
+    private val screen: UIViewController
+) : NSObject(), UIDocumentInteractionControllerDelegateProtocol {
+    override fun documentInteractionControllerViewControllerForPreview(
+        controller: UIDocumentInteractionController
+    ): UIViewController = screen
+}
+
 class IosShareUtils : ShareUtils {
 
     private var activeEventEditDelegate: EventEditDelegate? = null
+
+    // iOS holds neither of the two itself, without them the preview closes at once
+    private var activeFilePreview: UIDocumentInteractionController? = null
+    private var activeFilePreviewDelegate: FilePreviewDelegate? = null
 
     /**
      * Gets the root view controller using the modern connectedScenes API (iOS 13+),
@@ -98,7 +120,15 @@ class IosShareUtils : ShareUtils {
 
     @OptIn(BetaInteropApi::class, ExperimentalForeignApi::class)
     override fun shareString(string: String) {
-        val activityItems = listOf(NSString.create(string = string))
+        presentShareSheet(listOf(NSString.create(string = string)))
+    }
+
+    /**
+     * Shows the share menu of iOS for [activityItems], texts or file urls. Main thread only.
+     * Keywords: share, sheet, menu, text, file, ios
+     */
+    @OptIn(ExperimentalForeignApi::class)
+    private fun presentShareSheet(activityItems: List<Any>) {
         val activityViewController = UIActivityViewController(
             activityItems = activityItems,
             applicationActivities = null
@@ -229,5 +259,46 @@ class IosShareUtils : ShareUtils {
 
             getTopViewController()?.presentViewController(editViewController, animated = true, completion = null)
         }
+    }
+
+    override suspend fun openFile(path: String, fileName: String): Boolean = withNamedCopy(path, fileName) { url ->
+        val screen = getTopViewController() ?: return@withNamedCopy false
+        val preview = UIDocumentInteractionController.interactionControllerWithURL(url)
+        val delegate = FilePreviewDelegate(screen)
+        activeFilePreview = preview
+        activeFilePreviewDelegate = delegate
+        preview.delegate = delegate
+        // No preview for this kind of file: the share menu lists the apps that can open it
+        if (!preview.presentPreviewAnimated(true)) presentShareSheet(listOf(url))
+        true
+    }
+
+    override suspend fun shareFile(path: String, fileName: String): Boolean = withNamedCopy(path, fileName) { url ->
+        presentShareSheet(listOf(url))
+        true
+    }
+
+    override suspend fun saveFile(path: String, fileName: String): Boolean = withNamedCopy(path, fileName) { url ->
+        val screen = getTopViewController() ?: return@withNamedCopy false
+        val picker = UIDocumentPickerViewController(forExportingURLs = listOf(url), asCopy = true)
+        screen.presentViewController(picker, animated = true, completion = null)
+        true
+    }
+
+    /**
+     * Runs [action] on the main thread with a copy of the stored file that has its real name, in the
+     * temporary folder iOS empties itself. False when it can't be copied.
+     * Keywords: copy, file, name, temporary, open, share, save
+     */
+    @OptIn(ExperimentalForeignApi::class)
+    private suspend fun withNamedCopy(path: String, fileName: String, action: (NSURL) -> Boolean): Boolean {
+        val copy = withContext(Dispatchers.IO) {
+            val folder = NSTemporaryDirectory() + NSUUID().UUIDString
+            val target = "$folder/${fileName.substringAfterLast('/')}"
+            val files = NSFileManager.defaultManager
+            files.createDirectoryAtPath(folder, withIntermediateDirectories = true, attributes = null, error = null)
+            target.takeIf { files.copyItemAtPath(path, toPath = target, error = null) }
+        } ?: return false
+        return withContext(Dispatchers.Main) { action(NSURL.fileURLWithPath(copy)) }
     }
 }

@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
+import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Log
@@ -230,48 +231,17 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
         }
 
     /**
-     * Copies [sourceFile] byte for byte into the album Pictures/Schneaggchat. Own MediaStore
-     * entries need no permission (minSdk 29).
+     * Copies [sourceFile] byte for byte into the album Pictures/Schneaggchat.
+     * Keywords: save, copy, image, gallery, album
      */
-    private fun insertIntoGallery(sourceFile: File, displayName: String, mimeType: String): GallerySave {
-        if (!sourceFile.exists()) {
-            Log.e("PictureManager", "Source file not found: ${sourceFile.path}")
-            return GallerySave.FILE_MISSING
-        }
-
-        val contentResolver = context.contentResolver
-        val contentValues = ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
-            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Schneaggchat")
-            // Hidden from other apps until the bytes are written
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }
-
-        val imageUri = contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
-        if (imageUri == null) {
-            Log.e("PictureManager", "Failed to create MediaStore entry")
-            return GallerySave.FAILED
-        }
-
-        return try {
-            contentResolver.openOutputStream(imageUri).use { outputStream ->
-                if (outputStream == null) throw Exception("Could not open output stream")
-                sourceFile.inputStream().use { inputStream -> inputStream.copyTo(outputStream) }
-            }
-
-            contentValues.clear()
-            contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-            contentResolver.update(imageUri, contentValues, null, null)
-
-            Log.d("PictureManager", "Image exported successfully to Gallery: $imageUri")
-            GallerySave.SAVED
-        } catch (e: Exception) {
-            Log.e("PictureManager", "Error saving image to the gallery", e)
-            contentResolver.delete(imageUri, null, null)
-            GallerySave.FAILED
-        }
-    }
+    private fun insertIntoGallery(sourceFile: File, displayName: String, mimeType: String): GallerySave =
+        context.copyIntoMediaStore(
+            sourceFile = sourceFile,
+            collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            folder = Environment.DIRECTORY_PICTURES + "/Schneaggchat",
+            displayName = displayName,
+            mimeType = mimeType,
+        )
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray =
         withContext(Dispatchers.Default) {
@@ -281,6 +251,56 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
         }
 
     override fun toImageBitmap(image: CoilImage): ImageBitmap = image.toBitmap().asImageBitmap()
+}
+
+/**
+ * Copies [sourceFile] byte for byte into [folder] of the shared storage, as an entry of [collection]
+ * (images or downloads). Own entries need no permission (minSdk 29).
+ * Keywords: save, copy, file, image, gallery, downloads, media store
+ */
+internal fun Context.copyIntoMediaStore(
+    sourceFile: File,
+    collection: Uri,
+    folder: String,
+    displayName: String,
+    mimeType: String,
+): GallerySave {
+    if (!sourceFile.exists()) {
+        Log.e("PictureManager", "Source file not found: ${sourceFile.path}")
+        return GallerySave.FILE_MISSING
+    }
+
+    val contentValues = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+        put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+        put(MediaStore.MediaColumns.RELATIVE_PATH, folder)
+        // Hidden from other apps until the bytes are written
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+
+    val entry = contentResolver.insert(collection, contentValues)
+    if (entry == null) {
+        Log.e("PictureManager", "Failed to create MediaStore entry")
+        return GallerySave.FAILED
+    }
+
+    return try {
+        contentResolver.openOutputStream(entry).use { outputStream ->
+            if (outputStream == null) throw Exception("Could not open output stream")
+            sourceFile.inputStream().use { inputStream -> inputStream.copyTo(outputStream) }
+        }
+
+        contentValues.clear()
+        contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
+        contentResolver.update(entry, contentValues, null, null)
+
+        Log.d("PictureManager", "Copied to $folder: $entry")
+        GallerySave.SAVED
+    } catch (e: Exception) {
+        Log.e("PictureManager", "Copy to $folder failed", e)
+        contentResolver.delete(entry, null, null)
+        GallerySave.FAILED
+    }
 }
 
 private const val MAX_DECODE_DIMENSION_PX = 2048
