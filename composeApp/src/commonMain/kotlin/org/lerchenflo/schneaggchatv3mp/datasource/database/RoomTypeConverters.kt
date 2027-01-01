@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.datasource.database
 import androidx.room.TypeConverter
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageFile
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Reaction
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
@@ -50,6 +51,22 @@ class RoomTypeConverters {
             runCatching { json.decodeFromString(SystemEventMessage.serializer(), it) }.getOrNull()
         }
     }
+
+    /**
+     * The file name and size of a message as JSON, null without a file.
+     * Keywords: message file, name, size, json, database, convert
+     */
+    @TypeConverter
+    fun fromMessageFile(file: MessageFile?): String? =
+        file?.let { json.encodeToString(MessageFile.serializer(), it) }
+
+    /**
+     * Null for a column that can't be read, like [toPollMessage].
+     * Keywords: message file, name, size, json, database, convert
+     */
+    @TypeConverter
+    fun toMessageFile(value: String?): MessageFile? =
+        value?.let { runCatching { json.decodeFromString(MessageFile.serializer(), it) }.getOrNull() }
 
     @TypeConverter
     fun fromReactionList(reactions: List<Reaction>): String {

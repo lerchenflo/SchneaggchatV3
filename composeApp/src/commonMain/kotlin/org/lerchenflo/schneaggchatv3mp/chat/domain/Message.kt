@@ -71,17 +71,15 @@ object MessageTypeSerializer : KSerializer<MessageType> {
 }
 
 /**
- * The file a [Message] carries: what the bubble shows of it. The file itself is stored under
- * [Message.mediaPath] once it is on this device.
+ * What the bubble shows of a sent file. The rest sits in fields every [Message] has: the file itself
+ * under [Message.mediaPath], the caption in [Message.content]. Same form on the server and in the database.
  */
 @Serializable
 data class MessageFile(
-    /** Name with its ending, cleaned by the server. Only for showing, never a path. */
+    /** Name with its ending, cleaned by the server. Only for showing, never a path. The ending tells the type. */
     val name: String,
     /** In bytes. */
     val size: Long,
-    /** What the sender's device said, not checked: decide by the ending of [name] whether it is a program. */
-    val mimeType: String,
 )
 
 /**
@@ -100,7 +98,7 @@ data class Message(
     var content: String = "",
     var poll: PollMessage? = null,
     var systemEvent: SystemEventMessage? = null,
-    /** Name, size and type of a sent file, null for every other message. Stays when the file [mediaExpired]. */
+    /** Name and size of a sent file, null for every other message. Stays when the file [mediaExpired]. */
     val file: MessageFile? = null,
     /** Name of the picture, voice message or sent file in the app's storage, null until it is here. */
     var mediaPath: String? = null,
