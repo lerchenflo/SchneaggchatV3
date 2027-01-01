@@ -32,11 +32,11 @@ Files:
 - Deleted by the nightly run after 5 days, so in practice after 5 to 6.
 - Push of a new message: `content` is the text or caption, else the poll's title, else the file's name, else "" (user, 2027-01-01: reuse existing fields, so no `fileName`). `messageType` "FILE" does not say which of them it is, so never store it as the caption. Reactions stay as they are.
 
-Errors (the body is the code as plain text, also for pictures and voice):
+Errors (also for pictures and voice):
 - Too big: 413. Empty file: 400, so check it before sending.
-- 429 with `UPLOAD_DAILY_LIMIT`: 250 MB in 24 hours. The normal rate limit is also 429, but without this body.
-- 507 with `UPLOAD_STORAGE_FULL`: server disk nearly full.
-- After both the offline queue must not retry in a tight loop. A retry with the same `clientMessageId` is never counted twice.
+- 509: daily limit, 250 MB in 24 hours. 429 is only the normal rate limit.
+- 507: server disk nearly full.
+- The status code alone says what happened (user, 2027-01-01). After 507 and 509 the app drops the message with a popup, no retry; also for pictures and voice. A retry with the same `clientMessageId` is never counted twice.
 
 View once:
 - `viewOnce` (default false) in the text, image and audio requests and in the message. Always false for files and polls.

@@ -504,6 +504,7 @@ class AuthSessionManager(
                 is DataError.NotFound,
                 is DataError.Conflict,
                 is DataError.PayloadTooLarge,
+                is DataError.UploadRefused,
                 is DataError.SerializationError,
                 is DataError.Unknown -> failBroken(error, reason, attempt, now)
             }

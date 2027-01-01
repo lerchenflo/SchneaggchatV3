@@ -58,6 +58,16 @@ sealed interface DataError {
         override val errorCode: Int = 413
     }
 
+    /**
+     * The server takes no file, picture or voice message right now. [errorCode] 507: its disk is nearly
+     * full, 509: this account sent too much in the last 24 hours. No other request gets these two.
+     */
+    data class UploadRefused(
+        override val message: String? = null,
+        override val debugInfo: String? = null,
+        override val errorCode: Int,
+    ) : DataError
+
     data class TooManyRequests(
         override val message: String? = null,
         override val debugInfo: String? = null,
@@ -116,13 +126,16 @@ fun DataError.isTransient(): Boolean =
 
 /**
  * The server turned the request down for good (malformed, duplicate, no access, gone, too large):
- * sending it again can never work, so it is dropped.
+ * sending it again can never work, so it is dropped. A refused upload counts too: each retry would send
+ * the whole file only to be refused again (user, 2027-01-01).
+ * Keywords: error, rejected, refused, drop, permanent, retry
  */
 fun DataError.rejectsForGood(): Boolean = when (this) {
     is DataError.BadRequest,
     is DataError.Conflict,
     is DataError.Forbidden,
     is DataError.NotFound,
-    is DataError.PayloadTooLarge -> true
+    is DataError.PayloadTooLarge,
+    is DataError.UploadRefused -> true
     else -> false
 }

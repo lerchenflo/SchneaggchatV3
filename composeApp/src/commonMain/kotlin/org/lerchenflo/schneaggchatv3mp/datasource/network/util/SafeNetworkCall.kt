@@ -156,6 +156,7 @@ private fun isNetworkException(e: Exception): Boolean {
 /**
  * Maps an HTTP status code plus the response body to a [DataError]. The body stays in
  * [DataError.debugInfo]; [DataError.message] only gets text a user can read.
+ * Keywords: http, status, code, error, map, response, upload
  */
 @PublishedApi
 internal fun mapHttpStatusToError(statusCode: Int, body: String?): DataError {
@@ -171,6 +172,7 @@ internal fun mapHttpStatusToError(statusCode: Int, body: String?): DataError {
         409 -> DataError.Conflict(message = message, debugInfo = body)
         413 -> DataError.PayloadTooLarge(message = message, debugInfo = body)
         429 -> DataError.TooManyRequests(message = message, debugInfo = body, retryAfter = retryAfter(json))
+        507, 509 -> DataError.UploadRefused(debugInfo = body, errorCode = statusCode)
         in 500..599 -> DataError.ServerError(message = message, debugInfo = body, errorCode = statusCode)
         else -> DataError.Unknown(message = message, debugInfo = body, errorCode = statusCode)
     }

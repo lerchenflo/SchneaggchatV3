@@ -22,6 +22,8 @@ import schneaggchatv3mp.composeapp.generated.resources.network_error_timeout
 import schneaggchatv3mp.composeapp.generated.resources.network_error_too_many_requests
 import schneaggchatv3mp.composeapp.generated.resources.network_error_unauthorized
 import schneaggchatv3mp.composeapp.generated.resources.unknown_error
+import schneaggchatv3mp.composeapp.generated.resources.upload_daily_limit
+import schneaggchatv3mp.composeapp.generated.resources.upload_storage_full
 
 fun errorCodeToUiText(code: Int?): UiText = UiText.StringResourceText(
     when (code) {
@@ -33,6 +35,8 @@ fun errorCodeToUiText(code: Int?): UiText = UiText.StringResourceText(
         409 -> Res.string.network_error_conflict
         413 -> Res.string.network_error_payload_too_large
         429 -> Res.string.network_error_too_many_requests
+        507 -> Res.string.upload_storage_full
+        509 -> Res.string.upload_daily_limit
         in 500..599 -> Res.string.network_error_server
         0 -> Res.string.network_error_no_internet
         -1 -> Res.string.network_error_serialization
