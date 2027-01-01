@@ -36,7 +36,7 @@ Errors (also for pictures and voice):
 - Too big: 413. Empty file: 400, so check it before sending.
 - 509: daily limit, 250 MB in 24 hours. 429 is only the normal rate limit.
 - 507: server disk nearly full.
-- The status code alone says what happened (user, 2027-01-01). After 507 and 509 the app drops the message with a popup, no retry; also for pictures and voice. A retry with the same `clientMessageId` is never counted twice.
+- The status code alone says what happened (user, 2027-01-01). After 507 and 509 the message stays in the chat as not sent, a popup says why, and the app tries it again 24 hours later; also for pictures and voice. Messages after it go on. A retry with the same `clientMessageId` is never counted twice.
 
 View once:
 - `viewOnce` (default false) in the text, image and audio requests and in the message. Always false for files and polls.

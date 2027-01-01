@@ -80,8 +80,8 @@
     <string name="network_error_server">Server error (internal server issue)</string>
     <string name="network_error_no_internet">No internet connection</string>
     <string name="network_error_serialization">Serialization error</string>
-    <string name="upload_daily_limit">Not sent: you have reached the daily limit for files, pictures and voice messages. Please try again tomorrow.</string>
-    <string name="upload_storage_full">Not sent: the server has no space for files, pictures and voice messages at the moment. Please try again later.</string>
+    <string name="upload_daily_limit">You have reached the daily limit for files, pictures and voice messages. Your message will be sent again automatically tomorrow.</string>
+    <string name="upload_storage_full">The server has no space for files, pictures and voice messages at the moment. Your message will be sent again automatically tomorrow.</string>
     <string name="error_code_format">Error code: %1$s %2$s</string>
     <string name="birthdateerror">Error with birthdate</string>
     <string name="acc_locked">Your account is currently locked</string>

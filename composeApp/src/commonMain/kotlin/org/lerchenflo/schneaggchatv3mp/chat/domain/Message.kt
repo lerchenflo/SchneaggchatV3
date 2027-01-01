@@ -21,6 +21,7 @@ import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.poll
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 @Serializable
@@ -207,6 +208,17 @@ data class Message(
         if (answerId != null) appendLine("  answerId: $answerId")
         append("}")
     }
+}
+
+/**
+ * Whether the server refused the upload of this unsent message (daily limit, disk full) less than a day
+ * ago, so it is not tried again yet (user, 2027-01-01): each try sends the whole file. The moment of the
+ * refusal is its [Message.changeDate], which is the same as [Message.sendDate] before.
+ * Keywords: unsent, upload, refused, limit, wait, retry, next day
+ */
+fun Message.waitsAfterRefusal(nowMillis: Long): Boolean {
+    val refusedAt = changeDate.toLongOrNull() ?: return false
+    return !sent && refusedAt > getSendDateAsLong() && nowMillis - refusedAt < 1.days.inWholeMilliseconds
 }
 
 /**

@@ -64,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.isInMediaAutoDownloadWindow
 import org.lerchenflo.schneaggchatv3mp.chat.domain.optionIdsRemovedBy
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toLocalPollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toNewPoll
+import org.lerchenflo.schneaggchatv3mp.chat.domain.waitsAfterRefusal
 import org.lerchenflo.schneaggchatv3mp.datasource.database.AppDatabase
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.network.util.MediaDownloadThrottle
@@ -632,6 +633,8 @@ class OfflineFirstMessageRepository(
                             deleteUnsentMedia(localpkintern, stored.msgType)
                         }
 
+                        if (error is DataError.UploadRefused) markUploadRefused(localpkintern)
+
                         println("Message senden error: ${serverrequest.error}")
 
                         error
@@ -651,6 +654,15 @@ class OfflineFirstMessageRepository(
             }
         }.await()
 
+    }
+
+    /**
+     * Notes the moment of the refusal on the unsent message, see [waitsAfterRefusal].
+     * Keywords: unsent, upload, refused, limit, mark, retry
+     */
+    private suspend fun markUploadRefused(localPK: Long) {
+        val message = messageLocalDataSource.getMessageById(localPK) ?: return
+        messageLocalDataSource.upsertMessage(message.copy(changeDate = getCurrentTimeMillisString()))
     }
 
     /** Held while a new message's row and file are written, so the offline queue never sees a row without its file. */
@@ -848,7 +860,7 @@ class OfflineFirstMessageRepository(
 
             //Read again: a sync may have merged the server copy into the row meanwhile
             val m = messageLocalDataSource.getMessageById(queued.localPK)
-            if (m == null || m.sent) continue
+            if (m == null || m.sent || m.waitsAfterRefusal(getCurrentTimeMillisLong())) continue
 
             //Has a server id, so the server has it already: it only leaves the queue, never sent twice
             if (m.id != null) {
@@ -921,7 +933,9 @@ class OfflineFirstMessageRepository(
 
             if (error.isTransient()) return false //Retry everything later
 
-            if (error.rejectsForGood()) {
+            if (error is DataError.UploadRefused) {
+                onError(error) //Waits until tomorrow, the messages after it go on
+            } else if (error.rejectsForGood()) {
                 onError(error) //Already dropped by the send, this tells the user it is gone
             } else {
                 skippedChats += m.chatId //Stays queued, a report here would repeat on every run

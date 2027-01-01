@@ -126,8 +126,8 @@ fun DataError.isTransient(): Boolean =
 
 /**
  * The server turned the request down for good (malformed, duplicate, no access, gone, too large):
- * sending it again can never work, so it is dropped. A refused upload counts too: each retry would send
- * the whole file only to be refused again (user, 2027-01-01).
+ * sending it again can never work, so it is dropped. Not [DataError.UploadRefused]: that one is sent again
+ * the next day.
  * Keywords: error, rejected, refused, drop, permanent, retry
  */
 fun DataError.rejectsForGood(): Boolean = when (this) {
@@ -135,7 +135,6 @@ fun DataError.rejectsForGood(): Boolean = when (this) {
     is DataError.Conflict,
     is DataError.Forbidden,
     is DataError.NotFound,
-    is DataError.PayloadTooLarge,
-    is DataError.UploadRefused -> true
+    is DataError.PayloadTooLarge -> true
     else -> false
 }
