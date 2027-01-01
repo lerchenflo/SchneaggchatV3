@@ -356,7 +356,8 @@ class MessageHandler(
      * 2026-12-21): left by an older wipe, a rejoin, a deleted message or an app killed mid-write.
      * Only when every active chat's history is loaded, else the file of a message still to load
      * would go. Files are listed before the messages are read: a message gets its row (and id)
-     * before its file, so a file that is just arriving always finds its message.
+     * before its file, so a file that is just arriving always finds its message. A sent file can load
+     * for minutes: its `unfinished_` part stays as long as its message exists, the next try replaces it.
      * @return the number of deleted files
      * Keywords: sweep, stray, unused, media, files, delete, cleanup, storage
      */
@@ -368,7 +369,7 @@ class MessageHandler(
         val localPKs = messageLocalDataSource.getMediaMessageLocalPKs()
         pictures.filter { isStrayMediaFile(it, PICTURE_FILE_NAME, ids, localPKs) }.count { pictureManager.deletePicture(it) } +
             voiceMessages.filter { isStrayMediaFile(it, VOICEMSG_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) } +
-            sentFiles.filter { isStrayMediaFile(it, SENTFILE_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
+            sentFiles.filter { isStrayMediaFile(it.removePrefix(UNFINISHED_PREFIX), SENTFILE_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
     }
 
     /** A chat's picture, voice and file messages: read before the chat is deleted, for [deleteMediaFiles] after it. */

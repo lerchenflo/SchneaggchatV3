@@ -245,18 +245,23 @@ class OfflineFirstMessageRepository(
      * Get missing message media (On ios after update installation, there are no more pictures).
      * Image-message part of the MEDIA job in DataSyncCoordinator.dataSync (was AppRepository.getMissingPics),
      * then all of getMissingAudios - each in its own scope, so the audio check still starts once the
-     * image downloads are done.
+     * image downloads are done. Files load in the app scope, nothing waits for them.
+     * Keywords: missing, media, download, pictures, voice, files, sync
      */
     override suspend fun fetchMissingMessageMedia() {
+        externalScope.launch {
+            getFilesForMessageIds(linkOrListForDownload(messageLocalDataSource.getShownMessagesOfType(MessageType.FILE)))
+        }
+
         coroutineScope {
-            val missingImageMessageIds = linkOrListForDownload(messageLocalDataSource.getImageMessages())
+            val missingImageMessageIds = linkOrListForDownload(messageLocalDataSource.getShownMessagesOfType(MessageType.IMAGE))
             if (missingImageMessageIds.isNotEmpty()) {
                 launch { getPicturesForMessageIds(missingImageMessageIds) }
             }
         }
 
         coroutineScope {
-            val missingAudioMessageIds = linkOrListForDownload(messageLocalDataSource.getAudioMessages())
+            val missingAudioMessageIds = linkOrListForDownload(messageLocalDataSource.getShownMessagesOfType(MessageType.AUDIO))
             if (missingAudioMessageIds.isNotEmpty()) {
                 launch { getAudiosForMessageIds(missingAudioMessageIds) }
             }
@@ -264,10 +269,11 @@ class OfflineFirstMessageRepository(
     }
 
     /**
-     * Of these image or voice messages, the ids whose file must be downloaded. A file still on this
+     * Of these image, voice or file messages, the ids whose file must be downloaded. A file still on this
      * device under the message's own name is linked instead, also when the server deleted it already.
      * Expired media is gone on the server (410), so it is never requested again; outside the
      * auto-download window (older than 7 days off Wi-Fi) only on a tap.
+     * Keywords: media, missing, download, link, device, expired
      */
     private suspend fun linkOrListForDownload(messages: List<Message>): List<String> {
         val now = getCurrentTimeMillisLong()

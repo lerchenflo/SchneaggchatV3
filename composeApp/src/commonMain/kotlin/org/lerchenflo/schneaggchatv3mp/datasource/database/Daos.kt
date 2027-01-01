@@ -400,20 +400,8 @@ interface MessageDao {
           AND """ + SHOWN_MESSAGE + """
           AND EXISTS (SELECT 1 FROM chats c WHERE c.id = m.chatId AND c.membershipState = :active)
     """)
-    suspend fun getImageMessages(
-        type: String = MessageType.IMAGE.name,
-        active: String = MembershipState.ACTIVE.name,
-    ): List<MessageWithReaders>
-
-    @Transaction
-    @Query("""
-        SELECT * FROM messages m
-        WHERE m.msgType = :type
-          AND """ + SHOWN_MESSAGE + """
-          AND EXISTS (SELECT 1 FROM chats c WHERE c.id = m.chatId AND c.membershipState = :active)
-    """)
-    suspend fun getAudioMessages(
-        type: String = MessageType.AUDIO.name,
+    suspend fun getShownMessagesOfType(
+        type: String,
         active: String = MembershipState.ACTIVE.name,
     ): List<MessageWithReaders>
 
