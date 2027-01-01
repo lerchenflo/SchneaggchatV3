@@ -19,6 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
@@ -102,6 +103,7 @@ class LiveGamesViewModel(
             LiveGamesAction.OnRetryClick -> repository.retry()
             is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, lastReadChatNumber = if (action.sheet == LiveSheet.CHAT) it.chat.lastNumber else it.lastReadChatNumber, regionSearchQuery = "", inviteMessage = "", friendSearchQuery = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
+            is LiveGamesAction.OnHostGame -> hostOnceConnected(action.gameId)
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
             is LiveGamesAction.OnInviteAnswer -> request { answerInvite(action.lobbyId, action.accept) }
@@ -188,6 +190,16 @@ class LiveGamesViewModel(
             repository.connection.first { it == LiveConnectionState.CONNECTED }
             if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
         }
+    }
+
+    /**
+     * Opens a public lobby for [gameId] as soon as the server is there. The lobby list stays when the server doesn't offer the game.
+     * Keywords: host, create, lobby, game, connected, search
+     */
+    private fun hostOnceConnected(gameId: LiveGameId) = request {
+        connection.first { it == LiveConnectionState.CONNECTED }
+        val game = catalog.value.find { it.gameId == gameId } ?: return@request
+        if (lobby.value == null) createLobby(game.wireId, LiveVisibility.PUBLIC)
     }
 
     // The server takes the user out of the current lobby, but only if the invite is still valid

@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcontent.SharedContentTab
 import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.split.editor.SplitTransferDraft
 import org.lerchenflo.schneaggchatv3mp.events.domain.Event
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 sealed interface Route : NavKey {
@@ -238,8 +239,8 @@ sealed interface Route : NavKey {
     data class SchneaggguessGame(val regionId: String?): Route
 
     /** Online games: lobby list, lobby and match, all on one screen that follows the server. */
-    /** [invitedLobbyId]: joins this lobby right away; [openRequestId] as for [Schneaggmap]. */
+    /** [invitedLobbyId]: joins this lobby right away; [openRequestId] as for [Schneaggmap]; [gameToHost]: opens an own lobby for this game right away. */
     @Serializable
-    data class LiveGames(val invitedLobbyId: String? = null, val openRequestId: Long = 0L): Route
+    data class LiveGames(val invitedLobbyId: String? = null, val openRequestId: Long = 0L, val gameToHost: LiveGameId? = null): Route
 
 }

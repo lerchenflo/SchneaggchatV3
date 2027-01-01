@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,13 +133,25 @@ private val GAMES_WITHOUT_SYSTEM_BARS = setOf(LiveGameId.RUNNER_LIVE, LiveGameId
 /** Lists and forms stay readable on tablets and desktop. */
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 
+/**
+ * The online games area with its [LiveGamesViewModel]. [invitedLobbyId] is set after a tap on an invite: its lobby is joined right away.
+ * [gameToHost] is set after a tap on an online game in the games search: an own lobby for it opens right away.
+ * Keywords: online, live, games, lobby, invite, host, screen
+ */
 @Composable
 fun LiveGamesRoot(
-    /** Set after a tap on an invite: its lobby is joined right away. */
     invitedLobbyId: String?,
+    gameToHost: LiveGameId?,
     viewModel: LiveGamesViewModel = koinViewModel { parametersOf(invitedLobbyId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Saved, so a restored screen doesn't open a second lobby
+    var isHostingAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (gameToHost != null && !isHostingAsked) viewModel.onAction(LiveGamesAction.OnHostGame(gameToHost))
+        isHostingAsked = true
+    }
 
     // Leaves the lobby first, then the area
     NavigationBackHandler(

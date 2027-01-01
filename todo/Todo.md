@@ -29,7 +29,6 @@ When the user says "pick next todo", never start on your own: interview the user
 - `game-127` · M · Schneaggguess: horizon is crooked in some 360° photos when turning around, app + server (games.md)
 - `game-128` · M · Schneaggguess: sharper photos by default, zoom in further, app + server (games.md)
 - `game-126` · S · Schneaggguess: text of the button "Show result" in the daily challenge view is cut off (games.md)
-- `game-125` · M · Search field for the games, also finds them by keywords such as the known game they are like (games.md)
 - `game-117` · S · no code · Brennerautobahn: how do players learn wheelies, tricks, driver's view, driving off the road (games.md)
 - `game-118` · S · no code · Brennerautobahn: guard rails on or off by default (games.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, server work, for 3.1.3 (games.md)

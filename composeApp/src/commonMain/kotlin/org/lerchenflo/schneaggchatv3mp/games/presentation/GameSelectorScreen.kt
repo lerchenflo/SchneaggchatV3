@@ -642,7 +642,7 @@ private fun GamesTabContent(
 }
 
 /**
- * Everything the search finds in one list: the games and tools of all tabs, then the online games with a mark. Those open the online games, where a lobby is needed first.
+ * Everything the search finds in one list: the games and tools of all tabs, then the online games with a mark. A tap on one of those opens a lobby for it.
  * Keywords: search, results, games, tools, online, list, empty
  */
 @Composable
@@ -676,7 +676,7 @@ private fun SearchResults(state: GameSelectorState, dev: Boolean, onGameSelectio
                         Text(text = stringResource(Res.string.games_search_online), modifier = Modifier.padding(horizontal = 4.dp))
                     }
                 },
-                onClick = { onGameSelection(Route.LiveGames()) },
+                onClick = { onGameSelection(Route.LiveGames(gameToHost = game)) },
             )
         }
     }
