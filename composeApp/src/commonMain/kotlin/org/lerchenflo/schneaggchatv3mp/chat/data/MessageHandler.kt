@@ -4,6 +4,7 @@ import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
+import org.lerchenflo.schneaggchatv3mp.SENTFILE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.VOICEMSG_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.MessageLocalDataSource
@@ -337,43 +338,49 @@ class MessageHandler(
     }
 
     /**
-     * The picture or voice file of message [messageId] when it is on this device under the message's
+     * The picture, voice or sent file of message [messageId] when it is on this device under the message's
      * own name, else null. A message whose link was lost (an older app update wiped the database, the
      * message was loaded again) gets its file back this way, without a download and without a
      * second gallery copy.
+     * Keywords: media, file, picture, voice, stored, exists, link, device
      */
     fun mediaFileOnDevice(messageId: String, type: MessageType): String? = when (type) {
         MessageType.IMAGE -> (messageId + PICTURE_FILE_NAME).takeIf { pictureManager.checkImageExists(it) }
         MessageType.AUDIO -> (messageId + VOICEMSG_FILE_NAME).takeIf { voiceFiles.exists(it) }
+        MessageType.FILE -> (messageId + SENTFILE_FILE_NAME).takeIf { voiceFiles.exists(it) }
         else -> null
     }
 
     /**
-     * Deletes the picture and voice files no message on this device uses any more (user,
+     * Deletes the picture, voice and sent files no message on this device uses any more (user,
      * 2026-12-21): left by an older wipe, a rejoin, a deleted message or an app killed mid-write.
      * Only when every active chat's history is loaded, else the file of a message still to load
      * would go. Files are listed before the messages are read: a message gets its row (and id)
      * before its file, so a file that is just arriving always finds its message.
      * @return the number of deleted files
+     * Keywords: sweep, stray, unused, media, files, delete, cleanup, storage
      */
     suspend fun deleteStrayMediaFiles(): Int = writeLock.withLock {
         val pictures = pictureManager.storedPictureNames()
         val voiceMessages = voiceFiles.fileNames()
+        val sentFiles = voiceFiles.forSentFiles().fileNames()
         val ids = messageLocalDataSource.getMediaMessageIds()
         val localPKs = messageLocalDataSource.getMediaMessageLocalPKs()
         pictures.filter { isStrayMediaFile(it, PICTURE_FILE_NAME, ids, localPKs) }.count { pictureManager.deletePicture(it) } +
-            voiceMessages.filter { isStrayMediaFile(it, VOICEMSG_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
+            voiceMessages.filter { isStrayMediaFile(it, VOICEMSG_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) } +
+            sentFiles.filter { isStrayMediaFile(it, SENTFILE_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
     }
 
-    /** A chat's picture and voice messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
+    /** A chat's picture, voice and file messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
     suspend fun mediaMessagesOfChat(chatId: String): List<Message> = messageLocalDataSource.getMediaMessagesOfChat(chatId)
 
-    /** The picture / voice file of a deleted message leaves the device with it. */
+    /** The picture, voice or sent file of a deleted message leaves the device with it. */
     private suspend fun deleteMediaOfTombstones(messages: List<Message>) = deleteMediaFiles(messages.filter { it.deleted })
 
     /**
-     * The picture / voice files stored under these messages' ids leave the device. Files of unsent
+     * The picture, voice and sent files stored under these messages' ids leave the device. Files of unsent
      * messages have other names: the sweep of stray files takes them.
+     * Keywords: delete, media, files, picture, voice, message, storage
      */
     suspend fun deleteMediaFiles(messages: List<Message>) {
         messages.forEach { message ->
@@ -381,11 +388,19 @@ class MessageHandler(
             when (message.msgType) {
                 MessageType.IMAGE -> pictureManager.deletePicture(id + PICTURE_FILE_NAME)
                 MessageType.AUDIO -> voiceFiles.delete(id + VOICEMSG_FILE_NAME)
+                MessageType.FILE -> voiceFiles.delete(id + SENTFILE_FILE_NAME)
                 else -> Unit
             }
         }
     }
 }
+
+/**
+ * The same folder as the voice messages, but listing and clearing only the sent files in it. Saving,
+ * finding and deleting one file by its name works with either of the two.
+ * Keywords: sent file, files, storage, folder, list, delete all
+ */
+internal fun VoiceMessageFiles.forSentFiles(): VoiceMessageFiles = VoiceMessageFiles(directory, SENTFILE_FILE_NAME)
 
 /** Name start of an unsent message's file, followed by its local number (OfflineFirstMessageRepository). */
 internal const val UNSENT_MEDIA_PREFIX = "unsent_"

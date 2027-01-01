@@ -39,6 +39,9 @@ var PICTURE_FILE_NAME = "_bild.drawable"
 
 var VOICEMSG_FILE_NAME = "_voicemsg.m4a"
 
+/** Ending of a sent file in the app's storage. Its real name is only in the message, so it can never be a path. */
+val SENTFILE_FILE_NAME = "_file.bin"
+
 /** File endings of every picture the app stores: user, looked-up user and group profile pictures, image messages. */
 val STORED_PICTURE_FILE_ENDINGS: List<String>
     get() = listOf(USERPROFILEPICTURE_FILE_NAME, LOOKEDUPUSERPICTURE_FILE_NAME, GROUPPROFILEPICTURE_FILE_NAME, PICTURE_FILE_NAME)

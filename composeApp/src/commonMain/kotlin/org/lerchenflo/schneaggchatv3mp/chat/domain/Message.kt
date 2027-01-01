@@ -15,6 +15,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.audio
+import schneaggchatv3mp.composeapp.generated.resources.file
 import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
@@ -32,6 +33,9 @@ enum class MessageType {
     IMAGE,
     POLL,
     AUDIO,
+
+    /** Any file, see [MessageFile]. */
+    FILE,
     SYSTEM,
 
     /** A type only a newer app knows: shown as "Please update the app", never sent. */
@@ -48,11 +52,12 @@ enum class MessageType {
 
 /**
  * The word for one message of this type, e.g. "image". A filter for many uses its own plural names.
- * Keywords: message type, word, label, name, image, audio, poll
+ * Keywords: message type, word, label, name, image, audio, file, poll
  */
 fun MessageType.wordRes(): StringResource = when (this) {
     MessageType.IMAGE -> Res.string.image
     MessageType.AUDIO -> Res.string.audio
+    MessageType.FILE -> Res.string.file
     MessageType.POLL -> Res.string.poll
     MessageType.TEXT, MessageType.SYSTEM, MessageType.UNKNOWN -> Res.string.message
 }
@@ -222,7 +227,7 @@ fun Message.previewText(): UiText = messagePreviewText(
 fun messagePreviewText(type: MessageType, text: String): UiText = when (type) {
     MessageType.UNKNOWN -> UiText.StringResourceText(Res.string.message_unknown_type)
     MessageType.TEXT, MessageType.SYSTEM -> UiText.DynamicString(text)
-    MessageType.IMAGE, MessageType.AUDIO, MessageType.POLL ->
+    MessageType.IMAGE, MessageType.AUDIO, MessageType.FILE, MessageType.POLL ->
         if (text.isBlank()) UiText.StringResourceText(type.wordRes()) else UiText.DynamicString(text)
 }
 

@@ -286,6 +286,7 @@
     <string name="image">image</string>
     <string name="video">video</string>
     <string name="audio">audio</string>
+    <string name="file">file</string>
     <string name="poll">poll</string>
 
     <string name="change_server_url">change server URL</string>
