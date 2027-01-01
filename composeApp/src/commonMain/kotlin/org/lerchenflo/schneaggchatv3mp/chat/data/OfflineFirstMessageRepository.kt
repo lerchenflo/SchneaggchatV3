@@ -6,6 +6,7 @@ import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.IO
@@ -531,20 +532,30 @@ class OfflineFirstMessageRepository(
         answerid: String?,
         open: () -> RawSource,
     ): EmptyDataResult<DataError> {
-        // externalScope: see sendVoiceMessage
-        return externalScope.async {
-            // Copied before the message gets its row: a file from a cloud app can take minutes to read,
-            // and storeUnsentLock would hold up every other message that long
-            val copyName = "$PICKED_FILE_PREFIX${Uuid.random()}$SENTFILE_FILE_NAME"
-            when (val size = copyIntoStorage(copyName, open)) {
-                is DataResult.Error -> size
-                is DataResult.Success -> {
-                    val content = FileContent(voiceFiles.path(copyName), MessageFile(fileName, size.data), text)
-                    sendMessageForResult(ownId, null, chatId, content, answerid, 0L, null).toSendResult()
+        // externalScope: see sendVoiceMessage. UNDISPATCHED: files sent together queue at the lock in their order
+        return externalScope.async(start = CoroutineStart.UNDISPATCHED) {
+            val clientMessageId = Uuid.random().toString()
+            val stored = pickedFileLock.withLock {
+                // Copied before the message gets its row: a file from a cloud app can take minutes to read,
+                // and storeUnsentLock would hold up every other message that long
+                val copyName = "$PICKED_MEDIA_PREFIX${Uuid.random()}$SENTFILE_FILE_NAME"
+                val size = when (val copied = copyIntoStorage(copyName, open)) {
+                    is DataResult.Error -> return@async copied
+                    is DataResult.Success -> copied.data
                 }
+                val content = FileContent(voiceFiles.path(copyName), MessageFile(fileName, size), text)
+                content to storeUnsentMessage(
+                    unsentMessageEntity(ownId, null, chatId, content, answerid, clientMessageId),
+                    content,
+                )
             }
+            val (content, localPK) = stored
+            sendMessageForResult(ownId, null, chatId, content, answerid, localPK, clientMessageId).toSendResult()
         }.await()
     }
+
+    /** Held while a picked file is copied and stored, so files sent together keep their order, however large they are. */
+    private val pickedFileLock = Mutex()
 
     /**
      * Copies what [open] reads to [fileName] in the app's file folder, in pieces. On an error no file is left.
@@ -1216,9 +1227,6 @@ private const val HTTP_GONE = 410
 
 /** How long waiting files rest after an upload that failed, e.g. because the connection broke. */
 private val FILE_RETRY_PAUSE = 1.minutes
-
-/** Name start of a picked file's copy until its message takes it over. */
-private const val PICKED_FILE_PREFIX = "picked_"
 
 /** How much of a picked file is in memory at once. */
 private const val COPY_PIECE_BYTES = 64L * 1024

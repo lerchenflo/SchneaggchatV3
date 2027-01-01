@@ -22,6 +22,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
+import kotlin.random.Random
 
 /**
  * @param message the message as it is stored now (or as it would be, when [applied] is false)
@@ -406,6 +407,15 @@ internal fun VoiceMessageFiles.forSentFiles(): VoiceMessageFiles = VoiceMessageF
 /** Name start of an unsent message's file, followed by its local number (OfflineFirstMessageRepository). */
 internal const val UNSENT_MEDIA_PREFIX = "unsent_"
 
+/** Name start of a picked file's copy until its message takes it over, see [PICKED_MEDIA_PREFIX]. */
+private const val PICKED_PREFIX = "picked_"
+
+/**
+ * [PICKED_PREFIX] plus a number that is new at every app start: a copy with another number was left by an
+ * app killed between copying and sending, so the sweep may delete it.
+ */
+internal val PICKED_MEDIA_PREFIX = "$PICKED_PREFIX${Random.nextLong().toULong()}_"
+
 /** Name start of a file still being written (PictureManager, VoiceMessageFiles); left over by an app kill. */
 private const val UNFINISHED_PREFIX = "unfinished_"
 
@@ -414,8 +424,10 @@ private val SERVER_MESSAGE_ID = Regex("[0-9a-fA-F]{24}")
 
 /**
  * Whether the stored file [name] belongs to no message any more: a half-written `unfinished_` file,
- * `<server id>[suffix]` without a not-deleted message of that id, or `unsent_<local number>[suffix]`
- * without a message of that number. Every other name (recording, profile picture) stays.
+ * `<server id>[suffix]` without a not-deleted message of that id, `unsent_<local number>[suffix]`
+ * without a message of that number, or a picked file's copy from before this app start. Every other name
+ * (recording, profile picture) stays.
+ * Keywords: stray, leftover, file, media, sweep, unused, message
  */
 internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<String>, localPKs: Set<Long>): Boolean {
     if (name.startsWith(UNFINISHED_PREFIX)) return true
@@ -423,6 +435,7 @@ internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<Stri
     val key = name.removeSuffix(suffix)
     return when {
         key.startsWith(UNSENT_MEDIA_PREFIX) -> key.removePrefix(UNSENT_MEDIA_PREFIX).toLongOrNull()?.let { it !in localPKs } ?: false
+        key.startsWith(PICKED_PREFIX) -> !key.startsWith(PICKED_MEDIA_PREFIX)
         SERVER_MESSAGE_ID.matches(key) -> key !in messageIds
         else -> false
     }

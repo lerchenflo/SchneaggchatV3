@@ -30,6 +30,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.options.ReplyPreview
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.rememberFilePicker
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.add
 
@@ -66,6 +67,8 @@ fun ChatInputBar(
         onImagesPicked = { photos, fromCamera -> onAction(ChatAction.OnImagesSelected(photos, fromCamera)) },
         onDismiss = { showImagePickerDialog = false }
     )
+
+    val openFilePicker = rememberFilePicker { files -> onAction(ChatAction.OnFilesSelected(files)) }
 
     Column(modifier = modifier) { //Column that the reply preview does not take the remaining space
 
@@ -111,6 +114,7 @@ fun ChatInputBar(
                 expanded = addMediaDropdownExpanded,
                 onDismiss = { addMediaDropdownExpanded = false },
                 onImageClick = { showImagePickerDialog = true },
+                onFileClick = openFilePicker,
                 onPollClick = { showPollDialog = true },
             )
 

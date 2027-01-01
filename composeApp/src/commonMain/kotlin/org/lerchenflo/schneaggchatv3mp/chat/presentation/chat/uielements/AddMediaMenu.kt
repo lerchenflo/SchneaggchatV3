@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Poll
 import androidx.compose.material3.DropdownMenu
@@ -16,17 +17,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.file
 import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.poll
 
 /**
  * Dropdown for attaching media to a message, opened from the input bar's "add" button.
+ * Keywords: menu, attach, add, picture, file, poll
  */
 @Composable
 fun AddMediaMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onImageClick: () -> Unit,
+    onFileClick: () -> Unit,
     onPollClick: () -> Unit,
 ) {
     if (expanded) {
@@ -63,6 +67,7 @@ fun AddMediaMenu(
                         option.getAction(
                             onPollAction = onPollClick,
                             onImageAction = onImageClick,
+                            onFileAction = onFileClick,
                         )
                     }
                 )
@@ -73,25 +78,30 @@ fun AddMediaMenu(
 
 enum class AddMediaOptions{
     IMAGE,
+    FILE,
     POLL;
 
     fun toUiText(): UiText = when (this) {
         IMAGE -> UiText.StringResourceText(Res.string.image)
+        FILE -> UiText.StringResourceText(Res.string.file)
         POLL -> UiText.StringResourceText(Res.string.poll)
         //AUDIO   -> UiText.StringResourceText(Res.string.audio)
     }
     fun getIcon(): ImageVector = when (this) {
         IMAGE -> Icons.Default.Image
+        FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
         POLL -> Icons.Default.Poll
         //AUDIO   -> Icons.Default.Headphones
     }
 
     fun getAction(
         onImageAction: () -> Unit,
+        onFileAction: () -> Unit,
         onPollAction: () -> Unit,
         //onAudioAction: () -> Unit,
     ): Unit = when (this) {
         IMAGE -> onImageAction()
+        FILE -> onFileAction()
         POLL -> onPollAction()
         //AUDIO -> onAudioAction()
     }
