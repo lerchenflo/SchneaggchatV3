@@ -148,7 +148,7 @@ class SendPathFixture(
 
     /** Drains the offline queue, as `GlobalViewModel` does on resume / reconnect. */
     suspend fun sendOfflineMessages(onError: suspend (DataError) -> Unit = {}) =
-        repository.sendOfflineMessages(ownUserId, onError)
+        repository.sendOfflineMessages(ownUserId, onError = onError)
 
     /** One message sync; needs a logged-in `SessionCache` ([loginTestUser]). */
     suspend fun syncMessages() = repository.syncMessages()

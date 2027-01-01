@@ -214,7 +214,7 @@ class FakeMessageRepository : MessageRepository {
         return sendResult
     }
 
-    override suspend fun sendOfflineMessages(ownId: String, onError: suspend (DataError) -> Unit) {
+    override suspend fun sendOfflineMessages(ownId: String, waitForFiles: Boolean, onError: suspend (DataError) -> Unit) {
         sendOfflineCalls.record(ownId)
         onSendOfflineMessages(ownId)
         offlineQueueErrors.forEach { onError(it) }

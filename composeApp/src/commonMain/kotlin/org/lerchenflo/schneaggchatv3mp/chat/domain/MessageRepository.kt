@@ -161,8 +161,13 @@ interface MessageRepository {
      * A [DataError.isTransient] error stops the run. A message the server rejects for good is
      * dropped and its error goes to [onError], so the user learns it is gone. Any other failure
      * stays queued without a report, because every later run would repeat it.
+     *
+     * Files go after the other messages, in the app scope.
+     * @param waitForFiles whether to return only when they are through too: for a background job, the
+     * system may stop the app once it is done.
+     * Keywords: offline, queue, send, unsent, messages, files, resend
      */
-    suspend fun sendOfflineMessages(ownId: String, onError: suspend (DataError) -> Unit)
+    suspend fun sendOfflineMessages(ownId: String, waitForFiles: Boolean = false, onError: suspend (DataError) -> Unit)
 
     /**
      * Pulls every message change since the stored cursor from the server. Without a cursor (fresh
