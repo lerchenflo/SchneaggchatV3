@@ -221,6 +221,27 @@ class OfflineFirstMessageRepository(
     }
 
     /**
+     * Own queue for the files of messages: one can take minutes, and in the shared
+     * [mediaDownloadThrottle] every picture and voice message would wait behind it.
+     */
+    private val fileDownloads = MediaDownloadThrottle()
+
+    override suspend fun getFilesForMessageIds(ids: List<String>) {
+        ids.forEach { messageId ->
+            val fileName = messageId + SENTFILE_FILE_NAME
+            val download = fileDownloads.download {
+                // Sync, socket and a tap can ask for the same file: whoever waited finds it here
+                if (voiceFiles.exists(fileName)) DataResult.Success(Unit)
+                else messageRemoteDataSource.downloadFileOfFileMessage(messageId, voiceFiles.directory, fileName).trackConnectivity()
+            }
+            when (download) {
+                is DataResult.Error<DataError> -> onMediaDownloadError(messageId, download.error, "File")
+                is DataResult.Success<Unit> -> messageLocalDataSource.updateMediaPath(messageId, fileName)
+            }
+        }
+    }
+
+    /**
      * Get missing message media (On ios after update installation, there are no more pictures).
      * Image-message part of the MEDIA job in DataSyncCoordinator.dataSync (was AppRepository.getMissingPics),
      * then all of getMissingAudios - each in its own scope, so the audio check still starts once the
@@ -833,7 +854,7 @@ class OfflineFirstMessageRepository(
     /**
      * Execute a message sync
      *
-     * @param fetchMedia whether to immediately download images/audios for newly-synced
+     * @param fetchMedia whether to immediately download images/audios/files for newly-synced
      * messages. Disabled during the full data sync (`DataSyncCoordinator.dataSync`) so that media
      * downloads happen as part of the MEDIA job (and its progress indicator) instead of inside
      * the MESSAGES job.
@@ -845,6 +866,7 @@ class OfflineFirstMessageRepository(
 
         val imagesToGet = mutableListOf<String>()
         val audiosToGet = mutableListOf<String>()
+        val filesToGet = mutableListOf<String>()
 
         val result: EmptyDataResult<DataError> = messageSyncLock.withLock {
 
@@ -894,6 +916,7 @@ class OfflineFirstMessageRepository(
                             when (result.message.msgType) {
                                 MessageType.IMAGE -> imagesToGet += messageId
                                 MessageType.AUDIO -> audiosToGet += messageId
+                                MessageType.FILE -> filesToGet += messageId
                                 else -> {}
                             }
                         }
@@ -912,6 +935,9 @@ class OfflineFirstMessageRepository(
         }
 
         if (fetchMedia) {
+            // Own scope: a large file must not keep the sync running for minutes
+            if (filesToGet.isNotEmpty()) externalScope.launch { getFilesForMessageIds(filesToGet) }
+
             if (imagesToGet.isNotEmpty()) {
                 println("Images to fetch: ${imagesToGet.size}")
                 getPicturesForMessageIds(imagesToGet)

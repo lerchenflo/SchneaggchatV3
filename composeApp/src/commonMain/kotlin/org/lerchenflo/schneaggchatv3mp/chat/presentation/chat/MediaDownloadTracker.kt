@@ -41,6 +41,7 @@ class MediaDownloadTracker(
                 when (message.msgType) {
                     MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
                     MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
+                    MessageType.FILE -> messageRepository.getFilesForMessageIds(listOf(messageId))
                     else -> return@launchOnMain
                 }
                 val stored = messageRepository.getMessageById(messageId)

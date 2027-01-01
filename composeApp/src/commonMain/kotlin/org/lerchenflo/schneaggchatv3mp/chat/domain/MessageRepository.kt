@@ -51,6 +51,13 @@ interface MessageRepository {
     /** Downloads the voice recordings of these audio messages and stores their file names. */
     suspend fun getAudiosForMessageIds(ids: List<String>)
 
+    /**
+     * Downloads the files of these file messages, one after the other, and stores their file names. Can
+     * take minutes: call it where nothing waits for it.
+     * Keywords: download, files, messages, storage, media
+     */
+    suspend fun getFilesForMessageIds(ids: List<String>)
+
     /** Downloads every stored image and audio message's file that is missing locally. */
     suspend fun fetchMissingMessageMedia()
 

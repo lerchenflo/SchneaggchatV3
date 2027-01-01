@@ -74,6 +74,7 @@ class FakeMessageRepository : MessageRepository {
     val loadOlderCalls = CallLog<String>()
     val pictureRequests = CallLog<List<String>>()
     val audioRequests = CallLog<List<String>>()
+    val fileRequests = CallLog<List<String>>()
     val fetchMissingMediaCalls = CallLog<Unit>()
     val loadFullHistoryCalls = CallLog<Unit>()
 
@@ -132,6 +133,8 @@ class FakeMessageRepository : MessageRepository {
     override suspend fun getPicturesForMessageIds(ids: List<String>) = pictureRequests.record(ids)
 
     override suspend fun getAudiosForMessageIds(ids: List<String>) = audioRequests.record(ids)
+
+    override suspend fun getFilesForMessageIds(ids: List<String>) = fileRequests.record(ids)
 
     override suspend fun fetchMissingMessageMedia() {
         fetchMissingMediaCalls.record(Unit)
