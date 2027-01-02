@@ -158,13 +158,13 @@ const val GRAVITY = 9.81
 
 /**
  * What the pedals do in one second at this [speed], [topSpeed] is that of the gas. The brake wins over the gas. [slope] as in [RacerRoad.slopeAt], it
- * counts neither for the brake nor for a boost. [mostGas]: more than this the tires can't bring onto the ground, in meters per second in a second.
+ * counts neither for the brake nor for a boost. [mostGas]: more than this the tires can't bring onto the ground, in meters per second in a second. [slows] as in [Surface].
  * Keywords: acceleration, gas, brake, boost, slope, traction, speed
  */
-fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, topSpeed: Double = car.topSpeed, slope: Double = 0.0, mostGas: Double = Double.MAX_VALUE): Double = when {
+fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting: Boolean, car: CarValues, topSpeed: Double = car.topSpeed, slope: Double = 0.0, mostGas: Double = Double.MAX_VALUE, slows: Double = OVER_TOP_BRAKE): Double = when {
     hasBrake -> -BRAKE_FORCE
     isBoosting -> BOOST_FORCE
-    speed > topSpeed -> -OVER_TOP_BRAKE
+    speed > topSpeed -> -slows
     hasGas -> minOf(car.gas * (GAS_FORCE * (1 - (speed / topSpeed) * (speed / topSpeed)) + GAS_AT_TOP), mostGas) - GRAVITY * slope
     else -> -ROLL_OUT - AIR_DRAG * speed * speed - GRAVITY * slope
 }
@@ -172,17 +172,17 @@ fun accelerationAt(speed: Double, hasGas: Boolean, hasBrake: Boolean, isBoosting
 /**
  * Along the nose, below 0 backwards. Gas alone ends at the top speed of the [car], and one that is faster comes down to it, not below.
  * [power]: what hard hits have left of the top speed, from 0 to 1. A boost is always as fast as in a new car. [slope] in the direction of the nose.
- * The handbrake locks the rear wheels, so gas and boost do nothing then. [mostGas] as in [accelerationAt]. [canRoll]: without a pedal the car rolls down a slope, also backwards.
+ * The handbrake locks the rear wheels, so gas and boost do nothing then. [mostGas] and [slows] as in [accelerationAt]. [canRoll]: without a pedal the car rolls down a slope, also backwards.
  * Keywords: speed, gas, brake, boost, reverse, hill, accelerate, seconds
  */
-fun forwardAfter(forward: Double, seconds: Double, controls: Controls, isBoosting: Boolean, car: CarValues, power: Double = 1.0, slope: Double = 0.0, mostGas: Double = Double.MAX_VALUE, canRoll: Boolean = false): Double {
+fun forwardAfter(forward: Double, seconds: Double, controls: Controls, isBoosting: Boolean, car: CarValues, power: Double = 1.0, slope: Double = 0.0, mostGas: Double = Double.MAX_VALUE, canRoll: Boolean = false, slows: Double = OVER_TOP_BRAKE): Double {
     val isFree = canRoll && !isBoosting && !controls.hasGas && !controls.hasBrake && !controls.hasHandbrake
     if (isFree && forward < ROLLS_FREE_UP_TO && GRAVITY * abs(slope) > ROLLS_FROM) return rolledAfter(forward, seconds, slope)
     val topSpeed = car.topSpeed * power
     // Beside a rail a tiny rest of the speed never goes away, that is standing too
     if (forward < 0 || forward < STANDS && controls.hasBrake) return backwardsAfter(forward, seconds, controls, car, slope)
     val isLocked = controls.hasHandbrake && !controls.hasBrake
-    val next = forward + (if (isLocked) -HANDBRAKE_FORCE else accelerationAt(forward, controls.hasGas, controls.hasBrake, isBoosting, car, topSpeed, slope, mostGas)) * seconds
+    val next = forward + (if (isLocked) -HANDBRAKE_FORCE else accelerationAt(forward, controls.hasGas, controls.hasBrake, isBoosting, car, topSpeed, slope, mostGas, slows)) * seconds
     return when {
         isBoosting -> minOf(next, car.boostSpeed)
         // Also the end of rolling out: the reverse gear comes in the next step
