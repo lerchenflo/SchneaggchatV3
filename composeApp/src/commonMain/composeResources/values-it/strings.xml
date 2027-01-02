@@ -3204,6 +3204,7 @@
     <string name="live_get_ready">Preparatevi!</string>
     <string name="live_notice_kicked">Sei stato rimosso dalla partita</string>
     <string name="live_notice_lobby_closed">Questa partita non è più aperta</string>
+    <string name="live_notice_missed_match">Sei stato via troppo a lungo, la partita è andata avanti senza di te</string>
     <string name="live_notice_no_answer">Nessuna risposta dal gioco, riprova</string>
     <string name="live_notice_server_restarts">Il server dei giochi si riavvia, quindi questa partita è finita</string>
     <string name="live_error_not_allowed">Non puoi partecipare a questa partita</string>
@@ -3242,6 +3243,7 @@
     <string name="live_end_draw">Pareggio</string>
     <string name="live_end_winner">Vittoria per %1$s!</string>
     <string name="live_back_to_lobby">Torna alla lobby</string>
+    <string name="live_back_to_games">Torna ai giochi</string>
     <string name="live_settings">Impostazioni</string>
     <string name="live_ready_count">%1$d di %2$d pronti</string>
     <string name="live_invite_here">Qui adesso</string>

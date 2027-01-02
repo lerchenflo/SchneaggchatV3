@@ -144,6 +144,8 @@ data class LiveLobby(
     val party: LiveParty? = null,
     /** The server sent the result of the match that is over; a match that broke off or never began has none. */
     val hasResult: Boolean = false,
+    /** The user is no longer in it, only the last result is still there to look at, see [onlyResult]. Only this device knows it. */
+    val isGone: Boolean = false,
 ) {
     val gameId: LiveGameId? get() = LiveGameId.ofWireId(gameWireId)
 
@@ -179,6 +181,15 @@ data class LiveLobby(
      */
     fun runsNewMatchAfterResultOf(known: LiveLobby?): Boolean =
         known?.lobbyId == lobbyId && known.shownResultGameId != null && phase == LiveLobbyPhase.RUNNING
+
+    /**
+     * What is left of a lobby that the user was taken out of while looking at a result: nothing can be played, asked or waited for any more.
+     * Keywords: lobby, gone, removed, result, end screen, background
+     */
+    fun onlyResult(): LiveLobby = copy(
+        phase = LiveLobbyPhase.LOBBY, rematchUserIds = emptySet(), canJoinUserIds = emptySet(), waitsToJoinUserIds = emptySet(), kickVotes = emptyList(),
+        party = party?.copy(nextAt = null), isGone = true,
+    )
 
     /** Whether the party that was going on in [known] is over, so this is the lobby for a new one. */
     fun isOpenAgainAfterPartyOf(known: LiveLobby?): Boolean =

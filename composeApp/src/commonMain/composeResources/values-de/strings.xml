@@ -3210,6 +3210,7 @@
     <string name="live_get_ready">Gleich geht's los!</string>
     <string name="live_notice_kicked">Du wurdest aus dem Spiel entfernt</string>
     <string name="live_notice_lobby_closed">Dieses Spiel ist nicht mehr offen</string>
+    <string name="live_notice_missed_match">Du warst zu lange weg, das Spiel ging ohne dich weiter</string>
     <string name="live_notice_no_answer">Keine Antwort vom Spiel, bitte versuche es noch einmal</string>
     <string name="live_notice_server_restarts">Der Spieleserver startet neu, dieses Spiel ist deshalb vorbei</string>
     <string name="live_error_not_allowed">Du kannst bei diesem Spiel nicht mitmachen</string>
@@ -3248,6 +3249,7 @@
     <string name="live_end_draw">Unentschieden</string>
     <string name="live_end_winner">Sieg für %1$s!</string>
     <string name="live_back_to_lobby">Zurück zur Lobby</string>
+    <string name="live_back_to_games">Zurück zu den Spielen</string>
     <string name="live_settings">Einstellungen</string>
     <string name="live_ready_count">%1$d von %2$d bereit</string>
     <string name="live_invite_here">Gerade hier</string>

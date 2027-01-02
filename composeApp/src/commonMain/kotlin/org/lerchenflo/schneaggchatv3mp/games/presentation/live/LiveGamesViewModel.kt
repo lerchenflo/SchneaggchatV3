@@ -25,6 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
@@ -33,9 +34,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 
 /** The server takes no longer ones. */
 private const val MAX_CHAT_TEXT = 200
+private const val MISSED_MATCH_SHOWN_MS = 5_000L
 
 /**
  * Lobby list and lobby. Its lifetime is the time the user spends in the live games area: the
@@ -79,7 +82,7 @@ class LiveGamesViewModel(
                 lobby = lobby,
                 hasKickVotes = repository.takesKickVotes,
                 separatesOutChat = repository.separatesOutChat,
-                openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting },
+                openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting && lobby?.isGone != true },
                 isLeaveDialogShown = isLeaveDialogShown && isSameLobby && lobby?.phase == LiveLobbyPhase.RUNNING,
                 isPartyWinnerShown = isPartyWinnerShown && lobby?.party?.isOver == true,
                 isEndPartyDialogShown = isEndPartyDialogShown && lobby?.endsPartyWhenLeftBy(ownUserId) == true,
@@ -185,7 +188,11 @@ class LiveGamesViewModel(
 
     private fun observeNotices() {
         viewModelScope.launch {
-            repository.notices.collect { notice -> notice.toUiText()?.let { errorChannel.sendError(it) } }
+            repository.notices.collect { notice ->
+                val text = notice.toUiText() ?: return@collect
+                // Nothing went wrong there, so no error popup
+                if (notice == LiveNotice.MissedMatch) SnackbarManager.showMessage(text.load(), showTime = MISSED_MATCH_SHOWN_MS) else errorChannel.sendError(text)
+            }
         }
     }
 
@@ -201,7 +208,7 @@ class LiveGamesViewModel(
     private fun acceptOnceConnected(lobbyId: String) {
         viewModelScope.launch {
             repository.connection.first { it == LiveConnectionState.CONNECTED }
-            if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
+            if (repository.lobby.value?.takeUnless { it.isGone }?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
         }
     }
 

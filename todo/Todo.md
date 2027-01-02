@@ -24,7 +24,6 @@ When the user says "pick next todo", never start on your own: interview the user
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. The new driving of Brennerautobahn (`game-122`) waits for the user's test drive, don't change it before. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
 - `game-129` · L · New game like Hitster: hear a song, sort it by year; first an own song database, then any Spotify playlist by link, scraped for now (games.md)
-- `game-124` · S · Online games: no more warning "This game is not open anymore" when coming back to the app (games.md)
 - `game-127` · M · Schneaggguess: horizon is crooked in some 360° photos when turning around, app + server (games.md)
 - `game-128` · M · Schneaggguess: sharper photos by default, zoom in further, app + server (games.md)
 - `game-119` · M · Brennerautobahn: tune the computer drivers, server work (games.md)
@@ -299,7 +298,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
 - `game-98` · L · Optional, not now, only when the user says so: new online game like Splatoon, the players pee the colour on the ground, teams, bridges, app and server together (games.md)
 - `game-110` · S · no code · Brennerautobahn: hairpins at 60 km/h, look again with the user once drifting is tested (games.md)
-- `game-116` · S · Brennerautobahn: the road of a free ride ends after 120 km (games.md)
 - `game-122` · M · Brennerautobahn: lower jumps, better handling off the road: app side written, open: same files on the server, test drive (games.md)
 - `game-120` · M · Optional: Brennerautobahn: very steep ground between two close legs of a hairpin (games.md)
 - `game-101` · L · Not now, decide with the user first: Brennerautobahn: catch-up motorcycle and gadgets (games.md)

@@ -37,6 +37,8 @@ sealed interface LiveNotice {
     data class Refused(val code: String) : LiveNotice
     data object Kicked : LiveNotice
     data object LobbyClosed : LiveNotice
+    /** The user was away for too long, and the match is over or goes on without them. */
+    data object MissedMatch : LiveNotice
     /** The server restarts and forgets every lobby and match. */
     data object ServerRestarts : LiveNotice
     /** The connection is dead, the last request never arrived. */
@@ -68,7 +70,7 @@ interface LiveGamesRepository {
     /** What was said in the lobby since the user is in it, the newest last. The server doesn't keep it. */
     val chat: StateFlow<List<LiveChatMessage>>
 
-    /** Null while the user is in no lobby. */
+    /** Null while the user is in no lobby. One that is [LiveLobby.isGone] only shows its last result until [backToLobby]. */
     val lobby: StateFlow<LiveLobby?>
 
     /** The running match of [lobby], and its result until the user leaves it with [backToLobby] or the next match starts. */

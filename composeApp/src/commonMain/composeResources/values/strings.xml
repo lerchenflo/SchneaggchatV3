@@ -3227,6 +3227,7 @@
     <string name="live_get_ready">Get ready!</string>
     <string name="live_notice_kicked">You were removed from the game</string>
     <string name="live_notice_lobby_closed">This game is not open anymore</string>
+    <string name="live_notice_missed_match">You were away for too long, the game went on without you</string>
     <string name="live_notice_no_answer">No answer from the game, please try again</string>
     <string name="live_notice_server_restarts">The game server is restarting, so this game is over</string>
     <string name="live_error_not_allowed">You cannot join this game</string>
@@ -3265,6 +3266,7 @@
     <string name="live_end_draw">A draw</string>
     <string name="live_end_winner">Victory for %1$s!</string>
     <string name="live_back_to_lobby">Back to the lobby</string>
+    <string name="live_back_to_games">Back to the games</string>
     <string name="live_settings">Settings</string>
     <string name="live_ready_count">%1$d of %2$d ready</string>
     <string name="live_invite_here">Here right now</string>

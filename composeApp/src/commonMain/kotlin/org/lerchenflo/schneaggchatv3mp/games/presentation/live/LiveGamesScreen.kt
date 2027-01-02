@@ -265,7 +265,7 @@ fun LiveGamesScreen(
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
                     CompositionLocalProvider(
-                        LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT },
+                        LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT && !state.lobby.isGone },
                         LocalLiveParty provides partyAccess(state, serverNow, onAction),
                         LocalSpectatorCount provides state.lobby.matchSpectatorCount,
                     ) { match(playedGame) }
