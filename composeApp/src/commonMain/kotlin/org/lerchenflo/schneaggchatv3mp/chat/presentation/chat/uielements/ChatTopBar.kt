@@ -62,6 +62,7 @@ fun ChatTopBar(
             UserButton(
                 chat = partner,
                 bottomTextOverride = presenceText,
+                showGroupTimer = true,
                 onClickGes = onPartnerClick,
                 ownId = ownId,
                 modifier = Modifier

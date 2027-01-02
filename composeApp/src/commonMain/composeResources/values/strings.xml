@@ -1918,6 +1918,7 @@
     <string name="chat_details_show_on_map">Show on map</string>
     <string name="event_lead_hours">%1$d h</string>
     <string name="event_lead_minutes">%1$d min</string>
+    <string name="time_left_days_short">%1$d d</string>
     <string name="event_reminder_before">%1$s before</string>
     <string name="event_reminders_label">Reminders</string>
     <string name="event_reminders_none">No reminders</string>

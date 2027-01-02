@@ -45,6 +45,8 @@ data class ChatListItem(
     val hasEvent: Boolean = false,
     /** Group forked from another one, marked on its picture. Always false for users. */
     val isFork: Boolean = false,
+    /** When the delete timer of a group runs out (epoch ms), null without a timer. Always null for users. */
+    val expiresAt: Long? = null,
     /** A group the own user left or was removed from: shown read-only with its history. */
     val left: Boolean = false,
 ) {
@@ -96,7 +98,10 @@ fun User.toChatListItem(
     lastSeen = this.lastSeen,
 )
 
-/** Row of a GROUP chat. */
+/**
+ * Row of a GROUP chat.
+ * Keywords: map, chat, row, list, group, header
+ */
 fun Chat.toChatListItem(
     unreadCount: Int = 0,
     unsentCount: Int = 0,
@@ -119,5 +124,6 @@ fun Chat.toChatListItem(
     pinned = pinned,
     hasEvent = hasEvent,
     isFork = forkInfo != null,
+    expiresAt = expiresAt,
     left = membershipState == MembershipState.LEFT,
 )

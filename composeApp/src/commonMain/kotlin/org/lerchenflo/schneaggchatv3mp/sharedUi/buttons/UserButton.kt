@@ -38,9 +38,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatListItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
@@ -50,11 +55,13 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.previewText
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
+import org.lerchenflo.schneaggchatv3mp.sharedUi.core.rememberCountdownMillis
 import org.lerchenflo.schneaggchatv3mp.sharedUi.onRightClick
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberProfilePicturePlaceholder
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.shortTimeLeftText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isBirthdayToday
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
@@ -62,6 +69,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.birthday_today
 import schneaggchatv3mp.composeapp.generated.resources.chat_pinned
 import schneaggchatv3mp.composeapp.generated.resources.event_group_marker
+import schneaggchatv3mp.composeapp.generated.resources.group_expires_in
 import schneaggchatv3mp.composeapp.generated.resources.group_fork_marker
 import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.member_friend_request_sent
@@ -71,12 +79,17 @@ import schneaggchatv3mp.composeapp.generated.resources.selected
 import schneaggchatv3mp.composeapp.generated.resources.unknown_user
 import schneaggchatv3mp.composeapp.generated.resources.unknown_user_request_received
 import schneaggchatv3mp.composeapp.generated.resources.you_sender
+import kotlin.time.Clock
+
+private const val MINUTE_MILLIS = 60_000L
+private const val DAY_MILLIS = 24 * 60 * MINUTE_MILLIS
 
 /**
  * Can be used everywhere where the Username as well as additional information needs to be shown
  * @param showProfilePicture if true shows the profile picture of the user on the left
  * @param lastMessage pass lastMessage (Message) Object (not done yet) to show the message as well as the time
  * @param bottomTextOverride if null -> bottom Text displays status, if empty -> Text disappeares, if not empty -> overrides text. Default: Empty String
+ * @param showGroupTimer if true a group with a delete timer shows the time left on its picture
  * @param useOnClickGes select one OnClickListener for everything or separate listeners for text and Image
  * @param onClickGes OnClickListener for everything
  * @param onClickText OnClickListener only for the Text
@@ -95,6 +108,7 @@ fun UserButton(
     selected: Boolean? = null,
     showNotiIcons: Boolean = true,
     showPin: Boolean = false,
+    showGroupTimer: Boolean = false,
     highlightTodaysTimestamp: Boolean = true,
     onClickGes: () -> Unit = {},  // Add click for everything
     onClickText: () -> Unit = {},  // Add click for name ...
@@ -160,6 +174,15 @@ fun UserButton(
                         contentDescription = stringResource(Res.string.event_group_marker),
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
+                            .padding(end = 8.dp)
+                    )
+                }
+
+                if (showGroupTimer && chat.expiresAt != null) {
+                    GroupTimerMarker(
+                        expiresAt = chat.expiresAt,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
                             .padding(end = 8.dp)
                     )
                 }
@@ -380,7 +403,10 @@ fun UserButton(
     }
 }
 
-/** Small round mark on a group picture: the group belongs to an event, or is a fork. */
+/**
+ * Small round mark on a group picture: the group belongs to an event, or is a fork.
+ * Keywords: group, mark, icon, picture, event, fork
+ */
 @Composable
 private fun GroupMarker(
     icon: ImageVector,
@@ -393,12 +419,56 @@ private fun GroupMarker(
         tint = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = modifier
             .size(20.dp)
-            .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
-            .padding(2.dp)
+            .groupMarkEdge()
             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
             .padding(2.dp)
     )
 }
+
+/**
+ * Time left until the group is deleted ([expiresAt], epoch ms) as a small label on its picture, red
+ * on the last day. Shows nothing once the time is over.
+ * Keywords: group, delete timer, time left, countdown, label, picture, expire
+ */
+@Composable
+private fun GroupTimerMarker(
+    expiresAt: Long,
+    modifier: Modifier = Modifier,
+) {
+    // Full minutes, rounded up: the label is drawn again once a minute instead of every second
+    val millisLeft = rememberCountdownMillis(key = expiresAt) {
+        val left = expiresAt - Clock.System.now().toEpochMilliseconds()
+        (left + MINUTE_MILLIS - 1).floorDiv(MINUTE_MILLIS) * MINUTE_MILLIS
+    }
+    if (millisLeft <= 0L) return
+
+    val isLastDay = millisLeft < DAY_MILLIS
+    val timeLeft = shortTimeLeftText(millisLeft)
+    val description = stringResource(Res.string.group_expires_in, timeLeft)
+    Text(
+        text = timeLeft,
+        style = MaterialTheme.typography.labelSmall,
+        fontSize = 9.sp,
+        lineHeight = 10.sp,
+        maxLines = 1,
+        softWrap = false,
+        color = if (isLastDay) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier
+            .groupMarkEdge()
+            .background(if (isLastDay) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primaryContainer, CircleShape)
+            .padding(horizontal = 4.dp)
+            .semantics { contentDescription = description }
+    )
+}
+
+/**
+ * Thin round edge in the color of the screen, separates the marks on a group picture from it.
+ * Keywords: modifier, mark, badge, group, picture, border, edge
+ */
+@Composable
+private fun Modifier.groupMarkEdge(): Modifier = this
+    .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape)
+    .padding(2.dp)
 
 /**
  * "Name: text" of the chat's last message, mentions as plain names. System messages (e.g. "Flo added
@@ -413,4 +483,17 @@ private fun lastMessagePreview(message: Message, names: Map<String, UserIdentity
     val content = rememberComboPlainText(message.previewText().asString(), rememberComboAnnotationSources())
     val sender = if (message.myMessage) stringResource(Res.string.you_sender) else names[message.senderId].text()
     return "$sender: $content"
+}
+
+@Preview
+@Composable
+private fun GroupTimerMarkerPreview() {
+    val now = Clock.System.now().toEpochMilliseconds()
+    SchneaggchatTheme {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(5 * DAY_MILLIS, 7 * 60 * MINUTE_MILLIS, 20 * MINUTE_MILLIS).forEach { left ->
+                GroupTimerMarker(expiresAt = now + left)
+            }
+        }
+    }
 }

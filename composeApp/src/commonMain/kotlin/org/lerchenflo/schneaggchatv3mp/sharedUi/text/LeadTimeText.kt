@@ -12,6 +12,7 @@ import schneaggchatv3mp.composeapp.generated.resources.birthday_tomorrow
 import schneaggchatv3mp.composeapp.generated.resources.event_lead_days
 import schneaggchatv3mp.composeapp.generated.resources.event_lead_hours
 import schneaggchatv3mp.composeapp.generated.resources.event_lead_minutes
+import schneaggchatv3mp.composeapp.generated.resources.time_left_days_short
 import schneaggchatv3mp.composeapp.generated.resources.schneaggmap_datetime_now
 import kotlin.math.roundToInt
 
@@ -60,5 +61,20 @@ fun timeUntilText(startMillis: Long, nowMillis: Long): String {
         days == 1 && minutes >= 12 * 60 -> stringResource(Res.string.birthday_tomorrow)
         minutes >= 60 -> leadTimeText((minutes / 60.0).roundToInt() * 60)
         else -> leadTimeText(minutes.coerceAtLeast(1))
+    }
+}
+
+/**
+ * [millisLeft] as one very short text for small labels, rounded: "5 d", on the last day "7 h", in the
+ * last hour "20 min" (at least 1).
+ * Keywords: time left, remaining, countdown, short, label, days, hours, minutes
+ */
+@Composable
+fun shortTimeLeftText(millisLeft: Long): String {
+    val minutes = (millisLeft / 60_000.0).roundToInt()
+    return when {
+        minutes >= MINUTES_PER_DAY -> stringResource(Res.string.time_left_days_short, (minutes / MINUTES_PER_DAY.toDouble()).roundToInt())
+        minutes >= 60 -> stringResource(Res.string.event_lead_hours, (minutes / 60.0).roundToInt())
+        else -> stringResource(Res.string.event_lead_minutes, minutes.coerceAtLeast(1))
     }
 }

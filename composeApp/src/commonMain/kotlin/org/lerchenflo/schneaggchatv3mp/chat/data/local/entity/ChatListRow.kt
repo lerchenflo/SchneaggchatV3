@@ -36,8 +36,13 @@ data class ChatListRow(
     val hasUnreadMention: Boolean,
     val hasEvent: Boolean,
     val isFork: Boolean,
+    val expiresAt: Long?,
 )
 
+/**
+ * The row as the chat list shows it, with its last message and when it was pinned (0 = not pinned).
+ * Keywords: map, chat, row, list, selector, direct, group
+ */
 fun ChatListRow.toChatListItem(
     lastMessage: Message?,
     lastMessageNames: Map<String, UserIdentityName>,
@@ -77,6 +82,7 @@ fun ChatListRow.toChatListItem(
         pinned = pinned,
         hasEvent = hasEvent,
         isFork = isFork,
+        expiresAt = expiresAt,
         left = membershipState == MembershipState.LEFT,
     )
 }

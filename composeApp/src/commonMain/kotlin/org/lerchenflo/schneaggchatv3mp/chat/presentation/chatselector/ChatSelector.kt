@@ -778,6 +778,7 @@ fun Chatauswahlscreen(
                             },
                             onClickImage = { bigPicture.show(gegner.profilePictureUrl) },
                             showPin = true,
+                            showGroupTimer = true,
                             highlightTodaysTimestamp = highlightTodaysTimestamp,
                             ownId = ownId,
                             profilePicturePlaceholder = profilePicturePlaceholder,

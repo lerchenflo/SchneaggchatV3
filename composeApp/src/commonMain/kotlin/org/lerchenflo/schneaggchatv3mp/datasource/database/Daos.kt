@@ -603,7 +603,8 @@ interface ChatDao {
                   )
             )) AS hasUnreadMention,
             EXISTS (SELECT 1 FROM events e WHERE e.chatId = c.id) AS hasEvent,
-            (c.forkParentChatId IS NOT NULL) AS isFork
+            (c.forkParentChatId IS NOT NULL) AS isFork,
+            c.expiresAt AS expiresAt
         FROM chats c
         LEFT JOIN users u ON u.id = c.partnerUserId
         LEFT JOIN (
