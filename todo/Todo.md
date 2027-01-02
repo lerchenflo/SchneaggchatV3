@@ -19,7 +19,7 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Next** (user, 2026-12-30):
 
-- `chat-35` · L · Send documents: **in work on the first PC, not for the other one** (user, 2026-12-31) (chat.md)
+- `chat-49` · M · Keep a view-once picture: receiver saves it to the chat, sender sees it; interview first, waits for the server (chat.md)
 
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. Leave the driving of Brennerautobahn as it is until the user approves `game-122`. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 
@@ -41,17 +41,14 @@ When the user says "pick next todo", never start on your own: interview the user
 **Release 3.1.3** (user, 2026-12-19/20; 3.1.2 shipped 2026-12-20): all of it goes into this version.
 
 - `plat-11` · M · Arch Linux: the app in the AUR (platforms.md)
-- `chat-35` · L · Send documents (chat.md)
-- `chat-29` · L · View-once messages and media (chat.md)
-- `chat-41` · M · Quick snap button: setting under Appearance, off by default; camera, text and drawings on top, sent as view once to this chat, built with `chat-29` (chat.md)
-- `chat-30` · L · Live activity in chats: who is typing, recording a voice message, creating a poll; right after `chat-29`, interview first, app + server (chat.md)
+- `chat-30` · L · Live activity in chats: who is typing, recording a voice message, creating a poll; interview first, app + server (chat.md)
 - `chat-48` · S · Chat list shows when a group gets deleted, e.g. "5 days", on its picture (chat.md)
 - `chat-40` · M · "Heard" mark for all voice messages, app + server (chat.md)
-- `chat-2` · M · Paste images, videos, files and keyboard stickers into the chat bar on all platforms, after `chat-35` and `chat-29`; tested here first, then an own library (chat.md)
+- `chat-2` · M · Paste images, videos, files and keyboard stickers into the chat bar on all platforms; tested here first, then an own library (chat.md)
 - `chat-44` · M · Links show title and picture of the page, setting to turn it off (on by default) (chat.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, on the other PC (games.md)
 - `arch-27` · M · Fix all compile warnings from the dependency bumps (architecture.md)
-- `chat-43` · L · One viewer for every kind of file, sending videos, PDF and HTML with preview; after `chat-35` (chat.md)
+- `chat-43` · L · One viewer for every kind of file, sending videos, PDF and HTML with preview (chat.md)
 
 After the 3.1.1 release (shipped 2026-12-10):
 
@@ -278,7 +275,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `chat-30` · L · Live activity in chats ("typing…", voice, poll) + setting to hide your online status
 - `chat-38` · M · Message bubbles of the games chat (small corner, picture and name on the first message) in the normal chat too
 - `chat-42` · M · Messages with an expiry date
-- `chat-49` · M · Keep a view-once picture: receiver saves it, sender sees it, it becomes a normal picture
+- `chat-50` · M · Texts and drawings on pictures from the gallery (PNG), not only on quick snap photos
 
 ### Notifications → `notifications.md`
 - `noti-9` · M · Optional from the conversation docs: publish the conversation shortcut also when the user opens or …
