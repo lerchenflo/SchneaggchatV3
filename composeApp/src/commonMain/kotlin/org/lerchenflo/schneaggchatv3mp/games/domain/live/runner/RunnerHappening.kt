@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live.runner
 
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.PushSide
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerStepKind
 
 /** A moment worth showing: sparks, a shaking picture, a vibration. */
 sealed interface RunnerHappening {
@@ -31,7 +32,7 @@ sealed interface RunnerHappening {
     data class CloseCall(val thing: RunnerObject) : RunnerHappening
 
     /** The own runner does something new. */
-    data object OwnMove : RunnerHappening
+    data class OwnMove(val kind: RunnerStepKind) : RunnerHappening
 
     /** The own runner wanted further than the outermost lane. */
     data class EdgeTouched(val side: Int) : RunnerHappening

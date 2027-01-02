@@ -211,6 +211,7 @@ private fun RaceControls(
     modifier: Modifier = Modifier,
 ) {
     VibrateWithRace(race, state.ownUserId)
+    SoundWithRace(race, state.ownUserId, hasWon = match.end != null && state.ownUserId in match.end.winnerIds)
     if (match.end != null) {
         WinnerCall(state = state, end = match.end, modifier = modifier)
         return
@@ -301,7 +302,7 @@ private fun vibrationOf(happening: RunnerHappening, ownUserId: String): Vibratio
     is RunnerHappening.Pickup -> if (happening.thing.kind == ObjectKind.COIN) Vibration.TOUCH else Vibration.CONFIRM
     is RunnerHappening.EdgeTouched, is RunnerHappening.DuckedUnder, is RunnerHappening.CloseCall -> Vibration.TICK
     is RunnerHappening.Swing -> Vibration.TICK.takeIf { happening.userId == ownUserId }
-    is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown, RunnerHappening.OwnMove -> null
+    is RunnerHappening.ItemTaken, is RunnerHappening.Out, is RunnerHappening.SlimeThrown, is RunnerHappening.OwnMove -> null
 }
 
 /** The own runner, and after its last fall whom one watches. */

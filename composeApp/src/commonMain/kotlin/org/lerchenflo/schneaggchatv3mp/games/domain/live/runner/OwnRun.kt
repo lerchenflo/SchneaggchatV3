@@ -108,7 +108,7 @@ class OwnRun(
     private fun step(kind: RunnerStepKind, now: Long) {
         if (lastStepsAt.size == MOST_STEPS) lastStepsAt.removeFirst()
         lastStepsAt += now
-        tell(RunnerHappening.OwnMove)
+        tell(RunnerHappening.OwnMove(kind))
         send(RunnerMove.Step(epoch, RunnerStep(++stepNumber, startsAt + now, kind, body.lane)))
     }
 

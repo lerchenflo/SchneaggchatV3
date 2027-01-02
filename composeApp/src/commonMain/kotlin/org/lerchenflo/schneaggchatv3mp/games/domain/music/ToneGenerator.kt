@@ -169,7 +169,7 @@ internal class ToneGenerator(private val tone: Tone, private val sound: Sound, s
  * Rounds off samples above 1 instead of cutting them, a fast replacement of tanh.
  * Keywords: clip, distortion, saturate, tanh, limit
  */
-private fun softClipped(sample: Double): Double = when {
+internal fun softClipped(sample: Double): Double = when {
     sample > 3 -> 1.0
     sample < -3 -> -1.0
     else -> sample * (27 + sample * sample) / (27 + 9 * sample * sample)

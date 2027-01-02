@@ -158,7 +158,7 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
             is RunnerHappening.Slip -> showStumble(happening.userId)
             is RunnerHappening.Swing -> snails.find(happening.userId)?.onPush(happening.side.towards)
             is RunnerHappening.Push -> showPush(happening)
-            RunnerHappening.OwnMove -> clock.goOn()
+            is RunnerHappening.OwnMove -> clock.goOn()
             is RunnerHappening.SlimeThrown -> showThrow(happening.userId, happening.slime)
             is RunnerHappening.DuckedUnder -> showDuckedUnder(happening.bar)
             is RunnerHappening.CloseCall, is RunnerHappening.EdgeTouched, is RunnerHappening.ItemTaken, is RunnerHappening.Out -> Unit

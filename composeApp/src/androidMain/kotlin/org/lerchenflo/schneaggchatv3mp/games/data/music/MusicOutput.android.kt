@@ -18,6 +18,9 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.music.SAMPLE_RATE
 
 private const val BYTES_PER_FRAME = 4
 
+/** Silent or only vibrating. */
+internal val AudioManager.isMuted: Boolean get() = ringerMode != AudioManager.RINGER_MODE_NORMAL
+
 internal actual fun newMusicOutput(): MusicOutput = AndroidMusicOutput(KoinPlatform.getKoin().get<Context>())
 
 /**
@@ -43,7 +46,7 @@ private class AndroidMusicOutput(private val context: Context) : MusicOutput {
     private val _isSilenced = MutableStateFlow(true)
     override val isSilenced: StateFlow<Boolean> = _isSilenced.asStateFlow()
 
-    private val isMuted: Boolean get() = audioManager.ringerMode != AudioManager.RINGER_MODE_NORMAL
+    private val isMuted: Boolean get() = audioManager.isMuted
 
     override fun prepare() {
         val changes = IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION).apply { addAction(AudioManager.ACTION_AUDIO_BECOMING_NOISY) }

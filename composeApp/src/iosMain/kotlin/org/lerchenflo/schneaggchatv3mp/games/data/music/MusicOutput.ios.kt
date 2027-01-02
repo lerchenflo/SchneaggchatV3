@@ -14,17 +14,14 @@ import platform.AVFAudio.AVAudioFormat
 import platform.AVFAudio.AVAudioPCMBuffer
 import platform.AVFAudio.AVAudioPlayerNode
 import platform.AVFAudio.AVAudioSession
-import platform.AVFAudio.AVAudioSessionCategoryAmbient
 import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
 import platform.AVFAudio.AVAudioSessionRouteChangeNotification
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonKey
 import platform.AVFAudio.AVAudioSessionRouteChangeReasonOldDeviceUnavailable
-import platform.AVFAudio.AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation
 import platform.AVFAudio.AVAudioSessionSilenceSecondaryAudioHintNotification
 import platform.AVFAudio.secondaryAudioShouldBeSilencedHint
-import platform.AVFAudio.setActive
 import platform.Foundation.NSNotification
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
@@ -41,12 +38,11 @@ private const val SIDES = 2
 internal actual fun newMusicOutput(): MusicOutput = IosMusicOutput()
 
 /**
- * Streams to an [AVAudioEngine]. The category Ambient is Apple's for music a game can do without: the silent switch mutes it.
- * It would play over the user's own music, so the hint of the system decides there.
+ * Streams to an [AVAudioEngine]. The [GameAudioSession] lets the silent switch mute it. It would play over the user's own music,
+ * so the hint of the system decides there.
  */
 private class IosMusicOutput : MusicOutput {
     private val session = AVAudioSession.sharedInstance()
-    private var categoryBefore: String? = null
     private var observers = emptyList<NSObjectProtocol>()
 
     private var isInterrupted = false
@@ -61,10 +57,7 @@ private class IosMusicOutput : MusicOutput {
     override val isSilenced: StateFlow<Boolean> = _isSilenced.asStateFlow()
 
     override fun prepare() {
-        categoryBefore = session.category
-        session.setCategory(AVAudioSessionCategoryAmbient, error = null)
-        // Without an active session the system doesn't report changes
-        session.setActive(true, error = null)
+        GameAudioSession.open()
         isInterrupted = false
         isUnplugged = false
         observers = listOf(
@@ -134,8 +127,7 @@ private class IosMusicOutput : MusicOutput {
     override fun release() {
         observers.forEach(NSNotificationCenter.defaultCenter::removeObserver)
         observers = emptyList()
-        session.setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
-        categoryBefore?.let { session.setCategory(it, error = null) }
+        GameAudioSession.close()
         _isSilenced.value = true
     }
 

@@ -25,10 +25,10 @@ Coins, jumps, pushes, crashes and wins are heard, in the style of old consoles. 
 ## Design
 - `C/games/domain/sound/`: `GameSound` (one entry per effect with its recipe), `SoundRecipe` (beeps with gliding pitch, bursts of noise), `SoundGenerator` (recipe to samples).
 - `C/games/data/sound/`: `SoundOutput` per platform. Not the stream of the music: its 200 ms of buffer would be heard as a delay. Android `SoundPool`, iPhone `AVAudioEngine`, desktop `Clip`; all of them play several sounds at once. Coins in a row rise in pitch: computed as own sounds, because the desktop can't change the speed of a `Clip`.
-- `G/live/hud/GameSounds.kt`: `rememberGameSounds()` beside `rememberVibrator()`, ready while the game is open. Each game maps its events to sounds right where it maps them to vibrations.
+- `G/GameSoundEffects.kt`: `rememberGameSounds()`, ready while the game is open. The player is one for the whole app and comes from Koin, one line in `C/di/Modules.kt`. Each game maps its events to sounds right where it maps them to vibrations.
 
 ## Reuse
-- `frequencyOf`, `SAMPLE_RATE`, `Sine`, `softClipped` and `LowPassFilter` of the music (`C/games/domain/music/ToneGenerator.kt`); the last three become visible for the effects instead of a copy.
+- `frequencyOf`, `SAMPLE_RATE` and `softClipped` of the music (`C/games/domain/music/ToneGenerator.kt`).
 - `HappeningLog` readers and the `vibrationOf` mapping of each game: a `soundOf` beside it.
 - The check for a muted phone in `MusicOutput.android.kt`, shared by both.
 - Temporary files for `SoundPool` like in `PictureLayerPainting.kt`; the WAV header of `IosAudioManager.kt` stays where it is, it is private and made for the beeps.
@@ -51,4 +51,4 @@ Every real game has its effects, no delay is heard on a real phone, and a muted 
 
 ## Open points
 - Delay on a real phone: only measurable there (step 1).
-- iPhone: music and effects share the audio session, the effects must not end it when the music stops (step 1).
+- iPhone: music and effects share the audio session (`GameAudioSession`), whoever ends last gives it back. Only testable on an iPhone.

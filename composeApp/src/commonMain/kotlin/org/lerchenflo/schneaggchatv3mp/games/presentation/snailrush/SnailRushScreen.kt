@@ -61,6 +61,7 @@ import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerLive
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerPopUpIcon
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerScene
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.RunnerTopBar
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.SoundWithRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.VibrateWithRace
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.previewRunnerState
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.rememberRunnerNumbers
@@ -232,6 +233,7 @@ private fun SoloControls(
 ) {
     val numbers by rememberRunnerNumbers(race, state.ownUserId)
     VibrateWithRace(race, state.ownUserId)
+    SoundWithRace(race, state.ownUserId, hasWon = false)
     Box(modifier = modifier) {
         RunnerTopBar(match = match, numbers = numbers, serverNow = times.run, onBackClick = onBackClick, modifier = Modifier.padding(8.dp)) {
             if (state.isRunning) PauseButton(onClick = { onAction(SnailRushAction.OnPause) })

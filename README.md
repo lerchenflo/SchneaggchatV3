@@ -33,7 +33,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Rechtsklick-Menüs am Desktop, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert, Dateien senden, Nachrichten einmal ansehen, Schnellfoto mit Zeichnungen, Restzeit bei Gruppen mit Löschtimer, Anzeige wer eine Sprachnachricht gehört hat
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details als Kurzinfo von unten
-- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss, Stack Tower in 3D, Schneagga-Rennen allein: wird immer schneller, Online-Spiele zeigen die Zahl der Zuschauer, Suche, Hintergrundmusik
+- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss, Stack Tower in 3D, Schneagga-Rennen allein: wird immer schneller, Online-Spiele zeigen die Zahl der Zuschauer, Suche, Hintergrundmusik, Soundeffekte
 - Extensions: Zitate sammeln, Geburtstagsgeschenke planen
 - Profil: Verknüpfter Partner sichtbar
 - Login: Passwort-Regeln verständlicher
