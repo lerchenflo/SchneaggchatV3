@@ -4,9 +4,11 @@ package org.lerchenflo.schneaggchatv3mp.games.domain.music
 const val STEPS_PER_BAR = 16
 
 /**
- * A looping piece of music as notes, written with a [SongWriter]. It holds no sound, that is computed from it on the device.
+ * A looping piece of music as notes, written with a [SongWriter]. It holds no sound, that is computed from it on the device by a [SongRenderer].
+ *
+ * [gain] makes all songs equally loud, it has to be measured once per song.
  */
-class Song(val beatsPerMinute: Int, val barCount: Int, val voices: List<Voice>)
+class Song(val beatsPerMinute: Int, val barCount: Int, val gain: Double, val voices: List<Voice>)
 
 /** All notes one [Instrument] plays with the same [loudness] (1 = full). */
 class Voice(val instrument: Instrument, val loudness: Double, val notes: List<Note>)

@@ -17,7 +17,7 @@ private const val HIGH_THEME = "A4:3 C5:3 E5:6 D5:4 | C5:3 A4:3 C5:6 D5:4 | E5:3
  * Happy hardcore for running games: a big melody over hard kicks, two drops. About 63 seconds.
  * Keywords: music, track, runner, snail, rodeo, hardcore, song
  */
-internal fun runnerSong(): Song = SongWriter(beatsPerMinute = 168, barCount = 44, transposedBy = -2).apply {
+internal fun runnerSong(): Song = SongWriter(beatsPerMinute = 168, barCount = 44, gain = 0.73, transposedBy = -2).apply {
     melody(Tone.PLUCK, 0.40, bar = 0, THEME)
     melody(Tone.PLUCK, 0.40, bar = 4, HIGH_THEME)
     chords(Tone.PAD, 0.10, bar = 4, CHORDS)

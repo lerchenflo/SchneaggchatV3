@@ -25,7 +25,7 @@ private val DOWN_AND_UP = listOf(3, 2, 1, 0, 1, 2)
  * Melodic electro for racing: one short hook, two drops. About 66 seconds.
  * Keywords: music, track, race, brennerautobahn, electro, song
  */
-internal fun racerSong(): Song = SongWriter(beatsPerMinute = 145, barCount = 40, transposedBy = -2).apply {
+internal fun racerSong(): Song = SongWriter(beatsPerMinute = 145, barCount = 40, gain = 0.94, transposedBy = -2).apply {
     melody(Tone.PLUCK, 0.40, bar = 0, OPEN_END)
     melody(Tone.PLUCK, 0.40, bar = 4, HIGH_END)
     chords(Tone.PAD, 0.09, bar = 4, CHORDS)

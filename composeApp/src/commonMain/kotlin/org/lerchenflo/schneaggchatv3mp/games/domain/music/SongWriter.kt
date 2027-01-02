@@ -15,7 +15,7 @@ private const val MAX_GLIDE = 7
  * Notes are written as name and octave ("F#4"), a chord as its notes ("E3 G3 B3"), a melody as "note:steps" ("E4:3 -:1", - is a rest,
  * | only separates the bars for the reader). Everything is played [transposedBy] semitones higher, except the toms.
  */
-class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, private val transposedBy: Int = 0) {
+class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, private val gain: Double, private val transposedBy: Int = 0) {
     private val notes = LinkedHashMap<Pair<Instrument, Double>, MutableList<Note>>()
 
     /**
@@ -25,6 +25,7 @@ class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, pri
     fun toSong() = Song(
         beatsPerMinute = beatsPerMinute,
         barCount = barCount,
+        gain = gain,
         voices = notes.map { (voice, notes) -> Voice(voice.first, loudness = voice.second, notes.sortedBy { it.start }) },
     )
 
