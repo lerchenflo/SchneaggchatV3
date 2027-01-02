@@ -8,8 +8,8 @@ import org.lerchenflo.schneaggchatv3mp.datasource.preferences.PinnedChat
  * [org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository.applyServerSettings].
  * Domain copy of the network DTO `PersonalUserSettings`, field for field:
  * theme/language/mapStyle/profilePicVisibility stay the enum's name as a string, a null [quickReactions]
- * or [navigationBar] means "never customised", a null [sortMapUsersByPinned] or [mapSightingPush] means "the server doesn't
- * store it yet".
+ * or [navigationBar] means "never customised", a null [sortMapUsersByPinned], [mapSightingPush] or [quickSnap] means
+ * "the server doesn't store it yet".
  */
 data class SyncedSettings(
     val mdFormat: Boolean,
@@ -20,6 +20,8 @@ data class SyncedSettings(
     val mergeMapUsers: Boolean,
     val sortMapUsersByPinned: Boolean?,
     val mapSightingPush: Boolean?,
+    /** An extra camera button in the chats: its photo is sent as view once. */
+    val quickSnap: Boolean?,
     val mapStyle: String,
     val pinnedChats: List<PinnedChat>,
     val quickReactions: List<String>?,

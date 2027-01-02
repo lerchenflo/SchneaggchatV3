@@ -8,6 +8,10 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.SeenState
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SyncedSettings
 import org.lerchenflo.schneaggchatv3mp.settings.domain.toValidNavigationBar
 
+/**
+ * The settings of the server as the app applies them.
+ * Keywords: settings, server, sync, convert, mapper
+ */
 fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     mdFormat = mdFormat,
     highlightTodaysMessageTimestamp = highlightTodaysMessageTimestamp,
@@ -17,6 +21,7 @@ fun PersonalUserSettings.toSyncedSettings(): SyncedSettings = SyncedSettings(
     mergeMapUsers = mergeMapUsers,
     sortMapUsersByPinned = sortMapUsersByPinned,
     mapSightingPush = mapSightingPush,
+    quickSnap = quickSnap,
     mapStyle = mapStyle,
     pinnedChats = pinnedChats,
     quickReactions = quickReactions,

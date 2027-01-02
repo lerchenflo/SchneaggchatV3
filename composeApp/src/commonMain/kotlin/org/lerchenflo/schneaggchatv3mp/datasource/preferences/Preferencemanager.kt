@@ -131,6 +131,7 @@ class Preferencemanager(
     internal object PrefsKeys {
         val MD_FORMAT = booleanPreferencesKey("md_format")
         val HIGHLIGHT_TODAYS_MESSAGE_TIMESTAMP = booleanPreferencesKey("highlight_todays_message_timestamp")
+        val QUICK_SNAP = booleanPreferencesKey("quick_snap")
         val THEME = intPreferencesKey("theme")
         val LANGUAGE = intPreferencesKey("language")
         val SERVER_URL = stringPreferencesKey("server_url")
@@ -194,6 +195,22 @@ class Preferencemanager(
 
     suspend fun getHighlightTodaysMessageTimestamp(): Boolean {
         return prefs.data.first()[PrefsKeys.HIGHLIGHT_TODAYS_MESSAGE_TIMESTAMP] ?: false
+    }
+
+    /**
+     * Stores on this device whether the chats show the quick snap button.
+     * Keywords: quick snap, camera, view once, setting, save
+     */
+    suspend fun saveQuickSnap(value: Boolean) {
+        prefs.edit { it[PrefsKeys.QUICK_SNAP] = value }
+    }
+
+    /**
+     * Whether the chats show the quick snap button, off until the user turns it on.
+     * Keywords: quick snap, camera, view once, setting, flow
+     */
+    fun getQuickSnapFlow(): Flow<Boolean> = prefs.data.map { prefs ->
+        prefs[PrefsKeys.QUICK_SNAP] ?: false
     }
 
     // Theme methods
@@ -642,6 +659,7 @@ class Preferencemanager(
      * DataStore edit so observers see a single coherent update. Language is deliberately excluded -
      * applying a new language has to go through LanguageService/LanguageManager to actually switch
      * the platform locale, so SettingsRepository.applyServerSettings handles that field separately.
+     * Keywords: settings, sync, server, apply, overwrite, preferences
      */
     suspend fun applySyncedSettings(settings: SyncedSettings) {
         val theme = ThemeSetting.entries.firstOrNull { it.name == settings.theme } ?: ThemeSetting.SYSTEM
@@ -656,6 +674,7 @@ class Preferencemanager(
             // Null from a server that doesn't store this field yet - keep the local value
             settings.sortMapUsersByPinned?.let { value -> it[PrefsKeys.SORT_MAP_USERS_BY_PINNED] = value }
             settings.mapSightingPush?.let { value -> it[PrefsKeys.MAP_SIGHTING_PUSH] = value }
+            settings.quickSnap?.let { value -> it[PrefsKeys.QUICK_SNAP] = value }
             it[PrefsKeys.MAP_STYLE] = mapStyle.name
             it[PrefsKeys.PINNED_CHATS] = json.encodeToString(settings.pinnedChats)
             // A null from the server means "never customised" - drop the key entirely so the

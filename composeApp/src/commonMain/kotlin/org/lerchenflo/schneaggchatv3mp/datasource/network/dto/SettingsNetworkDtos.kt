@@ -24,6 +24,8 @@ data class PersonalUserSettings(
     val sortMapUsersByPinned: Boolean? = null,
     // Same as sortMapUsersByPinned. The server skips the police and radar push when this is off
     val mapSightingPush: Boolean? = null,
+    // Same as sortMapUsersByPinned. Shows the quick snap button in the chats
+    val quickSnap: Boolean? = null,
     val mapStyle: String = "LIBERTY",
 
     val pinnedChats: List<PinnedChat> = emptyList(),
@@ -103,6 +105,7 @@ data class UserSettingsRequest(
     val mergeMapUsers: Boolean? = null,
     val sortMapUsersByPinned: Boolean? = null,
     val mapSightingPush: Boolean? = null,
+    val quickSnap: Boolean? = null,
     val mapStyle: String? = null,
     val pinnedChats: List<PinnedChat>? = null,
     val quickReactions: List<String>? = null,
