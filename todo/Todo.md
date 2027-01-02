@@ -19,7 +19,6 @@ When the user says "pick next todo", never start on your own: interview the user
 
 **Next** (user, 2026-12-30):
 
-- `chat-49` · M · Keep a view-once picture: receiver saves it to the chat, sender sees it; interview first, waits for the server (chat.md)
 
 **For the session on the other PC** (user, 2026-12-31): the open points of the games. Leave the driving of Brennerautobahn as it is until the user approves `game-122`. The 11 files in `C/games/domain/live/racer/` that the server has too must stay the same on both sides.
 

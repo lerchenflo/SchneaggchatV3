@@ -103,6 +103,14 @@ interface MessageRemoteDataSource {
      */
     suspend fun openMessage(messageId: String): DataResult<MessageResponse, DataError>
 
+    /**
+     * Turns an opened view-once picture of somebody else into a normal picture for everybody in the chat; a
+     * repeat changes nothing. The answer is the message, no longer view once. HTTP 410: deleted there, or the own
+     * user opened it more than an hour ago.
+     * Keywords: keep, view once, picture, chat, save
+     */
+    suspend fun keepMessage(messageId: String): DataResult<MessageResponse, DataError>
+
     suspend fun getImageForImageMessage(messageId: String) : DataResult<ByteArray, DataError>
 
     suspend fun getAudioForAudioMessage(messageId: String) : DataResult<ByteArray, DataError>

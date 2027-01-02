@@ -14,6 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ReaderUi
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceKept
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceOpened
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isAboutUser
 import kotlin.time.ExperimentalTime
@@ -188,6 +189,10 @@ class MessageDisplayMapper {
                     replySender = replyMessage?.let { senderInfoFor(it.senderId) },
                     isAboutMe = message.isAboutUser(ownId, ownTagIds, replyMessage, chatType),
                     viewOnceOpened = message.viewOnceOpened(chatType, members, ownId),
+                    viewOnceKept = if (message.isKeptByReceiver()) {
+                        ViewOnceKept(byName = message.readers.first { it.openedAt != null }.readerId
+                            .takeIf { chatType == ChatType.DIRECT }?.let { resolveName(it) })
+                    } else null,
                     notHeard = message.isAudio() && !message.viewOnce && !message.myMessage &&
                         currentDateLong >= heardMarksStart && !message.isOpenedById(ownId),
                 )
@@ -210,6 +215,14 @@ class MessageDisplayMapper {
 
         return displayItems
     }
+
+    /**
+     * Whether this own picture was sent as view once and a receiver kept it in the chat: only view-once pictures
+     * ever have somebody who opened them.
+     * Keywords: view once, kept, picture, sender, status
+     */
+    private fun Message.isKeptByReceiver(): Boolean =
+        myMessage && isPicture() && !viewOnce && readers.any { it.openedAt != null }
 
     /**
      * Who opened this own view-once message, null for every other one. Like on the server, people who left

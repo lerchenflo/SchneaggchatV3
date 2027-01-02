@@ -30,7 +30,15 @@ import kotlin.time.Duration.Companion.days
  * @param previous the stored message before this change, null when there was none
  * @param applied false when nothing was written (the stored copy is as new or newer, or there was no row to update)
  */
-data class InboundResult(val message: Message, val previous: Message?, val applied: Boolean)
+data class InboundResult(val message: Message, val previous: Message?, val applied: Boolean) {
+    /**
+     * This change turned a view-once picture into a normal one and its file is not here any more: it has to be
+     * loaded again, on every device that opened it.
+     */
+    val isKeptPictureToLoad: Boolean
+        get() = applied && previous?.viewOnce == true && !message.viewOnce && message.isPicture() &&
+            !message.deleted && message.mediaPath.isNullOrEmpty()
+}
 
 /**
  * What [MessageHandler.applyPush] found, for the push banner.
@@ -171,13 +179,19 @@ class MessageHandler(
         }
     }
 
-    /** Many rows from the socket at once (`messageschange`: read receipts, tombstones). */
-    suspend fun applySocketBatch(responses: List<MessageResponse>, ownId: String) {
+    /**
+     * Many rows from the socket at once (`messageschange`: read receipts, tombstones, kept pictures).
+     * @return only the rows that changed something
+     * Keywords: socket, batch, messages, apply, store, changes
+     */
+    suspend fun applySocketBatch(responses: List<MessageResponse>, ownId: String): List<InboundResult> {
         val known = knownChatIds(responses.map { it.chatId })
-        writeLock.withLock {
-            val applied = mergeAll(responses.filter { it.chatId in known }, ownId).filter { it.applied }.map { it.message }
+        return writeLock.withLock {
+            val results = mergeAll(responses.filter { it.chatId in known }, ownId).filter { it.applied }
+            val applied = results.map { it.message }
             messageLocalDataSource.upsertMessages(applied)
             deleteMediaOfGoneMessages(applied)
+            results
         }
     }
 

@@ -37,6 +37,8 @@ sealed class MessageDisplayItem {
         val isAboutMe: Boolean = false,
         /** Who opened it so far, only for an own sent view-once message that is not gone yet. */
         val viewOnceOpened: ViewOnceOpened? = null,
+        /** Only for an own view-once picture that a receiver kept in the chat. */
+        val viewOnceKept: ViewOnceKept? = null,
         /** A received voice message the own user has not heard to its end yet. */
         val notHeard: Boolean = false,
     ) : MessageDisplayItem() {
@@ -76,6 +78,10 @@ sealed class MessageDisplayItem {
         override val id: String = "new_messages_divider"
     }
 }
+
+/** An own view-once picture is a normal one now. [byName]: who kept it, null in a group, where nobody knows who it was. */
+@Immutable
+data class ViewOnceKept(val byName: String?)
 
 /** How many people [opened] an own view-once message, [of] all who can open it. */
 @Immutable

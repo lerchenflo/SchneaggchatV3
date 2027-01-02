@@ -541,6 +541,21 @@ class OfflineFirstMessageRepository(
         }
     }
 
+    override suspend fun keepViewOncePicture(messageId: String): DataResult<Boolean, DataError> =
+        // externalScope: the answer must be stored even if the chat closes meanwhile
+        externalScope.async {
+            when (val response = messageRemoteDataSource.keepMessage(messageId).trackConnectivity()) {
+                is DataResult.Success -> {
+                    // Its socket message may have been faster, then that one loads the picture
+                    if (applyWriteResponse(response.data)?.isKeptPictureToLoad == true) {
+                        externalScope.launch { getPicturesForMessageIds(listOf(messageId)) }
+                    }
+                    DataResult.Success(true)
+                }
+                is DataResult.Error -> if (response.error.errorCode == HTTP_GONE) DataResult.Success(false) else response
+            }
+        }.await()
+
     override fun closeViewOnce(opened: Collection<Message>) {
         externalScope.launch { opened.forEach { deleteViewingCopy(it) } }
     }

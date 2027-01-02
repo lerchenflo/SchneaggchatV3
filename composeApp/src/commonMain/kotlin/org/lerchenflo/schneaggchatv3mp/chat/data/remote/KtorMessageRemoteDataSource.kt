@@ -247,6 +247,13 @@ class KtorMessageRemoteDataSource(
         )
     }
 
+    override suspend fun keepMessage(messageId: String): DataResult<MessageResponse, DataError> {
+        return server.safePost(
+            endpoint = "/messages/keep",
+            body = OpenMessageRequest(messageId = messageId)
+        )
+    }
+
     override suspend fun getImageForImageMessage(messageId: String) : DataResult<ByteArray, DataError> {
         return server.safeGet(
             endpoint = "/messages/images/$messageId"

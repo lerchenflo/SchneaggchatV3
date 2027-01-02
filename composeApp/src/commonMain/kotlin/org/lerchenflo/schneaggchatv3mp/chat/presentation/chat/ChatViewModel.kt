@@ -109,6 +109,8 @@ import schneaggchatv3mp.composeapp.generated.resources.images_could_not_be_loade
 import schneaggchatv3mp.composeapp.generated.resources.message_too_long
 import schneaggchatv3mp.composeapp.generated.resources.poll_cannot_vote_on_unsent
 import schneaggchatv3mp.composeapp.generated.resources.unknown_error
+import schneaggchatv3mp.composeapp.generated.resources.view_once_keep_too_late
+import schneaggchatv3mp.composeapp.generated.resources.view_once_kept
 import kotlin.time.Clock
 
 class ChatViewModel(
@@ -200,6 +202,7 @@ class ChatViewModel(
             is ChatAction.OnSaveEditedPoll -> saveEditedPoll(action.poll)
 
             ChatAction.OnCloseViewOncePicture -> closeViewOncePicture()
+            ChatAction.OnKeepViewOncePicture -> keepViewOncePicture()
 
             is ChatAction.OnQuickSnapTaken -> onQuickSnapTaken(action.photo)
             is ChatAction.OnQuickSnapLayerChange -> updateQuickSnap { it.copy(layer = action.layer) }
@@ -908,6 +911,30 @@ class ChatViewModel(
         val picture = state.value.viewOncePicture ?: return
         _state.update { it.copy(viewOncePicture = null) }
         messageRepository.closeViewOnce(listOf(picture))
+    }
+
+    /**
+     * Keeps the full screen view-once picture in the chat and closes it: it is a normal picture there now. Stays
+     * open on an error, a popup says why.
+     * Keywords: keep, view once, picture, chat, normal, save
+     */
+    private fun keepViewOncePicture() {
+        val picture = state.value.viewOncePicture ?: return
+        val messageId = picture.id ?: return
+        if (state.value.keepingViewOncePicture) return
+        _state.update { it.copy(keepingViewOncePicture = true) }
+        viewModelScope.launch {
+            val result = messageRepository.keepViewOncePicture(messageId).reportErrorTo(errorChannel)
+            _state.update { it.copy(keepingViewOncePicture = false) }
+            when ((result as? DataResult.Success)?.data) {
+                true -> {
+                    if (state.value.viewOncePicture == picture) closeViewOncePicture()
+                    SnackbarManager.showMessage(getString(Res.string.view_once_kept))
+                }
+                false -> errorChannel.sendError(UiText.StringResourceText(Res.string.view_once_keep_too_late))
+                null -> Unit
+            }
+        }
     }
 
     /**

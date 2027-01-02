@@ -71,7 +71,12 @@ fun ChatScreen(
     }
 
     state.viewOncePicture?.let { picture ->
-        ViewOncePictureDialog(message = picture, onDismiss = { onAction(ChatAction.OnCloseViewOncePicture) })
+        ViewOncePictureDialog(
+            message = picture,
+            keeping = state.keepingViewOncePicture,
+            onKeep = { onAction(ChatAction.OnKeepViewOncePicture) },
+            onDismiss = { onAction(ChatAction.OnCloseViewOncePicture) },
+        )
     }
 
     state.quickSnap?.let { snap ->

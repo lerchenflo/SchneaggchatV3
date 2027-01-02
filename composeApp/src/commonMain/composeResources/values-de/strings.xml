@@ -233,6 +233,12 @@
     <string name="view_once_status_count">%1$d von %2$d geöffnet</string>
     <string name="view_once_opened">%1$s · geöffnet</string>
     <string name="view_once_unavailable">%1$s · nicht mehr verfügbar</string>
+    <string name="view_once_keep">Im Chat behalten</string>
+    <string name="view_once_keep_confirm">Dieses Bild im Chat behalten? Alle hier können es dann beliebig oft öffnen, und der Absender sieht, dass es behalten wurde.</string>
+    <string name="view_once_kept">Bild bleibt im Chat</string>
+    <string name="view_once_keep_too_late">Dieses Bild kann nicht mehr behalten werden.</string>
+    <string name="view_once_kept_by">Behalten von %1$s</string>
+    <string name="view_once_kept_in_chat">Im Chat behalten</string>
     <string name="image_full_quality_failed">Ein Bild konnte nicht in voller Qualität vorbereitet werden und wurde nicht gesendet</string>
 
     <string name="new_chat">Neuer Chat</string>

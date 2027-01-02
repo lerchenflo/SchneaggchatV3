@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceKept
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceOpened
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.HeardBar
@@ -32,6 +33,8 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.options.MessageOptionPopup
 import org.lerchenflo.schneaggchatv3mp.utilities.device.copyToClipboard
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.view_once_kept_by
+import schneaggchatv3mp.composeapp.generated.resources.view_once_kept_in_chat
 import schneaggchatv3mp.composeapp.generated.resources.view_once_status_closed
 import schneaggchatv3mp.composeapp.generated.resources.view_once_status_count
 import schneaggchatv3mp.composeapp.generated.resources.view_once_status_opened
@@ -89,6 +92,7 @@ fun ChatMessageItem(
                 ownId = ownId
             )
             item.viewOnceOpened?.let { ViewOnceStatus(it) }
+            item.viewOnceKept?.let { ViewOnceKeptStatus(it) }
             if (item.heardBy.isNotEmpty()) HeardBar(item.heardBy)
         }
 
@@ -166,12 +170,36 @@ fun ChatMessageItem(
  */
 @Composable
 private fun ViewOnceStatus(opened: ViewOnceOpened, modifier: Modifier = Modifier) {
-    Text(
+    MessageStatusText(
         text = when {
             opened.opened == 0 -> stringResource(Res.string.view_once_status_closed)
             opened.of == 1 -> stringResource(Res.string.view_once_status_opened)
             else -> stringResource(Res.string.view_once_status_count, opened.opened, opened.of)
         },
+        modifier = modifier
+    )
+}
+
+/**
+ * Below an own picture that was sent as view once and kept by a receiver: who it was, in a group only that.
+ * Keywords: view once, kept, status, sender, picture
+ */
+@Composable
+private fun ViewOnceKeptStatus(kept: ViewOnceKept, modifier: Modifier = Modifier) {
+    MessageStatusText(
+        text = kept.byName?.let { stringResource(Res.string.view_once_kept_by, it) } ?: stringResource(Res.string.view_once_kept_in_chat),
+        modifier = modifier
+    )
+}
+
+/**
+ * A small line of text below an own message.
+ * Keywords: status, line, text, small, below, message
+ */
+@Composable
+private fun MessageStatusText(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.padding(end = 6.dp, bottom = 4.dp)
@@ -186,6 +214,8 @@ private fun ViewOnceStatusPreview() {
             ViewOnceStatus(ViewOnceOpened(opened = 0, of = 5))
             ViewOnceStatus(ViewOnceOpened(opened = 2, of = 5))
             ViewOnceStatus(ViewOnceOpened(opened = 1, of = 1))
+            ViewOnceKeptStatus(ViewOnceKept(byName = "Luca"))
+            ViewOnceKeptStatus(ViewOnceKept(byName = null))
         }
     }
 }

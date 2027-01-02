@@ -232,6 +232,12 @@
     <string name="view_once_status_count">%1$d di %2$d aperti</string>
     <string name="view_once_opened">%1$s · aperto</string>
     <string name="view_once_unavailable">%1$s · non più disponibile</string>
+    <string name="view_once_keep">Tieni nella chat</string>
+    <string name="view_once_keep_confirm">Tenere questa foto nella chat? Tutti qui potranno aprirla quante volte vogliono e il mittente vedrà che è stata tenuta.</string>
+    <string name="view_once_kept">La foto resta nella chat</string>
+    <string name="view_once_keep_too_late">Questa foto non può più essere tenuta.</string>
+    <string name="view_once_kept_by">Tenuta da %1$s</string>
+    <string name="view_once_kept_in_chat">Tenuta nella chat</string>
     <string name="image_full_quality_failed">Non è stato possibile preparare un'immagine in qualità piena, quindi non è stata inviata</string>
 
     <string name="new_chat">nuova chat</string>

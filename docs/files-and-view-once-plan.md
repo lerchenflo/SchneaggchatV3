@@ -54,10 +54,12 @@ Errors (also for pictures and voice):
 View once:
 - `viewOnce` (default false) in the text, image, audio and file requests and in the message. Always false for polls.
 - `openedAt` (epoch ms, null = not opened) on the reader.
-- `POST /messages/open` with `messageId`. Answer: the message with its text or caption; repeating it changes nothing. 400 own message, or neither view once nor a voice message; 410 already deleted, 404 / 403 as above. Normal voice messages use the same call for "heard" (`chat-40`).
+- `POST /messages/open` with `messageId`. Answer: the message with its text or caption; repeating it changes nothing. 400 own message, or neither view once nor a voice message; 410 already deleted, 404 / 403 as above. Normal voice messages use the same call for "heard".
 - Editing is refused with 400 once somebody opened it.
 - Deleted 1 hour after everybody opened it, else after 5 days. Who joined the chat after it was sent is not waited for.
 - 1 hour after the own `openedAt` that person gets nothing of it any more (user, 2027-01-02): picture, voice and file answer 410, text and caption are "" in every answer. `mediaExpired` stays false until the real deletion, no new version, no push. Before that everything can be repeated. Sender and who has not opened it are not affected. `file` (name, size) stays, also after the deletion.
+- **Keep a picture** (user, 2027-01-02): `POST /messages/keep` with `messageId` makes an opened view-once picture a normal one for everybody: `viewOnce` false, new version, through socket and sync, no push. Only pictures. Repeating it: 200. 400 own message, not opened, or no view-once picture; 404 / 403 as above; 410 deleted, or the own `openedAt` is over 1 hour ago. Kept = picture, `viewOnce` false, at least one reader with `openedAt`.
+- App: the opened picture has only "Keep in chat" (no gallery save, so nobody saves unnoticed), always with a question first. The sender sees "Kept by Bob", in a group "Kept in the chat"; there is no note before sending.
 - After the deletion: empty `content`, `mediaExpired` true, new version. This also happens to TEXT, so `mediaExpired` is not only about pictures and voice.
 - Push: empty `content` and `viewOnce` "true", so the phone can write "Photo, view once". The iPhone has its own tables for these texts (`NotificationStrings.swift`).
 
@@ -88,7 +90,7 @@ Decided since (2027-01-01):
 Left: Vori texts, device tests, merge of the branch.
 
 ## Not in this change
-- Own to-dos: keep a view-once picture (`chat-49`), voice keeps playing (`chat-39`), expiry date (`chat-42`).
+- Own to-dos: voice keeps playing (`chat-39`), expiry date (`chat-42`).
 - Also not: in groups "only the first one can open it", a push to the sender when it is opened, a timer, sharing files into the app from other apps, PDF preview, playing videos, screenshot protection.
 
 ## Easy to get wrong

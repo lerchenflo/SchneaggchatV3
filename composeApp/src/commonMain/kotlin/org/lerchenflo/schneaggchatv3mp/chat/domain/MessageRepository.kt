@@ -98,6 +98,14 @@ interface MessageRepository {
     fun closeViewOnce(opened: Collection<Message>)
 
     /**
+     * Turns the opened view-once picture [messageId] of somebody else into a normal picture for everybody in the
+     * chat, and loads it again. Needs a connection.
+     * @return false when it can't be kept any more: deleted, or opened more than an hour ago
+     * Keywords: keep, view once, picture, chat, save, normal
+     */
+    suspend fun keepViewOncePicture(messageId: String): DataResult<Boolean, DataError>
+
+    /**
      * Notes that the own user heard the voice message [messageId] to its end, also offline. Does nothing for any
      * other message: an own or view-once one, one heard before, or an id that is not in the database.
      * Keywords: voice, audio, heard, played, finished, mark, offline

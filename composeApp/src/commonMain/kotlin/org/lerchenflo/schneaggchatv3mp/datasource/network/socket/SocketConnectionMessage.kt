@@ -314,7 +314,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
                     // Sent from another own device: a server may send it without newMessage
                     val newFromOtherOwnDevice = message.myMessage && result.previous == null && message.version == message.createdVersion
-                    if ((newUserMessage || newFromOtherOwnDevice) && message.loadsWithoutTap()) {
+                    if ((newUserMessage || newFromOtherOwnDevice || result.isKeptPictureToLoad) && message.loadsWithoutTap()) {
                         when (message.msgType) {
                             MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
                             MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
@@ -344,9 +344,10 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                 }
             }
 
-            //Read receipts and tombstones in bulk, merged like every row
+            //Read receipts, tombstones and kept view-once pictures in bulk, merged like every row
             is SocketConnectionMessage.MessagesChange -> {
-                messageHandler.applySocketBatch(socketMessage.messages, ownId)
+                val kept = messageHandler.applySocketBatch(socketMessage.messages, ownId).filter { it.isKeptPictureToLoad }
+                if (kept.isNotEmpty()) messageRepository.getPicturesForMessageIds(kept.mapNotNull { it.message.id })
             }
 
             //A chat of mine changed, was left (stays read-only) or deleted

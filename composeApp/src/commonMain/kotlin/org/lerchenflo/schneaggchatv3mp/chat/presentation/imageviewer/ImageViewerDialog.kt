@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Visibility
@@ -32,7 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -41,7 +44,9 @@ import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.ConfirmationDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ForgetStoredPictureOnClose
@@ -56,6 +61,8 @@ import schneaggchatv3mp.composeapp.generated.resources.media_expired_image
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
 import schneaggchatv3mp.composeapp.generated.resources.picture_layer_hide
 import schneaggchatv3mp.composeapp.generated.resources.picture_layer_show
+import schneaggchatv3mp.composeapp.generated.resources.view_once_keep
+import schneaggchatv3mp.composeapp.generated.resources.view_once_keep_confirm
 
 /**
  * Fullscreen viewer of the images of chat [chatId], opened on the image of message [startLocalPK].
@@ -72,29 +79,68 @@ fun ImageViewerDialog(
     val viewModel = koinViewModel<ImageViewerViewModel>(key = "imageViewer_$chatId") { parametersOf(chatId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    ViewerDialog(state = state, startLocalPK = startLocalPK, onAction = viewModel::onAction, onDismiss = onDismiss)
+    ViewerDialog(
+        state = state,
+        startLocalPK = startLocalPK,
+        onAction = viewModel::onAction,
+        onDismiss = onDismiss,
+        pictureButton = { image, layerShown ->
+            ViewerButton(
+                icon = Icons.Default.Download,
+                contentDescription = stringResource(Res.string.download),
+                onClick = { viewModel.onAction(ImageViewerAction.OnSaveClick(image, layerShown)) },
+            )
+        },
+    )
 }
 
 /**
  * Fullscreen viewer of only the opened view-once [message], no swiping to other pictures. Its
- * [Message.mediaPath] is the copy made for this one view.
- * Keywords: view once, picture, image, fullscreen, viewer, opened
+ * [Message.mediaPath] is the copy made for this one view. Instead of saving it unnoticed the receiver can keep
+ * it in the chat for everybody, after a question (user, 2027-01-02); [keeping] while that runs.
+ * Keywords: view once, picture, image, fullscreen, viewer, opened, keep
  */
 @Composable
 fun ViewOncePictureDialog(
     message: Message,
+    keeping: Boolean,
+    onKeep: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // Only for the save button, the picture is not among the chat's pictures any more
-    val viewModel = koinViewModel<ImageViewerViewModel>(key = "imageViewer_${message.chatId}") { parametersOf(message.chatId) }
+    var askToKeep by remember { mutableStateOf(false) }
     val state = remember(message) { ImageViewerState(images = listOf(message.toViewerImage()), isLoading = false) }
 
     ForgetStoredPictureOnClose(message.mediaPath)
-    ViewerDialog(state = state, startLocalPK = message.localPK, onAction = viewModel::onAction, onDismiss = onDismiss)
+    ViewerDialog(
+        state = state,
+        startLocalPK = message.localPK,
+        onAction = {}, // Its file is here already, there is nothing to load
+        onDismiss = onDismiss,
+        pictureButton = { _, _ ->
+            if (keeping) {
+                CircularProgressIndicator(color = Color.White, modifier = Modifier.padding(end = 8.dp).size(32.dp))
+            } else {
+                ViewerButton(
+                    icon = Icons.Default.BookmarkAdd,
+                    contentDescription = stringResource(Res.string.view_once_keep),
+                    onClick = { askToKeep = true },
+                )
+            }
+        },
+    )
+
+    if (askToKeep) {
+        ConfirmationDialog(
+            message = stringResource(Res.string.view_once_keep_confirm),
+            onConfirm = onKeep,
+            onDismiss = { askToKeep = false },
+        )
+    }
 }
 
 /**
- * The dark fullscreen window of the viewer: a spinner while the pictures load, then the pages.
+ * The dark fullscreen window of the viewer: a spinner while the pictures load, then the pages. [pictureButton] is
+ * the button for the shown picture, with whether its texts and drawings are visible right now.
  * Keywords: viewer, dialog, fullscreen, picture, pager
  */
 @Composable
@@ -103,6 +149,7 @@ private fun ViewerDialog(
     startLocalPK: Long,
     onAction: (ImageViewerAction) -> Unit,
     onDismiss: () -> Unit,
+    pictureButton: @Composable (image: ViewerImage, layerShown: Boolean) -> Unit,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -122,18 +169,50 @@ private fun ViewerDialog(
                     startLocalPK = startLocalPK,
                     onAction = onAction,
                     onDismiss = onDismiss,
+                    pictureButton = pictureButton,
                 )
             }
         }
     }
 }
 
+/**
+ * One white round-touch button in the top bar of the viewer.
+ * Keywords: viewer, button, icon, white, top bar
+ */
+@Composable
+private fun ViewerButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick, modifier = Modifier.padding(end = 8.dp)) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = Color.White,
+            modifier = Modifier.size(32.dp)
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun ViewerButtonPreview() {
+    SchneaggchatTheme {
+        Box(modifier = Modifier.background(Color.Black)) {
+            ViewerButton(icon = Icons.Default.BookmarkAdd, contentDescription = "", onClick = {})
+        }
+    }
+}
+
+/**
+ * The pictures to swipe through, with the buttons on top and the caption at the bottom.
+ * Keywords: viewer, pager, swipe, pictures, caption, buttons
+ */
 @Composable
 private fun ImagePager(
     state: ImageViewerState,
     startLocalPK: Long,
     onAction: (ImageViewerAction) -> Unit,
     onDismiss: () -> Unit,
+    pictureButton: @Composable (image: ViewerImage, layerShown: Boolean) -> Unit,
 ) {
     val images = state.images
     val pagerState = rememberPagerState(
@@ -183,33 +262,15 @@ private fun ImagePager(
                 )
             }
             if (currentHasLayer) {
-                IconButton(
+                ViewerButton(
+                    icon = if (layerHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                    contentDescription = stringResource(
+                        if (layerHidden) Res.string.picture_layer_show else Res.string.picture_layer_hide
+                    ),
                     onClick = { layerHidden = !layerHidden },
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = if (layerHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        contentDescription = stringResource(
-                            if (layerHidden) Res.string.picture_layer_show else Res.string.picture_layer_hide
-                        ),
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
+                )
             }
-            if (currentImage?.pictureUrl != null) {
-                IconButton(
-                    onClick = { onAction(ImageViewerAction.OnSaveClick(currentImage, layerShown = !(currentHasLayer && layerHidden))) },
-                    modifier = Modifier.padding(end = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Download,
-                        contentDescription = stringResource(Res.string.download),
-                        tint = Color.White,
-                        modifier = Modifier.size(32.dp)
-                    )
-                }
-            }
+            if (currentImage?.pictureUrl != null) pictureButton(currentImage, !(currentHasLayer && layerHidden))
             IconButton(onClick = onDismiss) {
                 Icon(
                     imageVector = Icons.Default.Close,

@@ -22,6 +22,8 @@ data class ChatState(
     val sendViewOnce: Boolean = false,
     /** The view-once picture shown full screen right now, gone for good when it is closed. */
     val viewOncePicture: Message? = null,
+    /** The server is being asked right now to keep the [viewOncePicture] in the chat. */
+    val keepingViewOncePicture: Boolean = false,
     /** The input bar has the quick snap button: turned on in the settings and not on desktop. */
     val quickSnapEnabled: Boolean = false,
     /** The photo taken with the quick snap button, shown full screen until it is sent or discarded. */
@@ -76,6 +78,8 @@ sealed interface ChatAction {
     data class OnSaveEditedPoll(val poll: NewPoll) : ChatAction
 
     data object OnCloseViewOncePicture : ChatAction
+    /** The opened view-once picture becomes a normal one for everybody, already confirmed by the user. */
+    data object OnKeepViewOncePicture : ChatAction
 
     data class OnQuickSnapTaken(val photo: GalleryPhotoResult) : ChatAction
     data class OnQuickSnapLayerChange(val layer: PictureLayer) : ChatAction
