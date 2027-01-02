@@ -45,11 +45,14 @@ data class QuickSnap(
     /** Where the camera put the original, for saving it in full quality. */
     val photoUri: String,
     val caption: TextFieldValue = TextFieldValue(""),
-    /** Texts and drawings on the photo, written into the file when it is sent. */
+    /** Texts and drawings on the photo, written into the file when it is sent or saved. */
     val layer: PictureLayer = PictureLayer(),
-    /** The original is in the gallery already. */
-    val saved: Boolean = false,
-)
+    /** The [layer] the original went into the gallery with, null while it is not saved. */
+    val savedLayer: PictureLayer? = null,
+) {
+    /** False again after a change of the texts or drawings. */
+    val saved: Boolean get() = savedLayer == layer
+}
 
 sealed interface ChatAction {
     data object OnBackClick : ChatAction

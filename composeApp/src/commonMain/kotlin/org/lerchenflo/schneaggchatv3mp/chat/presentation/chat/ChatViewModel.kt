@@ -91,6 +91,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
 import org.lerchenflo.schneaggchatv3mp.utilities.media.withPictureLayer
+import org.lerchenflo.schneaggchatv3mp.utilities.media.writePhotoWithLayer
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -555,14 +556,20 @@ class ChatViewModel(
     }
 
     /**
-     * Saves the original of the quick snap into the gallery, in the app scope: it may be sent meanwhile.
-     * Keywords: quick snap, save, gallery, original, full quality
+     * Saves the original of the quick snap into the gallery, its texts and drawings hidden in the file. In
+     * the app scope: it may be sent meanwhile.
+     * Keywords: quick snap, save, gallery, original, full quality, layer
      */
     private fun saveQuickSnap() {
-        val photoUri = state.value.quickSnap?.photoUri ?: return
+        val snap = state.value.quickSnap ?: return
         applicationScope.launch {
-            val saved = saveCameraPhoto(photoUri, "Schneaggchat_${Clock.System.now().toEpochMilliseconds()}")
-            if (saved) updateQuickSnap { if (it.photoUri == photoUri) it.copy(saved = true) else it }
+            if (!writePhotoWithLayer(snap.image.original, snap.layer, fileUriToPath(snap.photoUri))) {
+                loggingRepository.logWarning("Quick snap: texts and drawings could not be written into the photo")
+                errorChannel.reportGallerySave(GallerySave.FAILED)
+                return@launch
+            }
+            val saved = saveCameraPhoto(snap.photoUri, "Schneaggchat_${Clock.System.now().toEpochMilliseconds()}")
+            if (saved) updateQuickSnap { if (it.photoUri == snap.photoUri) it.copy(savedLayer = snap.layer) else it }
         }
     }
 

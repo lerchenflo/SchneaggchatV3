@@ -1,6 +1,9 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.runtime.Immutable
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.io.files.Path
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
@@ -107,6 +110,19 @@ fun ByteArray.withPictureLayer(layer: PictureLayer): ByteArray? {
     val segmentHeader = byteArrayOf(MARKER_START.toByte(), MARKER_APP1.toByte(), (length shr 8).toByte(), length.toByte())
     return copyOfRange(0, insertAt) + segmentHeader + content + copyOfRange(oldXmp?.end ?: insertAt, size)
 }
+
+/**
+ * Writes the JPEG [photo] with [layer] in its metadata to [filePath], replacing the file there.
+ * @return false when it is no JPEG or the file can't be written
+ * Keywords: picture, layer, write, file, photo, jpeg, save
+ */
+suspend fun writePhotoWithLayer(photo: ByteArray, layer: PictureLayer, filePath: String): Boolean =
+    withContext(Dispatchers.Default) {
+        val path = Path(filePath)
+        val folder = path.parent
+        val bytes = photo.withPictureLayer(layer)
+        folder != null && bytes != null && runCatching { writeWholeFile(folder.toString(), path.name, bytes) }.isSuccess
+    }
 
 /**
  * The texts and drawings in this image file's metadata, cut to the allowed limits: the file can come from

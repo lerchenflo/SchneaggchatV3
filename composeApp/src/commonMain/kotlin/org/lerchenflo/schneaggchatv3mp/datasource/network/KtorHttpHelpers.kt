@@ -22,7 +22,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.quote
 import io.ktor.utils.io.exhausted
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -154,7 +154,7 @@ private suspend fun HttpResponse.saveBody(directory: String, fileName: String) {
             receiving = true
             val body = bodyAsChannel()
             while (!body.exhausted()) {
-                val piece = body.readRemaining(DOWNLOAD_PIECE_BYTES)
+                val piece = body.readBuffer(DOWNLOAD_PIECE_BYTES)
                 receiving = false
                 piece.transferTo(sink)
                 receiving = true

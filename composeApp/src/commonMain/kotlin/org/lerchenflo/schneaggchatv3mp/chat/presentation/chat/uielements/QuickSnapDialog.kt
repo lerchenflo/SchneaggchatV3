@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,13 +33,14 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.ChatAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.QuickSnap
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureEditorTools
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerEditor
-import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureTextInput
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureEditorState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboInputField
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureLayer
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureText
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.drawing_pen
 import schneaggchatv3mp.composeapp.generated.resources.picture_saved
 import schneaggchatv3mp.composeapp.generated.resources.quick_snap_caption
 import schneaggchatv3mp.composeapp.generated.resources.quick_snap_discard
@@ -74,9 +77,9 @@ fun QuickSnapDialog(
 }
 
 /**
- * What [QuickSnapDialog] shows: Discard and Save on top, the photo to write on, caption and Send at the
- * bottom. While a text on the photo is written, its field takes the place of the caption.
- * Keywords: quick snap, photo, caption, send, save, discard, content, text
+ * What [QuickSnapDialog] shows: Discard, pen and Save on top, the photo to write and draw on, caption and
+ * Send at the bottom. While somebody writes or draws on the photo, those tools take the caption's place.
+ * Keywords: quick snap, photo, caption, send, save, discard, text, drawing
  */
 @Composable
 private fun QuickSnapContent(
@@ -100,6 +103,12 @@ private fun QuickSnapContent(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                IconToggleButton(
+                    checked = editorState.drawing,
+                    onCheckedChange = { onLayerChange(editorState.setDrawing(it, layer)) }
+                ) {
+                    Icon(imageVector = Icons.Default.Brush, contentDescription = stringResource(Res.string.drawing_pen))
+                }
                 // A tick in place of a snackbar, which would be hidden behind this dialog
                 IconButton(onClick = { onAction(ChatAction.OnQuickSnapSave) }, enabled = !saved) {
                     Icon(
@@ -120,9 +129,9 @@ private fun QuickSnapContent(
                     .padding(vertical = 8.dp)
             )
 
-            // One text field at a time: the caption comes back when the text on the photo is done
-            PictureTextInput(layer = layer, state = editorState, onLayerChange = onLayerChange)
-            if (editorState.writing == null) Row(verticalAlignment = Alignment.Bottom) {
+            // In place of the caption, which comes back when the text or the drawing is done
+            PictureEditorTools(layer = layer, state = editorState, onLayerChange = onLayerChange)
+            if (!editorState.active) Row(verticalAlignment = Alignment.Bottom) {
                 ComboInputField(
                     value = caption,
                     onValueChange = { onAction(ChatAction.OnQuickSnapCaptionChange(it)) },
