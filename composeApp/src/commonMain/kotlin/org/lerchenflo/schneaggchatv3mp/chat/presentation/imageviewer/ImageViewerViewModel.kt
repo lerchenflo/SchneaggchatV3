@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.saveAsShown
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.picture_saved
@@ -55,14 +56,14 @@ class ImageViewerViewModel(
     fun onAction(action: ImageViewerAction) {
         when (action) {
             is ImageViewerAction.OnLoadImage -> mediaDownloadTracker.download(action.image.message)
-            is ImageViewerAction.OnSaveClick -> saveImage(action.image)
+            is ImageViewerAction.OnSaveClick -> saveImage(action.image, action.layerShown)
         }
     }
 
-    private fun saveImage(image: ViewerImage) {
+    private fun saveImage(image: ViewerImage, layerShown: Boolean) {
         val pictureUrl = image.pictureUrl ?: return
         viewModelScope.launch {
-            saveStoredPictureByHand(pictureManager, errorChannel, pictureUrl, image.sendDate)
+            saveStoredPictureByHand(pictureManager, errorChannel, pictureUrl, image.sendDate, layerShown)
         }
     }
 }
@@ -81,15 +82,21 @@ internal fun Message.toViewerImage(): ViewerImage = ViewerImage(
 /**
  * The save button of a stored picture (image viewer, shared images): copies it into the gallery
  * (desktop: Downloads), then "Picture saved" as a snackbar or an error popup that says why it did
- * not work (user, 2026-12-21).
+ * not work (user, 2026-12-21). Its texts and drawings are painted in, unless [layerShown] is false.
+ * Keywords: save, download, picture, gallery, button, layer
  */
 internal suspend fun saveStoredPictureByHand(
     pictureManager: PictureManager,
     errorChannel: ErrorChannel,
     storedPicture: String,
     sendDate: Long,
+    layerShown: Boolean = true,
 ) {
-    val result = pictureManager.downloadImage(storedPicture, "Schneaggchat_$sendDate.jpeg")
+    // Own name, so on desktop it does not replace the copy with the texts
+    val fileName = if (layerShown) "Schneaggchat_$sendDate.jpeg" else "Schneaggchat_${sendDate}_clean.jpeg"
+    val result = pictureManager.saveAsShown(pictureManager.path(storedPicture), layerShown) { filePath ->
+        pictureManager.downloadImage(filePath, fileName)
+    }
     if (result == GallerySave.SAVED) {
         SnackbarManager.showMessage(getString(Res.string.picture_saved))
     } else {

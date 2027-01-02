@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.font.FontFamily
 import coil3.Image as CoilImage
 import kotlinx.io.Sink
 import kotlinx.io.buffered
@@ -85,11 +86,11 @@ interface PictureManager {
     suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray
 
     /**
-     * The save button of a stored picture: copies [storedPicture] into the gallery like
+     * The save button of a picture: copies the file at [filePath] into the gallery like
      * [saveToGallery], on desktop into the Downloads folder as [fileName].
      */
     suspend fun downloadImage(
-        storedPicture: String,
+        filePath: String,
         fileName: String
     ): GallerySave
 
@@ -101,6 +102,13 @@ interface PictureManager {
      * from [path]: camera photos that are not in the app's storage are saved this way too.
      */
     suspend fun saveToGallery(filePath: String, baseName: String): GallerySave
+
+    /**
+     * Lets [paint] draw on the upright pixels of [imageBytes] and returns them as a new JPEG of high quality
+     * ([PAINTED_JPEG_QUALITY]) without any metadata. Throws when it can't decode or encode.
+     * Keywords: picture, draw, paint, pixels, bitmap, jpeg, fonts
+     */
+    suspend fun repaintJpeg(imageBytes: ByteArray, paint: (picture: ImageBitmap, fonts: FontFamily.Resolver) -> Unit): ByteArray
 
     /**
      * Encode a Compose [ImageBitmap] to PNG bytes.

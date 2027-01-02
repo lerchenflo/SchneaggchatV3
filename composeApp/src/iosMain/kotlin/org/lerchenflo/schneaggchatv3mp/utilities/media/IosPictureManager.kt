@@ -2,10 +2,14 @@
 
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -19,8 +23,12 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import coil3.Image as CoilImage
 import coil3.toBitmap
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import platform.CoreFoundation.CFDataRef
 import platform.CoreFoundation.CFDictionaryRef
@@ -287,9 +295,9 @@ class IosPictureManager : PictureManager {
     }
 
     override suspend fun downloadImage(
-        storedPicture: String,
+        filePath: String,
         fileName: String
-    ): GallerySave = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
+    ): GallerySave = saveToGallery(filePath, baseName = fileName.substringBeforeLast('.'))
 
     override suspend fun encodeJpegKeepingMetadata(imageBytes: ByteArray, maxBytes: Int): ByteArray =
         withContext(Dispatchers.Default) {
@@ -400,6 +408,23 @@ class IosPictureManager : PictureManager {
         PHPhotoLibrary.requestAuthorizationForAccessLevel(PHAccessLevelAddOnly) { status ->
             continuation.resume(status == PHAuthorizationStatusAuthorized || status == PHAuthorizationStatusLimited)
         }
+    }
+
+    @OptIn(InternalComposeUiApi::class)
+    override suspend fun repaintJpeg(
+        imageBytes: ByteArray,
+        paint: (picture: ImageBitmap, fonts: FontFamily.Resolver) -> Unit,
+    ): ByteArray = withContext(Dispatchers.Default) {
+        // Compose does this itself with its first window. None may be open yet: the gallery copy of a received
+        // picture also runs in the background. A second time changes nothing.
+        registerSkikoComposeImplementation()
+        // Skia turns the pixels upright itself
+        val image = Image.makeFromEncoded(imageBytes)
+        val bitmap = Bitmap().apply { allocPixels(ImageInfo.makeS32(image.width, image.height, ColorAlphaType.PREMUL)) }
+        Canvas(bitmap).drawImage(image, 0f, 0f)
+        paint(bitmap.asComposeImageBitmap(), createFontFamilyResolver())
+        Image.makeFromBitmap(bitmap).encodeToData(EncodedImageFormat.JPEG, PAINTED_JPEG_QUALITY)?.bytes
+            ?: throw IllegalStateException("Picture could not be encoded")
     }
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray =

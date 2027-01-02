@@ -29,10 +29,11 @@ Status: app side built 2027-01-02 on branch `files-view-once` (files are on `mai
 ## Quick snap
 - Setting under Appearance, off by default, synced (`quickSnap`). Then a camera button shows inside the chat, on phones only. It opens the phone's camera, always for this one chat, no mass snaps.
 - The screen after the photo: "T" button and pen (a tap on the photo writes there too), no caption (user, 2027-01-02), Save (full quality, never by itself), Send. The round "1" is on by default and can be turned off per photo, then it goes out as a normal picture.
-- **Texts and drawings are stored in the image file itself** (user, 2027-01-02), as XMP metadata of the JPEG, and drawn on top when it is shown. The picture stays clean, a button in the viewer hides them, a saved photo keeps them. No field in the message, the server stores the file byte for byte and knows nothing about it.
+- **Texts and drawings are stored in the image file itself** (user, 2027-01-02), as XMP metadata of the JPEG, and drawn on top when it is shown. The sent picture stays clean, a button in the viewer hides them. No field in the message, the server stores the file byte for byte and knows nothing about it.
 - The texts are also in the normal description field of the photo, so other programs find them in a search.
 - Format and limits: `PictureLayer` in `utilities/media/PictureLayer.kt` (20 texts of 100 characters, 200 lines, 4000 numbers; the metadata block must stay below 64 KB). Only JPEG, so only photos of the quick snap get the tools (`chat-50`).
 - Whoever makes a smaller copy of such a picture must keep its metadata.
+- **Saved as shown** (user, 2027-01-02): a copy for the gallery (viewer, quick snap, received pictures) has the texts and drawings painted into the pixels when they are shown, and is clean when they were hidden. They stay in the metadata both times, with `painted` or `hidden` set, so the app never draws them on that file again.
 
 ## Contract with the server (agreed with its session, 2026-12-31)
 Files:

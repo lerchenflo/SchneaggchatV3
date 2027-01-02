@@ -12,6 +12,8 @@ import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import coil3.Image as CoilImage
 import coil3.toBitmap
 import androidx.core.graphics.scale
@@ -171,9 +173,9 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
     }
 
     override suspend fun downloadImage(
-        storedPicture: String,
+        filePath: String,
         fileName: String
-    ): GallerySave = saveToGallery(path(storedPicture), baseName = fileName.substringBeforeLast('.'))
+    ): GallerySave = saveToGallery(filePath, baseName = fileName.substringBeforeLast('.'))
 
     override suspend fun readPickedImage(uri: String): ByteArray? = withContext(Dispatchers.IO) {
         runCatching {
@@ -196,6 +198,26 @@ class AndroidPictureManager(private val context: Context) : PictureManager {
             }
             copyExifInto(jpeg, from = imageBytes)
         }
+
+    override suspend fun repaintJpeg(
+        imageBytes: ByteArray,
+        paint: (picture: ImageBitmap, fonts: FontFamily.Resolver) -> Unit,
+    ): ByteArray = withContext(Dispatchers.IO) {
+        val upright = decodeSampledBitmap(imageBytes, FULL_QUALITY_MAX_DECODE_DIMENSION_PX)
+            ?.let { applyExifOrientation(it, readExifOrientation(imageBytes)) }
+            ?: throw IllegalArgumentException("Invalid image data")
+        val bitmap = try {
+            upright.copy(Bitmap.Config.ARGB_8888, true) ?: throw IllegalStateException("Picture could not be copied")
+        } finally {
+            upright.recycle()
+        }
+        try {
+            paint(bitmap.asImageBitmap(), createFontFamilyResolver(context))
+            bitmap.toJpeg(PAINTED_JPEG_QUALITY)
+        } finally {
+            bitmap.recycle()
+        }
+    }
 
     /** [jpeg] with the metadata of [from]; ExifInterface only writes files, hence the temp file. */
     private fun copyExifInto(jpeg: ByteArray, from: ByteArray): ByteArray {

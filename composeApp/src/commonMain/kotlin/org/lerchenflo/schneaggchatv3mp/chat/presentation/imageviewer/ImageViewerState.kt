@@ -27,5 +27,6 @@ sealed interface ImageViewerAction {
     // Tap on the download button: a picture not on this device yet starts loading
     data class OnLoadImage(val image: ViewerImage) : ImageViewerAction
     // Save the picture to the gallery / downloads
-    data class OnSaveClick(val image: ViewerImage) : ImageViewerAction
+    /** [layerShown]: its texts and drawings are visible right now, the saved picture looks the same. */
+    data class OnSaveClick(val image: ViewerImage, val layerShown: Boolean) : ImageViewerAction
 }

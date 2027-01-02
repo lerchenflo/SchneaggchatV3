@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.fakes
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.text.font.FontFamily
 import coil3.Image as CoilImage
 import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
@@ -58,8 +59,8 @@ class FakePictureManager : PictureManager {
         return imageBytes
     }
 
-    override suspend fun downloadImage(storedPicture: String, fileName: String): GallerySave {
-        downloadedImages.record(storedPicture to fileName)
+    override suspend fun downloadImage(filePath: String, fileName: String): GallerySave {
+        downloadedImages.record(filePath to fileName)
         return GallerySave.SAVED
     }
 
@@ -67,6 +68,11 @@ class FakePictureManager : PictureManager {
         galleryCopies.record(filePath to baseName)
         return GallerySave.SAVED
     }
+
+    override suspend fun repaintJpeg(
+        imageBytes: ByteArray,
+        paint: (picture: ImageBitmap, fonts: FontFamily.Resolver) -> Unit,
+    ): ByteArray = imageBytes
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray = ByteArray(0)
 

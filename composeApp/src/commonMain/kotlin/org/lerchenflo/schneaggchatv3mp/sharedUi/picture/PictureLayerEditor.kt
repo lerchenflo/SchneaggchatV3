@@ -65,6 +65,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberSyncedTextFieldState
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureLayer
+import org.lerchenflo.schneaggchatv3mp.utilities.media.fittedPicture
+import org.lerchenflo.schneaggchatv3mp.utilities.media.measurePictureText
+import org.lerchenflo.schneaggchatv3mp.utilities.media.placeOf
+import org.lerchenflo.schneaggchatv3mp.utilities.media.pictureColor
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureLine
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureText
 import schneaggchatv3mp.composeapp.generated.resources.Res

@@ -199,7 +199,7 @@ private fun ImagePager(
             }
             if (currentImage?.pictureUrl != null) {
                 IconButton(
-                    onClick = { onAction(ImageViewerAction.OnSaveClick(currentImage)) },
+                    onClick = { onAction(ImageViewerAction.OnSaveClick(currentImage, layerShown = !(currentHasLayer && layerHidden))) },
                     modifier = Modifier.padding(end = 8.dp)
                 ) {
                     Icon(

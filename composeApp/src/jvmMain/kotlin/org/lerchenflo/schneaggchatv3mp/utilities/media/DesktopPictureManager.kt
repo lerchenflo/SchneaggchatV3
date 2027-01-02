@@ -1,15 +1,23 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.platform.registerSkikoComposeImplementation
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okio.ByteString.Companion.decodeBase64
 import coil3.Image as CoilImage
 import coil3.toBitmap
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Canvas
+import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
+import org.jetbrains.skia.ImageInfo
 import org.lerchenflo.schneaggchatv3mp.STORED_PICTURE_FILE_ENDINGS
 import org.lerchenflo.schneaggchatv3mp.utilities.device.desktopAppDataDir
 import java.awt.image.BufferedImage
@@ -194,10 +202,10 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
     }
 
     override suspend fun downloadImage(
-        storedPicture: String,
+        filePath: String,
         fileName: String
     ): GallerySave = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val sourceFile = File(path(storedPicture))
+        val sourceFile = File(filePath)
         if (!sourceFile.exists()) {
             println("Desktop Download: Source file not found: $sourceFile")
             return@withContext GallerySave.FILE_MISSING
@@ -264,6 +272,23 @@ class DesktopPictureManager(private val folder: File = desktopAppDataDir()) : Pi
                 GallerySave.FAILED
             }
         }
+
+    @OptIn(InternalComposeUiApi::class)
+    override suspend fun repaintJpeg(
+        imageBytes: ByteArray,
+        paint: (picture: ImageBitmap, fonts: FontFamily.Resolver) -> Unit,
+    ): ByteArray = withContext(Dispatchers.Default) {
+        // Compose does this itself with its first window. None may be open yet: the gallery copy of a received
+        // picture also runs in the background. A second time changes nothing.
+        registerSkikoComposeImplementation()
+        // Skia turns the pixels upright itself
+        val image = Image.makeFromEncoded(imageBytes)
+        val bitmap = Bitmap().apply { allocPixels(ImageInfo.makeS32(image.width, image.height, ColorAlphaType.PREMUL)) }
+        Canvas(bitmap).drawImage(image, 0f, 0f)
+        paint(bitmap.asComposeImageBitmap(), createFontFamilyResolver())
+        Image.makeFromBitmap(bitmap).encodeToData(EncodedImageFormat.JPEG, PAINTED_JPEG_QUALITY)?.bytes
+            ?: throw IllegalStateException("Picture could not be encoded")
+    }
 
     override suspend fun encodeImageBitmap(bitmap: ImageBitmap): ByteArray {
         return Image.makeFromBitmap(bitmap.asSkiaBitmap())

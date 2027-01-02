@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
 import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.saveAsShown
 
 /**
  * Copies a received image into the phone gallery after its first download, when "Save received
@@ -35,13 +36,14 @@ class ReceivedImageGallerySaver(
     }
 
     /**
-     * Copies a received picture into the phone's gallery if the user wants that, never a view-once one.
+     * Copies a received picture into the phone's gallery if the user wants that, never a view-once one. With its
+     * texts and drawings painted in, as the chat shows it (user, 2027-01-02).
      * [storedMessage] is the row as it was before the download; [filePath] the downloaded picture.
      * Keywords: gallery, save, received, picture, image, copy
      */
     suspend fun saveIfWanted(storedMessage: Message, filePath: String) {
         if (!shouldSave(storedMessage)) return
-        val result = pictureManager.saveToGallery(filePath, "Schneaggchat_${storedMessage.id}")
+        val result = pictureManager.saveAsShown(filePath) { pictureManager.saveToGallery(it, "Schneaggchat_${storedMessage.id}") }
         if (result != GallerySave.SAVED) {
             logger.logWarning("Received image ${storedMessage.id}: gallery copy failed ($result)")
             errorChannel.reportGallerySave(result)

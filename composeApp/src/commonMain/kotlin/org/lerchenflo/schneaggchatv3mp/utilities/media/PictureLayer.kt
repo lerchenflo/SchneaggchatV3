@@ -10,16 +10,23 @@ import kotlin.math.roundToInt
 
 /**
  * Texts and drawings on top of a picture. They are kept inside the image file as XMP metadata
- * ([withPictureLayer]) and only drawn over it, so the picture itself stays clean, also in the gallery
- * (user, 2027-01-02). Every place is a fraction (0 to 1) of the upright picture's width or height.
+ * ([withPictureLayer]) and only drawn over it, so the picture itself stays clean. A copy for the gallery is saved
+ * the way it was shown ([saveAsShown]; user, 2027-01-02). Every place is a fraction (0 to 1) of the upright picture's width or height.
  */
 @Immutable
 @Serializable
 data class PictureLayer(
     val texts: List<PictureText> = emptyList(),
     val lines: List<PictureLine> = emptyList(),
+    /** They are in the pixels already, drawing them again would show them twice. */
+    val painted: Boolean = false,
+    /** The picture was saved while they were hidden. */
+    val hidden: Boolean = false,
 ) {
     val isEmpty: Boolean get() = texts.isEmpty() && lines.isEmpty()
+
+    /** False when only the metadata still knows them, see [painted] and [hidden]. */
+    val isDrawnOnTop: Boolean get() = !painted && !hidden
 
     /** Together these always fit into the 64 KB a JPEG allows for its metadata block. */
     companion object {
@@ -112,17 +119,62 @@ fun ByteArray.withPictureLayer(layer: PictureLayer): ByteArray? {
 }
 
 /**
- * Writes the JPEG [photo] with [layer] in its metadata to [filePath], replacing the file there.
- * @return false when the file can't be written, or there is a [layer] and [photo] is no JPEG
- * Keywords: picture, layer, write, file, photo, jpeg, save
+ * Writes [photo] to [filePath], replacing the file there. False when that does not work.
+ * Keywords: picture, write, file, photo, save
  */
-suspend fun writePhotoWithLayer(photo: ByteArray, layer: PictureLayer, filePath: String): Boolean =
+suspend fun writePhoto(photo: ByteArray, filePath: String): Boolean =
     withContext(Dispatchers.Default) {
         val path = Path(filePath)
         val folder = path.parent
-        val bytes = photo.withPictureLayer(layer)
-        folder != null && bytes != null && runCatching { writeWholeFile(folder.toString(), path.name, bytes) }.isSuccess
+        folder != null && runCatching { writeWholeFile(folder.toString(), path.name, photo) }.isSuccess
     }
+
+/**
+ * This JPEG, made from the pixels of the JPEG [source], with the EXIF and XMP metadata of [source]. The
+ * pixels have to be upright: the orientation is set to normal, and the small preview picture is left out, it
+ * would show the old pixels.
+ * Keywords: metadata, exif, xmp, copy, jpeg, orientation, thumbnail, repaint
+ */
+internal fun ByteArray.withMetadataOf(source: ByteArray): ByteArray {
+    val kept = source.jpegSegments().filter { source.hasContentStart(it, EXIF_HEADER) || source.isXmp(it) }
+        .map { segment ->
+            source.copyOfRange(segment.start, segment.end).also {
+                if (source.hasContentStart(segment, EXIF_HEADER)) it.makeExifUpright(tiffStart = segment.contentStart - segment.start + EXIF_HEADER.size)
+            }
+        }
+    val own = jpegSegments()
+    val insertAt = own.takeWhile { it.marker == MARKER_APP0 }.lastOrNull()?.end ?: 2
+    return kept.fold(copyOfRange(0, insertAt)) { bytes, segment -> bytes + segment } + copyOfRange(insertAt, size)
+}
+
+/**
+ * Sets the orientation in this EXIF block to normal and cuts off its preview picture. The TIFF data in it starts
+ * at [tiffStart]. Leaves a block it can't read as it is.
+ * Keywords: exif, orientation, upright, thumbnail, tiff
+ */
+private fun ByteArray.makeExifUpright(tiffStart: Int) {
+    val littleEndian = getOrNull(tiffStart) == 'I'.code.toByte()
+    fun number(at: Int, bytes: Int): Int? {
+        if (at < 0 || at > size - bytes) return null
+        return (0 until bytes).fold(0) { sum, index ->
+            sum or (byteAt(at + index) shl 8 * (if (littleEndian) index else bytes - 1 - index))
+        }
+    }
+    val directory = number(tiffStart + 4, bytes = 4)?.takeIf { it in 0..size }?.let { tiffStart + it } ?: return
+    val count = number(directory, bytes = 2) ?: return
+    val end = directory + 2 + count * EXIF_ENTRY_SIZE
+    if (end > size - 4) return
+    for (entry in directory + 2 until end step EXIF_ENTRY_SIZE) {
+        if (number(entry, bytes = 2) != EXIF_ORIENTATION_TAG) continue
+        this[entry + 8] = if (littleEndian) 1 else 0
+        this[entry + 9] = if (littleEndian) 0 else 1
+    }
+    // Where the second directory starts, the one of the preview picture: 0 = there is none
+    fill(0, fromIndex = end, toIndex = end + 4)
+}
+
+private const val EXIF_ORIENTATION_TAG = 0x0112
+private const val EXIF_ENTRY_SIZE = 12
 
 /**
  * The texts and drawings in this image file's metadata, cut to the allowed limits: the file can come from
@@ -163,7 +215,7 @@ private fun String.withLayer(layer: PictureLayer): String? {
  */
 private fun PictureLayer.withinLimits(): PictureLayer {
     var numbersLeft = PictureLayer.MAX_LINE_NUMBERS
-    return PictureLayer(
+    return copy(
         texts = texts.filter { it.text.isNotBlank() }.take(PictureLayer.MAX_TEXTS).map {
             it.copy(
                 text = it.text.take(PictureLayer.MAX_TEXT_LENGTH),

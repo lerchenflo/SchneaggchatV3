@@ -94,7 +94,8 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.deleteCameraFile
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
 import org.lerchenflo.schneaggchatv3mp.utilities.media.withPictureLayer
-import org.lerchenflo.schneaggchatv3mp.utilities.media.writePhotoWithLayer
+import org.lerchenflo.schneaggchatv3mp.utilities.media.paintedPicture
+import org.lerchenflo.schneaggchatv3mp.utilities.media.writePhoto
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -566,7 +567,7 @@ class ChatViewModel(
     }
 
     /**
-     * Saves the original of the quick snap into the gallery, its texts and drawings hidden in the file. In
+     * Saves the original of the quick snap into the gallery, its texts and drawings painted in. In
      * the app scope: it may be sent meanwhile. Does nothing while it is being saved already.
      * Keywords: quick snap, save, gallery, original, full quality, layer
      */
@@ -577,10 +578,11 @@ class ChatViewModel(
         applicationScope.launch {
             var saved = false
             try {
-                if (writePhotoWithLayer(snap.image.original, snap.layer, fileUriToPath(snap.photoUri))) {
+                val picture = pictureManager.paintedPicture(snap.image.original, snap.layer)
+                if (picture != null && writePhoto(picture, fileUriToPath(snap.photoUri))) {
                     saved = saveCameraPhoto(snap.photoUri, "Schneaggchat_${Clock.System.now().toEpochMilliseconds()}")
                 } else {
-                    loggingRepository.logWarning("Quick snap: texts and drawings could not be written into the photo")
+                    loggingRepository.logWarning("Quick snap: texts and drawings could not be painted into the photo")
                     errorChannel.reportGallerySave(GallerySave.FAILED)
                 }
             } finally {
