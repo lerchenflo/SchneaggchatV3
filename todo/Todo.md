@@ -296,7 +296,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
 - `game-98` · L · Optional, not now, only when the user says so: new online game like Splatoon, the players pee the colour on the ground, teams, bridges, app and server together (games.md)
 - `game-110` · S · no code · Brennerautobahn: hairpins at 60 km/h, look again with the user once drifting is tested (games.md)
-- `game-122` · M · Brennerautobahn: lower jumps, better handling off the road: app side written, open: same files on the server, test drive (games.md)
+- `game-122` · M · Brennerautobahn: lower jumps, better handling off the road: app written, server on beta, open: test drive (games.md)
 - `game-120` · M · Optional: Brennerautobahn: very steep ground between two close legs of a hairpin (games.md)
 - `game-101` · L · Not now, decide with the user first: Brennerautobahn: catch-up motorcycle and gadgets (games.md)
 - `game-93` · L · Optional, not now: Brennerautobahn: roadblocks that close one lane, app and server together (games.md)
