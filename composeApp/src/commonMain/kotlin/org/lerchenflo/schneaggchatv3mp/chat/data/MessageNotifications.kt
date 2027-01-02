@@ -244,7 +244,11 @@ private suspend fun isMutedChat(chatId: String?, chatLocalDataSource: ChatLocalD
     }
 }
 
-/** The banner of a pushed message, null for a system message. A null [text] shows the generic body. */
+/**
+ * The banner of a pushed message, null for a system message. A null [text] shows the generic body, a
+ * view-once message only its type.
+ * Keywords: push, message, notification, banner, body, view once
+ */
 private suspend fun pushMessageContent(push: DecodedNotification.Message, text: String?): NotificationContent? {
     // Server-authored SYSTEM messages never push - kept honest in case that ever changes
     if (push.messageType == MessageType.SYSTEM) return null
@@ -261,6 +265,7 @@ private suspend fun pushMessageContent(push: DecodedNotification.Message, text: 
         readers = emptyList(),
         id = push.msgId,
         sendDate = push.sendDate.takeIf { it > 0 }?.toString() ?: "",
+        viewOnce = push.viewOnce,
     ).toNotificationContent(senderName = push.senderName, inGroupChat = push.inGroupChat, groupName = push.chatName)
 }
 

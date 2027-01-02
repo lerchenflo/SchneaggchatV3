@@ -26,13 +26,14 @@ fun PollMessage.mentionsUser(userId: String, userTagIds: Set<String>): Boolean =
 /**
  * True when this message of a GROUP chat ([chatType]) is about [userId]: it mentions them or one of
  * their tags ([userTagIds]) in its text or poll, or it answers one of their messages ([repliedMessage]). Never in DIRECT chats, never
- * for system lines or the user's own messages (user decision 2026-11-21).
+ * for system lines or the user's own messages (user decision 2026-11-21). The text of a
+ * [Message.viewOnce] message never counts: the accent would tell what is in it.
+ * Keywords: mention, about me, tag, reply, group, accent, highlight
  */
 fun Message.isAboutUser(userId: String, userTagIds: Set<String>, repliedMessage: Message?, chatType: ChatType): Boolean {
-    if (chatType != ChatType.GROUP || deleted || senderId == userId || msgType == MessageType.SYSTEM) return false
-    return content.mentionsUser(userId, userTagIds) ||
-        poll?.mentionsUser(userId, userTagIds) == true ||
-        repliedMessage?.senderId == userId
+    return !(chatType != ChatType.GROUP || deleted || senderId == userId || msgType == MessageType.SYSTEM) && (!viewOnce && content.mentionsUser(userId, userTagIds) ||
+            poll?.mentionsUser(userId, userTagIds) == true ||
+            repliedMessage?.senderId == userId)
 }
 
 /**

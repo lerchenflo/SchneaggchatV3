@@ -26,7 +26,9 @@ sealed interface DecodedNotification {
         val reaction: Boolean = false,
         //Lets a provisional push-upserted message sort correctly without waiting for sync.
         val sendDate: Long = 0L,
-        val answerId: String = ""
+        val answerId: String = "",
+        /** See [org.lerchenflo.schneaggchatv3mp.chat.domain.Message.viewOnce]. [content] is "" then, except for a reaction. */
+        val viewOnce: Boolean = false,
     ) : DecodedNotification {
         val inGroupChat: Boolean get() = chatType == ChatType.GROUP
     }
@@ -156,6 +158,7 @@ object PayloadDecoder {
                     reaction = data["reaction"]?.toBoolean() ?: false,
                     sendDate = data["sendDate"]?.toLongOrNull() ?: 0L,
                     answerId = data["answerId"] ?: "",
+                    viewOnce = data["viewOnce"]?.toBoolean() ?: false,
                 )
             }
             "friend_request" -> DecodedNotification.FriendRequest(

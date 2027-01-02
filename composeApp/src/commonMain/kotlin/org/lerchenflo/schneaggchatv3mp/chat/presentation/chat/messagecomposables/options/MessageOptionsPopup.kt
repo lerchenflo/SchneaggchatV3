@@ -201,8 +201,14 @@ fun MessageOptionPopup(
                 )
             }
 
-            // A file mostly has no caption, then there is nothing to copy
-            if (hasText && (message.msgType != MessageType.FILE || message.content.isNotEmpty())) {
+            // A file mostly has no caption, then there is nothing to copy. A view-once text of somebody else
+            // only while it is open (it has its content then, although it counts as gone)
+            val canCopy = hasText && when {
+                message.viewOnce -> message.content.isNotEmpty() && (message.myMessage || message.isViewOnceGone)
+                message.msgType == MessageType.FILE -> message.content.isNotEmpty()
+                else -> true
+            }
+            if (canCopy) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.copy)) },
                     onClick = {
@@ -223,7 +229,11 @@ fun MessageOptionPopup(
                 //Only a sent poll can be edited: the server does the edit, there is no offline queue for it
                 val isSentPoll = message.msgType == MessageType.POLL && message.id != null && message.poll != null
 
-                if (hasText || isSentPoll) {
+                // The server refuses to edit a view-once message that somebody opened or that is gone
+                val isEditable = !message.viewOnce ||
+                    (!message.isViewOnceGone && message.readers.none { it.openedAt != null })
+
+                if ((hasText && isEditable) || isSentPoll) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.edit)) },
                         onClick = {

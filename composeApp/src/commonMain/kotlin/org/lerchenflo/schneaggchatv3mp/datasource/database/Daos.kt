@@ -555,7 +555,7 @@ interface ChatDao {
      * partner is an accepted friend (a deleted account has no user row, so its chat is hidden).
      * Counters over the shown rows: my own messages are read by definition and SYSTEM lines never
      * raise a badge (same rule as [MessageDao.getUnreadChatCountFlow]). Mention: an unread GROUP
-     * message that names me or answers one of my messages.
+     * message that names me or answers one of my messages; the text of a view-once message never counts.
      */
     @Query("""
         SELECT
@@ -584,12 +584,13 @@ interface ChatDao {
                   AND m.readByMe = 0 AND m.myMessage = 0 AND m.msgType != :systemType
                   AND """ + SHOWN_MESSAGE + """
                   AND (
-                    m.content LIKE :mentionPattern
+                    (m.viewOnce = 0 AND m.content LIKE :mentionPattern)
                     OR m.poll LIKE :mentionPattern
                     OR EXISTS (SELECT 1 FROM messages r WHERE r.id = m.answerId AND r.senderId = :ownId)
                     -- A tag mention: the cheap LIKE first, so only messages with any @tag read the own tags
                     OR (
-                        (m.content LIKE '%' || :tagMentionPrefix || '%' OR m.poll LIKE '%' || :tagMentionPrefix || '%')
+                        m.viewOnce = 0
+                        AND (m.content LIKE '%' || :tagMentionPrefix || '%' OR m.poll LIKE '%' || :tagMentionPrefix || '%')
                         AND EXISTS (
                             SELECT 1 FROM users me, json_each(me.tags) t
                             WHERE me.id = :ownId
