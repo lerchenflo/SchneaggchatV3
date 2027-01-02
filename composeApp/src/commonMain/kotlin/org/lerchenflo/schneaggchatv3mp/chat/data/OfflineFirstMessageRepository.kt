@@ -456,8 +456,10 @@ class OfflineFirstMessageRepository(
 
     /**
      * Tells the server that [message] was opened, unless it is not [stillWanted] any more. Its file is copied
-     * first: storing the server's answer deletes the message's own one.
-     * Keywords: open, view once, server, copy, file
+     * first: storing the server's answer deletes the message's own one. The text only comes with that answer.
+     * @return the message with its content; null when it is not opened or has no content any more, like a text
+     * another own device opened more than an hour ago
+     * Keywords: open, view once, server, copy, file, text
      */
     private suspend fun openLoadedViewOnce(
         messageId: String,
@@ -478,8 +480,9 @@ class OfflineFirstMessageRepository(
         }
         return when (val response = reportOpened(messageId)) {
             is DataResult.Success -> {
+                val text = messageHandler.openedText(response.data)
                 applyWriteResponse(response.data)
-                DataResult.Success(opened)
+                DataResult.Success(opened.copy(content = text).takeUnless { it.isText() && text.isEmpty() })
             }
             is DataResult.Error -> {
                 deleteViewingCopy(opened)

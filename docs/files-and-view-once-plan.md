@@ -19,7 +19,7 @@ Status: app side built 2027-01-02 on branch `files-view-once` (files are on `mai
 - One "1" button in the input bar for all of them. It appears once there is something to send, off again after each send.
 - Not opened: blue box "Photo, tap to view" (mockup A), nothing shines through.
 - Opening needs a connection, the server notes it first. The picture is gone when you close it, text and voice when you leave the chat. "Photo · opened" stays.
-- Pictures, voice messages and files are never loaded before the tap (user, 2027-01-02): nothing unopened is on the phone or in its backup.
+- Pictures, voice messages and files are never loaded before the tap, and a text or caption is not stored (user, 2027-01-02): nothing unopened is on the phone or in its backup. The text comes with the answer of the open call.
 - Unopened messages are emptied on the phone after leaving the group, else after 6 days.
 - Files: closed bubble "File, tap to save". The tap loads the file, then opens it on the server, then saves it; it stays usable until the chat is left (user, 2027-01-02). Load first, open second: a broken download must not use up the one time.
 - The sender sees "not opened yet", in groups "2 of 5 opened".
@@ -52,10 +52,10 @@ Errors (also for pictures and voice):
 View once:
 - `viewOnce` (default false) in the text, image, audio and file requests and in the message. Always false for polls.
 - `openedAt` (epoch ms, null = not opened) on the reader.
-- `POST /messages/open` with `messageId`. Answer: the message; repeating it changes nothing. 400 own message or not view once, 410 already deleted, 404 / 403 as above.
+- `POST /messages/open` with `messageId`. Answer: the message with its text or caption; repeating it changes nothing. 400 own message, or neither view once nor a voice message; 410 already deleted, 404 / 403 as above. Normal voice messages use the same call for "heard" (`chat-40`).
 - Editing is refused with 400 once somebody opened it.
-- Deleted 1 hour after everybody opened it, else after 5 days.
-- File: `GET /messages/files/{id}` works again and again until 1 hour after the own `openedAt`, then 410 for that person. `file` (name, size) stays after the deletion.
+- Deleted 1 hour after everybody opened it, else after 5 days. Who joined the chat after it was sent is not waited for.
+- 1 hour after the own `openedAt` that person gets nothing of it any more (user, 2027-01-02): picture, voice and file answer 410, text and caption are "" in every answer. `mediaExpired` stays false until the real deletion, no new version, no push. Before that everything can be repeated. Sender and who has not opened it are not affected. `file` (name, size) stays, also after the deletion.
 - After the deletion: empty `content`, `mediaExpired` true, new version. This also happens to TEXT, so `mediaExpired` is not only about pictures and voice.
 - Push: empty `content` and `viewOnce` "true", so the phone can write "Photo, view once". The iPhone has its own tables for these texts (`NotificationStrings.swift`).
 

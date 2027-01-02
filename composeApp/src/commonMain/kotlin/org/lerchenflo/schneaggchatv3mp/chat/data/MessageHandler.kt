@@ -76,6 +76,13 @@ class MessageHandler(
     suspend fun encodeOutgoing(text: String, chatId: String): String =
         codec.encode(text, chatId)
 
+    /**
+     * The text or caption in the server's answer to opening a view-once message. It is never stored, see [build].
+     * Empty when there is none, or when the own user opened the message more than an hour ago.
+     * Keywords: view once, opened, text, caption, decode, answer
+     */
+    suspend fun openedText(response: MessageResponse): String = codec.decode(response, stored = null)
+
     // ─── Server rows ──────────────────────────────────────────────────────────
 
     /**
@@ -326,19 +333,22 @@ class MessageHandler(
 
     /**
      * The row to store for [response]. A tombstone keeps no text and no media path, and neither does a
-     * view-once message the own user opened (on any device) or the server deleted.
-     * Keywords: message, build, row, tombstone, view once, opened
+     * view-once message the own user opened (on any device) or the server deleted. The text of somebody else's
+     * view-once message is not stored before it is opened either: it would be in a backup of this device
+     * (user, 2027-01-02). It comes with the answer to opening it, see [openedText].
+     * Keywords: message, build, row, tombstone, view once, opened, text, backup
      */
     private suspend fun build(response: MessageResponse, stored: Message?, ownId: String): Message {
         val openedByMe = response.viewOnce && response.readers.any { it.userId == ownId && it.openedAt != null }
         val gone = response.deleted || openedByMe || (response.viewOnce && response.mediaExpired)
+        val textHidden = response.viewOnce && response.senderId != ownId
         return response.toDomainMessage(
             ownId = ownId,
             existingLocalPK = stored?.localPK ?: 0L,
             existingMediaPath = if (gone) null else stored?.mediaPath ?: mediaFileOnDevice(response.messageId, response.msgType),
             existingClientMessageId = stored?.clientMessageId,
             version = response.version,
-            content = if (gone) "" else codec.decode(response, stored),
+            content = if (gone || textHidden) "" else codec.decode(response, stored),
         ).apply { if (openedByMe) mediaExpired = true }
     }
 
