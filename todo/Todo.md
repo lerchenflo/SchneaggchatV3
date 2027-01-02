@@ -44,6 +44,8 @@ When the user says "pick next todo", never start on your own: interview the user
 - `chat-35` · L · Send documents (chat.md)
 - `chat-29` · L · View-once messages and media (chat.md)
 - `chat-30` · L · Live activity in chats: who is typing, recording a voice message, creating a poll; right after `chat-29`, interview first, app + server (chat.md)
+- `chat-48` · S · Chat list shows when a group gets deleted, e.g. "5 days", on its picture (chat.md)
+- `chat-40` · M · "Heard" mark for all voice messages, app + server (chat.md)
 - `chat-2` · M · Paste images, videos, files and keyboard stickers into the chat bar on all platforms, after `chat-35` and `chat-29`; tested here first, then an own library (chat.md)
 - `chat-44` · M · Links show title and picture of the page, setting to turn it off (on by default) (chat.md)
 - `game-121` · M · Schneaggguess: fewer photos of pure nature, on the other PC (games.md)
@@ -120,7 +122,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 ### Chat, messages, media → `chat.md`
 - `chat-31` · M · Share a group's old messages with new members, app part (waits for the user's go) (chat.md)
 - `chat-39` · M · Voice messages keep playing after leaving the chat, with a player bar at the top
-- `chat-40` · M · "Heard" mark for all voice messages (after `chat-39`)
+- `chat-40` · M · "Heard" mark for all voice messages
 - `chat-4` · S · no code · Voice messages: error popup when recording or playback is refused?
 - `chat-6` · S · ImagePickerKMP: bump once a release contains the iOS white-edge fix (PR from the fork) (chat.md)
 - `chat-7` · S · Poll edit: removing a sub poll and adding a new one on the same option in one edit is a 400 …
