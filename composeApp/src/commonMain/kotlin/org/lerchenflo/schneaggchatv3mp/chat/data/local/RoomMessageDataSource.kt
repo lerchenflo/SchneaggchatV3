@@ -175,17 +175,8 @@ class RoomMessageDataSource(
     override fun hasUnsentMessagesFlow(): Flow<Boolean> =
         database.messageDao().hasUnsentMessagesFlow().distinctUntilChanged()
 
-    override suspend fun getImageMessages(): List<Message> {
-        return database.messageDao().getImageMessages().map {
-            it.toMessage()
-        }
-    }
-
-    override suspend fun getAudioMessages(): List<Message> {
-        return database.messageDao().getAudioMessages().map {
-            it.toMessage()
-        }
-    }
+    override suspend fun getShownMessagesOfType(type: MessageType): List<Message> =
+        database.messageDao().getShownMessagesOfType(type.name).map { it.toMessage() }
 
     override suspend fun getMediaMessageIds(): Set<String> = database.messageDao().getMediaMessageIds().toSet()
 

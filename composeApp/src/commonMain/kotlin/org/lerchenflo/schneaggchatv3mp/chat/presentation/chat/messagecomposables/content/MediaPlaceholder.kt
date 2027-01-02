@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
 import androidx.compose.material.icons.outlined.BrokenImage
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.MicOff
@@ -30,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
@@ -105,28 +107,89 @@ fun VoiceDownloadPlaceholder(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .background(color.copy(alpha = PLACEHOLDER_BACKGROUND_ALPHA)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (downloading) {
-                CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.Download,
-                    contentDescription = null, // the text says it
-                    tint = color,
-                )
-            }
-        }
+        RoundMediaIcon(icon = Icons.Outlined.Download, loading = downloading, color = color)
         Text(
             text = if (downloading) stringResource(Res.string.media_downloading) else text,
             style = MaterialTheme.typography.bodyMedium,
             color = color,
         )
+    }
+}
+
+/**
+ * One file: [icon], and next to it the [name] over [info] (its size or state). [progress]: see [RoundMediaIcon].
+ * Keywords: file, row, icon, name, size, state, progress
+ */
+@Composable
+fun FileRow(
+    icon: ImageVector,
+    name: String,
+    info: String,
+    loading: Boolean,
+    color: Color,
+    modifier: Modifier = Modifier,
+    progress: Float? = null,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RoundMediaIcon(icon = icon, loading = loading, color = color, progress = progress)
+        Column(modifier = Modifier.weight(1f, fill = false)) {
+            // Cut in the middle, so the real ending always shows
+            Text(
+                text = name,
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
+            )
+            Text(
+                text = info,
+                style = MaterialTheme.typography.bodySmall,
+                color = color,
+            )
+        }
+    }
+}
+
+/**
+ * [icon] in a faint round box, as large as the play button of a voice message. While [loading] a ring instead:
+ * filled up to [progress] (0 to 1), a spinner when that is not known. The text next to it says what it means.
+ * Keywords: icon, round, media, file, voice, download, spinner, progress
+ */
+@Composable
+fun RoundMediaIcon(
+    icon: ImageVector,
+    loading: Boolean,
+    color: Color,
+    progress: Float? = null,
+) {
+    Box(
+        modifier = Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(color.copy(alpha = PLACEHOLDER_BACKGROUND_ALPHA)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (loading && progress != null && progress > 0f) {
+            CircularProgressIndicator(
+                progress = { progress },
+                color = color,
+                trackColor = color.copy(alpha = PLACEHOLDER_BACKGROUND_ALPHA),
+                strokeWidth = 3.dp,
+                modifier = Modifier.size(32.dp),
+            )
+        } else if (loading) {
+            CircularProgressIndicator(color = color, strokeWidth = 2.dp, modifier = Modifier.size(24.dp))
+        } else {
+            Icon(
+                imageVector = icon,
+                contentDescription = null, // the text says it
+                tint = color,
+            )
+        }
     }
 }
 
@@ -253,5 +316,17 @@ private fun MediaPlaceholderPreview() {
             text = "Voice message deleted",
             color = color,
         )
+    }
+}
+
+@Preview
+@Composable
+private fun FileRowPreview() {
+    PreviewBubble { color ->
+        FileRow(Icons.AutoMirrored.Outlined.InsertDriveFile, "Invoice 2026.pdf", "3.4 MB", loading = false, color = color)
+        FileRow(Icons.Outlined.Download, "A very long name that does not fit into the bubble.docx", "870 KB", loading = false, color = color)
+        FileRow(Icons.Outlined.Download, "holiday.zip", "Downloading…", loading = true, color = color)
+        FileRow(Icons.Outlined.Download, "music.zip", "42 % · 18.2 MB", loading = true, color = color, progress = 0.42f)
+        FileRow(Icons.AutoMirrored.Outlined.InsertDriveFile, "old.pdf", "No longer available", loading = false, color = color)
     }
 }

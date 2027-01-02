@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sent files lie directly in filesDir, next to the app's other files. Another app still only reads the one
+     file it gets a link for. Never call this file_paths: the image picker library has one of that name for its
+     camera, and the app's file would replace it. -->
+<paths>
+    <files-path name="files" path="." />
+</paths>

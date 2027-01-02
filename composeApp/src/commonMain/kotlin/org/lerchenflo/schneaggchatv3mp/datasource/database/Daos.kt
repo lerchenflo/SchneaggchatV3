@@ -45,6 +45,9 @@ private const val SHOWN_MESSAGE =
     "m.deleted = 0 AND (m.createdVersion = 0 OR m.createdVersion >= " +
         "COALESCE((SELECT e.edge FROM chat_history_edges e WHERE e.chatId = m.chatId), 0))"
 
+/** The message types that have a file on the device. */
+private val MEDIA_MESSAGE_TYPES = listOf(MessageType.IMAGE.name, MessageType.AUDIO.name, MessageType.FILE.name)
+
 @Dao
 interface UserDao {
 
@@ -397,44 +400,29 @@ interface MessageDao {
           AND """ + SHOWN_MESSAGE + """
           AND EXISTS (SELECT 1 FROM chats c WHERE c.id = m.chatId AND c.membershipState = :active)
     """)
-    suspend fun getImageMessages(
-        type: String = MessageType.IMAGE.name,
+    suspend fun getShownMessagesOfType(
+        type: String,
         active: String = MembershipState.ACTIVE.name,
     ): List<MessageWithReaders>
 
-    @Transaction
-    @Query("""
-        SELECT * FROM messages m
-        WHERE m.msgType = :type
-          AND """ + SHOWN_MESSAGE + """
-          AND EXISTS (SELECT 1 FROM chats c WHERE c.id = m.chatId AND c.membershipState = :active)
-    """)
-    suspend fun getAudioMessages(
-        type: String = MessageType.AUDIO.name,
-        active: String = MembershipState.ACTIVE.name,
-    ): List<MessageWithReaders>
-
-    /** Ids of the picture and voice messages that are not deleted: the sweep of stray files keeps their files. */
-    @Query("SELECT id FROM messages WHERE id IS NOT NULL AND deleted = 0 AND msgType IN (:image, :audio)")
+    /** Ids of the picture, voice and file messages that are not deleted: the sweep of stray files keeps their files. */
+    @Query("SELECT id FROM messages WHERE id IS NOT NULL AND deleted = 0 AND msgType IN (:types)")
     suspend fun getMediaMessageIds(
-        image: String = MessageType.IMAGE.name,
-        audio: String = MessageType.AUDIO.name,
+        types: List<String> = MEDIA_MESSAGE_TYPES,
     ): List<String>
 
-    /** Local numbers of every picture and voice message: the sweep keeps the files of unsent ones. */
-    @Query("SELECT localPK FROM messages WHERE msgType IN (:image, :audio)")
+    /** Local numbers of every picture, voice and file message: the sweep keeps the files of unsent ones. */
+    @Query("SELECT localPK FROM messages WHERE msgType IN (:types)")
     suspend fun getMediaMessageLocalPKs(
-        image: String = MessageType.IMAGE.name,
-        audio: String = MessageType.AUDIO.name,
+        types: List<String> = MEDIA_MESSAGE_TYPES,
     ): List<Long>
 
-    /** Every picture and voice message of one chat, whatever its state (deleted, unsent, outside the loaded history). */
+    /** Every picture, voice and file message of one chat, whatever its state (deleted, unsent, outside the loaded history). */
     @Transaction
-    @Query("SELECT * FROM messages WHERE chatId = :chatId AND msgType IN (:image, :audio)")
+    @Query("SELECT * FROM messages WHERE chatId = :chatId AND msgType IN (:types)")
     suspend fun getMediaMessagesOfChat(
         chatId: String,
-        image: String = MessageType.IMAGE.name,
-        audio: String = MessageType.AUDIO.name,
+        types: List<String> = MEDIA_MESSAGE_TYPES,
     ): List<MessageWithReaders>
 
     @Transaction

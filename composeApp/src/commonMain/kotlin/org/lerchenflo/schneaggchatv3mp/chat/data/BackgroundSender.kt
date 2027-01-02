@@ -39,7 +39,7 @@ class BackgroundSender(
         if (!appInfoRepository.testServer(settingsRepository.getServerUrl())) return
 
         // Only logged: nobody is looking at the app, so there is no popup for a rejected message
-        messageRepository.sendOfflineMessages(ownId) { error ->
+        messageRepository.sendOfflineMessages(ownId, waitForFiles = true) { error ->
             logger.logWarning("Waiting message rejected while sending in the background: $error")
         }
         // A refused change is kept by the queue and shown the next time the app is open

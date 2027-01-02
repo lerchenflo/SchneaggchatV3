@@ -317,6 +317,8 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
                         when (message.msgType) {
                             MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
                             MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
+                            // Not waited for: the next socket messages would wait minutes for a large file
+                            MessageType.FILE -> applicationScope.launch { messageRepository.getFilesForMessageIds(listOf(messageId)) }
                             else -> Unit
                         }
                     }

@@ -2,10 +2,11 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat
 
 import androidx.compose.ui.text.input.TextFieldValue
 import io.github.lerchenflo.voicemessages.VoiceRecordingState
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.PickedFile
 
 /**
- * The content currently staged in the chat's input bar - plain text, a set of images with an
- * optional caption, or an in-progress / recorded voice message. Top-level (not nested in
+ * The content currently staged in the chat's input bar - plain text, a set of images or files with
+ * an optional caption, or an in-progress / recorded voice message. Top-level (not nested in
  * ChatViewModel) so the pure-UI input composables under uielements/ don't need a ViewModel
  * import just to reference the type.
  */
@@ -17,6 +18,8 @@ sealed class SendMessageContent {
         var text: TextFieldValue,
         val fullQuality: Boolean = false,
     ) : SendMessageContent()
+    /** Every file becomes its own message, the caption [text] goes to the first one. */
+    data class FileContent(val files: List<PickedFile>, val text: TextFieldValue) : SendMessageContent()
     /** A running ([VoiceRecordingState.Recording]) or finished ([VoiceRecordingState.Recorded]) voice message, never Idle. */
     data class AudioContent(val recording: VoiceRecordingState) : SendMessageContent()
 }

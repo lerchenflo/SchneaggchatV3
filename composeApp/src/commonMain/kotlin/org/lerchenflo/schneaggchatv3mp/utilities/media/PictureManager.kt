@@ -2,6 +2,7 @@ package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import androidx.compose.ui.graphics.ImageBitmap
 import coil3.Image as CoilImage
+import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -160,13 +161,22 @@ internal fun listStoredPictureNames(directory: String): List<String> {
  * Writes [data] to [fileName] in [directory], replacing an older file. It is written next to it first
  * and then renamed, so an app killed in the middle never leaves a half-written file under the real
  * name. The temporary name keeps the file ending, so a logout deletes a leftover too.
+ * Keywords: write, save, file, whole, atomic, bytes, storage
  */
-internal fun writeWholeFile(directory: String, fileName: String, data: ByteArray) {
+internal fun writeWholeFile(directory: String, fileName: String, data: ByteArray) =
+    writeWholeFile(directory, fileName) { it.write(data) }
+
+/**
+ * Like the other [writeWholeFile], for a file too large to hold in memory: [write] writes it piece by
+ * piece. When [write] throws, no file is left.
+ * Keywords: write, save, file, whole, atomic, pieces, stream, large
+ */
+internal inline fun writeWholeFile(directory: String, fileName: String, write: (Sink) -> Unit) {
     val directoryPath = Path(directory)
     SystemFileSystem.createDirectories(directoryPath)
     val unfinished = Path(directoryPath, "unfinished_$fileName")
     try {
-        SystemFileSystem.sink(unfinished).buffered().use { it.write(data) }
+        SystemFileSystem.sink(unfinished).buffered().use { write(it) }
         SystemFileSystem.atomicMove(unfinished, Path(directoryPath, fileName))
     } finally {
         SystemFileSystem.delete(unfinished, mustExist = false)

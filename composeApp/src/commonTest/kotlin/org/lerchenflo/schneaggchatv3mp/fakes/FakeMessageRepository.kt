@@ -3,6 +3,7 @@ package org.lerchenflo.schneaggchatv3mp.fakes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.io.RawSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
@@ -74,6 +75,7 @@ class FakeMessageRepository : MessageRepository {
     val loadOlderCalls = CallLog<String>()
     val pictureRequests = CallLog<List<String>>()
     val audioRequests = CallLog<List<String>>()
+    val fileRequests = CallLog<List<String>>()
     val fetchMissingMediaCalls = CallLog<Unit>()
     val loadFullHistoryCalls = CallLog<Unit>()
 
@@ -83,7 +85,9 @@ class FakeMessageRepository : MessageRepository {
     /** What [isChatHistoryCompleteFlow] serves for every chat. */
     val historyComplete = MutableStateFlow(false)
 
-    /** What [sendMessage] and [sendVoiceMessage] answer. */
+    override val fileProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
+
+    /** What [sendMessage], [sendVoiceMessage] and [sendFile] answer. */
     var sendResult: EmptyDataResult<DataError> = DataResult.Success(Unit)
 
     /** What [sendOfflineMessages] reports to its callback. */
@@ -132,6 +136,8 @@ class FakeMessageRepository : MessageRepository {
     override suspend fun getPicturesForMessageIds(ids: List<String>) = pictureRequests.record(ids)
 
     override suspend fun getAudiosForMessageIds(ids: List<String>) = audioRequests.record(ids)
+
+    override suspend fun getFilesForMessageIds(ids: List<String>) = fileRequests.record(ids)
 
     override suspend fun fetchMissingMessageMedia() {
         fetchMissingMediaCalls.record(Unit)
@@ -201,6 +207,15 @@ class FakeMessageRepository : MessageRepository {
         return sendResult
     }
 
+    override suspend fun sendFile(
+        ownId: String,
+        chatId: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        open: () -> RawSource,
+    ): EmptyDataResult<DataError> = sendResult
+
     override suspend fun sendVoiceMessage(
         ownId: String,
         chatId: String,
@@ -211,7 +226,7 @@ class FakeMessageRepository : MessageRepository {
         return sendResult
     }
 
-    override suspend fun sendOfflineMessages(ownId: String, onError: suspend (DataError) -> Unit) {
+    override suspend fun sendOfflineMessages(ownId: String, waitForFiles: Boolean, onError: suspend (DataError) -> Unit) {
         sendOfflineCalls.record(ownId)
         onSendOfflineMessages(ownId)
         offlineQueueErrors.forEach { onError(it) }

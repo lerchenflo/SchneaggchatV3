@@ -46,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.domain.FriendshipStatus
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.previewText
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
 import org.lerchenflo.schneaggchatv3mp.chat.domain.friendRequestState
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
@@ -58,17 +59,14 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.format.isBirthdayToday
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.audio
 import schneaggchatv3mp.composeapp.generated.resources.birthday_today
 import schneaggchatv3mp.composeapp.generated.resources.chat_pinned
 import schneaggchatv3mp.composeapp.generated.resources.event_group_marker
 import schneaggchatv3mp.composeapp.generated.resources.group_fork_marker
-import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.leave_group
 import schneaggchatv3mp.composeapp.generated.resources.member_friend_request_sent
 import schneaggchatv3mp.composeapp.generated.resources.no_status
 import schneaggchatv3mp.composeapp.generated.resources.not_selected
-import schneaggchatv3mp.composeapp.generated.resources.poll
 import schneaggchatv3mp.composeapp.generated.resources.selected
 import schneaggchatv3mp.composeapp.generated.resources.unknown_user
 import schneaggchatv3mp.composeapp.generated.resources.unknown_user_request_received
@@ -405,16 +403,14 @@ private fun GroupMarker(
 /**
  * "Name: text" of the chat's last message, mentions as plain names. System messages (e.g. "Flo added
  * Max") are already a full sentence and get no name in front.
+ * Keywords: last message, preview, chat list, sender, name, type
  */
 @Composable
 private fun lastMessagePreview(message: Message, names: Map<String, UserIdentityName>): String {
-    val content = when (message.msgType) {
-        MessageType.SYSTEM -> return message.systemEvent?.let { systemEventText(it, names) } ?: ""
-        MessageType.TEXT -> rememberComboPlainText(message.content, rememberComboAnnotationSources())
-        MessageType.IMAGE -> stringResource(Res.string.image)
-        MessageType.POLL -> stringResource(Res.string.poll)
-        MessageType.AUDIO -> stringResource(Res.string.audio)
+    if (message.msgType == MessageType.SYSTEM) {
+        return message.systemEvent?.let { systemEventText(it, names) } ?: ""
     }
+    val content = rememberComboPlainText(message.previewText().asString(), rememberComboAnnotationSources())
     val sender = if (message.myMessage) stringResource(Res.string.you_sender) else names[message.senderId].text()
     return "$sender: $content"
 }

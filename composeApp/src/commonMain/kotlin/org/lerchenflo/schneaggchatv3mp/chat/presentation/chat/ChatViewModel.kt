@@ -34,6 +34,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.AppLifecycleManager
 import org.lerchenflo.schneaggchatv3mp.app.ApplicationScope
 import org.lerchenflo.schneaggchatv3mp.app.OpenChatTracker
@@ -57,6 +59,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ChatType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MarkReadGuard
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MAX_SENT_FILE_BYTES
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
@@ -76,6 +79,9 @@ import org.lerchenflo.schneaggchatv3mp.events.domain.EventRepository
 import org.lerchenflo.schneaggchatv3mp.events.domain.shownUserIds
 import org.lerchenflo.schneaggchatv3mp.settings.domain.SettingsRepository
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.userIdentityNameText
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.PickedFile
+import org.lerchenflo.schneaggchatv3mp.utilities.device.AppVersion
+import org.lerchenflo.schneaggchatv3mp.utilities.device.ShareUtils
 import org.lerchenflo.schneaggchatv3mp.utilities.device.IncomingDataManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
@@ -83,9 +89,14 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.image_full_quality_failed
+import schneaggchatv3mp.composeapp.generated.resources.file_open_failed
+import schneaggchatv3mp.composeapp.generated.resources.file_save_failed
+import schneaggchatv3mp.composeapp.generated.resources.file_saved
+import schneaggchatv3mp.composeapp.generated.resources.files_not_added
 import schneaggchatv3mp.composeapp.generated.resources.images_could_not_be_loaded
 import schneaggchatv3mp.composeapp.generated.resources.message_too_long
 import schneaggchatv3mp.composeapp.generated.resources.poll_cannot_vote_on_unsent
@@ -106,6 +117,8 @@ class ChatViewModel(
     private val permissionsManager: PermissionManager,
     private val voiceFiles: VoiceMessageFiles,
     private val mediaDownloadTracker: MediaDownloadTracker,
+    private val shareUtils: ShareUtils,
+    private val appVersion: AppVersion,
 
     val chatId: String,
 ): ViewModel() {
@@ -169,6 +182,7 @@ class ChatViewModel(
             ChatAction.OnCancelReply -> updateReplyMessage(null)
 
             is ChatAction.OnImagesSelected -> onImagesSelected(action.results, action.fromCamera)
+            is ChatAction.OnFilesSelected -> onFilesSelected(action.files)
             is ChatAction.OnCreatePoll -> createPollMessage(action.poll)
             is ChatAction.OnSaveEditedPoll -> saveEditedPoll(action.poll)
 
@@ -274,6 +288,14 @@ class ChatViewModel(
                     message.text = message.text.copy(text = "") //Clear string content if only linebreak / tab
                 }
             }
+            is SendMessageContent.FileContent -> {
+                if (message.files.isEmpty()) return
+
+                if (message.text.text.length >= 10000) {
+                    showMessageTooLong()
+                    return
+                }
+            }
             is SendMessageContent.AudioContent -> {
                 // Still recording: the send button is the stop button then
                 if (message.recording !is VoiceRecordingState.Recorded) return
@@ -318,6 +340,23 @@ class ChatViewModel(
                 }
             }
 
+            is SendMessageContent.FileContent -> {
+                applicationScope.launchOnMain {
+                    message.files.forEachIndexed { index, file ->
+                        launch {
+                            messageRepository.sendFile(
+                                ownId = ownId,
+                                chatId = chatId,
+                                fileName = file.name,
+                                text = if (index == 0) message.text.text.trim() else "",
+                                answerid = replyTo?.id,
+                                open = file.open,
+                            ).reportLastingErrorTo(errorChannel)
+                        }
+                    }
+                }
+            }
+
             is SendMessageContent.AudioContent -> {
                 val recorded = message.recording as VoiceRecordingState.Recorded // checked above
                 applicationScope.launchOnMain {
@@ -350,6 +389,26 @@ class ChatViewModel(
             stageImages(originals, text = (state.value.sendContent as? TextContent)?.textMessage ?: TextFieldValue(""))
         }
 
+    }
+
+    /**
+     * Stages [files] in the input bar. Empty and too large ones are left out, with one popup naming them;
+     * a file of unknown size is checked while it is copied ([MessageRepository.sendFile]).
+     * Keywords: picked, files, stage, attach, size, limit, empty
+     */
+    private fun onFilesSelected(files: List<PickedFile>) {
+        val (fitting, refused) = files.partition { file -> file.size == null || file.size in 1..MAX_SENT_FILE_BYTES }
+        if (refused.isNotEmpty()) {
+            viewModelScope.launch {
+                errorChannel.sendError(
+                    UiText.StringResourceText(Res.string.files_not_added, arrayOf(refused.joinToString { it.name }))
+                )
+            }
+        }
+        if (fitting.isNotEmpty()) {
+            val text = (state.value.sendContent as? TextContent)?.textMessage ?: TextFieldValue("")
+            updateSendContent(SendMessageContent.FileContent(files = fitting, text = text))
+        }
     }
 
     /**
@@ -464,6 +523,23 @@ class ChatViewModel(
     }
 
     /**
+     * Runs [use] with the path and the real name of the file of [message]; [failed] is the popup when it
+     * returns false. Does nothing while the file is not on this device.
+     * Keywords: file, open, share, save, path, name, error
+     */
+    private fun useStoredFile(
+        message: Message,
+        failed: StringResource,
+        use: suspend (path: String, fileName: String) -> Boolean,
+    ) {
+        val fileName = message.file?.name ?: return
+        val storedName = message.mediaPath?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            if (!use(voiceFiles.path(storedName), fileName)) errorChannel.sendError(UiText.StringResourceText(failed))
+        }
+    }
+
+    /**
      * Handler for message-level user interactions (reply/react/edit/delete/copy/details/poll/
      * audio playback/...), reached via ChatAction.OnMessageAction.
      */
@@ -524,6 +600,14 @@ class ChatViewModel(
             is MessageAction.PauseAudio -> voicePlayback.pause()
             is MessageAction.SeekAudio -> voicePlayback.seekTo(action.messageId, action.position)
             is MessageAction.DownloadMedia -> mediaDownloadTracker.download(action.message)
+            is MessageAction.OpenFile -> useStoredFile(action.message, Res.string.file_open_failed, shareUtils::openFile)
+            is MessageAction.ShareFile -> useStoredFile(action.message, Res.string.file_open_failed, shareUtils::shareFile)
+            is MessageAction.SaveFile -> useStoredFile(action.message, Res.string.file_save_failed) { path, name ->
+                shareUtils.saveFile(path, name).also { saved ->
+                    // iPhone: the user still picks the place in the system's window, or closes it
+                    if (saved && !appVersion.isIOS()) SnackbarManager.showMessage(getString(Res.string.file_saved))
+                }
+            }
 
 
             is MessageAction.DeleteMessage -> deleteMessage(action.message)

@@ -80,6 +80,8 @@
     <string name="network_error_server">Server error (internal server issue)</string>
     <string name="network_error_no_internet">No internet connection</string>
     <string name="network_error_serialization">Serialization error</string>
+    <string name="upload_daily_limit">You have reached the daily limit for files, pictures and voice messages. Your message will be sent again automatically tomorrow.</string>
+    <string name="upload_storage_full">The server has no space for files, pictures and voice messages at the moment. Your message will be sent again automatically tomorrow.</string>
     <string name="error_code_format">Error code: %1$s %2$s</string>
     <string name="birthdateerror">Error with birthdate</string>
     <string name="acc_locked">Your account is currently locked</string>
@@ -203,6 +205,11 @@
     <string name="image_picker_error">Error: %1$s</string>
     <string name="send_image_full_quality">Full quality</string>
     <string name="images_could_not_be_loaded">Some images could not be loaded</string>
+    <string name="files_not_added">Not added, a file must not be empty or larger than 25 MB: %1$s</string>
+    <string name="file_open_failed">No app on this device can open this file.</string>
+    <string name="file_save_failed">File not saved. Is there enough space on your device?</string>
+    <string name="file_saved">Saved in Downloads</string>
+    <string name="file_available_days">Can be downloaded for 5 days</string>
     <string name="image_full_quality_failed">An image could not be prepared in full quality and was not sent</string>
 
     <string name="new_chat">new chat</string>
@@ -289,6 +296,7 @@
     <string name="image">image</string>
     <string name="video">video</string>
     <string name="audio">audio</string>
+    <string name="file">file</string>
     <string name="poll">poll</string>
 
     <string name="change_server_url">change server URL</string>
@@ -488,6 +496,7 @@
     <string name="copied_to_clipboard">Copied to clipboard</string>
     <string name="reply">Reply</string>
     <string name="copy">Copy</string>
+    <string name="share">Share</string>
     <string name="edit">Edit</string>
     <string name="message_edited">Edited</string>
     <string name="delete">Delete</string>
@@ -519,12 +528,14 @@
     <string name="no_friends">no friends</string>
 
     <string name="message_delete_info">Do you really want to delete this message?</string>
+    <string name="message_unknown_type">Please update the app to see this message</string>
     <string name="chat_message_image">message image</string>
     <string name="chat_remove_image">remove image</string>
     <string name="chat_discard_recording">discard recording</string>
     <string name="voice_message_play">Play voice message</string>
     <string name="media_expired_image">Image no longer available</string>
     <string name="media_expired_voice">Voice message no longer available</string>
+    <string name="media_expired_file">No longer available</string>
     <string name="media_image_unavailable">Image not available</string>
     <string name="media_tap_to_download_image">Tap to download image</string>
     <string name="media_tap_to_download_voice">Tap to download voice message</string>
@@ -1930,6 +1941,7 @@
     <string name="shared_messages_type_image">Images</string>
     <string name="shared_messages_type_poll">Polls</string>
     <string name="shared_messages_type_audio">Voice messages</string>
+    <string name="shared_messages_type_file">Files</string>
     <string name="shared_messages_type_system">System messages</string>
     <string name="shared_polls_subpoll_count">%1$s sub polls</string>
     <string name="go_to_message">Go to message</string>

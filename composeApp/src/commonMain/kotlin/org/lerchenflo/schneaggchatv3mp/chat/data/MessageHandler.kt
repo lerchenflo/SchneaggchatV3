@@ -4,6 +4,7 @@ import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.lerchenflo.schneaggchatv3mp.PICTURE_FILE_NAME
+import org.lerchenflo.schneaggchatv3mp.SENTFILE_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.VOICEMSG_FILE_NAME
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.ChatLocalDataSource
 import org.lerchenflo.schneaggchatv3mp.chat.data.local.MessageLocalDataSource
@@ -21,6 +22,7 @@ import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
+import kotlin.random.Random
 
 /**
  * @param message the message as it is stored now (or as it would be, when [applied] is false)
@@ -32,7 +34,7 @@ data class InboundResult(val message: Message, val previous: Message?, val appli
 /**
  * What [MessageHandler.applyPush] found, for the push banner.
  * @param alreadyStored the message (for a reaction: the message reacted to) was stored before this push
- * @param text the decoded text of a TEXT push; null for other types, for reactions and when the message was stored already
+ * @param text the decoded text or caption of the push; null without one, for reactions and when the message was stored already
  */
 data class PushResult(val alreadyStored: Boolean, val text: String?)
 
@@ -227,6 +229,7 @@ class MessageHandler(
      * message. Never overwrites a stored row; the next sync replaces the provisional row with the
      * real one (readers, reactions, version). A push of a chat this device does not know yet stores
      * nothing (no chat sync here, the banner must not wait); the text is still decoded for it.
+     * Keywords: push, apply, message, reaction, store, provisional, banner
      */
     suspend fun applyPush(push: DecodedNotification.Message): PushResult = writeLock.withLock {
         val stored = messageLocalDataSource.getMessageById(push.msgId)
@@ -236,11 +239,11 @@ class MessageHandler(
         }
         if (stored != null) return@withLock PushResult(alreadyStored = true, text = null)
 
-        // Only TEXT pushes carry enough for a useful row - IMAGE/AUDIO/POLL wait for the sync and
-        // the media fetch instead of flashing an empty bubble.
-        val text = if (push.messageType == MessageType.TEXT) codec.decodePush(push) else null
+        val text = codec.decodePush(push)
         val knownChatId = push.chatId?.takeIf { chatLocalDataSource.getChatById(it) != null }
-        if (text != null && knownChatId != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, knownChatId, text))
+        // Only TEXT pushes carry enough for a useful row - the other types wait for the sync and the
+        // media fetch instead of flashing an empty bubble.
+        if (push.messageType == MessageType.TEXT && text != null && knownChatId != null) messageLocalDataSource.upsertMessage(provisionalMessage(push, knownChatId, text))
         PushResult(alreadyStored = false, text = text)
     }
 
@@ -336,43 +339,50 @@ class MessageHandler(
     }
 
     /**
-     * The picture or voice file of message [messageId] when it is on this device under the message's
+     * The picture, voice or sent file of message [messageId] when it is on this device under the message's
      * own name, else null. A message whose link was lost (an older app update wiped the database, the
      * message was loaded again) gets its file back this way, without a download and without a
      * second gallery copy.
+     * Keywords: media, file, picture, voice, stored, exists, link, device
      */
     fun mediaFileOnDevice(messageId: String, type: MessageType): String? = when (type) {
         MessageType.IMAGE -> (messageId + PICTURE_FILE_NAME).takeIf { pictureManager.checkImageExists(it) }
         MessageType.AUDIO -> (messageId + VOICEMSG_FILE_NAME).takeIf { voiceFiles.exists(it) }
+        MessageType.FILE -> (messageId + SENTFILE_FILE_NAME).takeIf { voiceFiles.exists(it) }
         else -> null
     }
 
     /**
-     * Deletes the picture and voice files no message on this device uses any more (user,
+     * Deletes the picture, voice and sent files no message on this device uses any more (user,
      * 2026-12-21): left by an older wipe, a rejoin, a deleted message or an app killed mid-write.
      * Only when every active chat's history is loaded, else the file of a message still to load
      * would go. Files are listed before the messages are read: a message gets its row (and id)
-     * before its file, so a file that is just arriving always finds its message.
+     * before its file, so a file that is just arriving always finds its message. A sent file can load
+     * for minutes: its `unfinished_` part stays as long as its message exists, the next try replaces it.
      * @return the number of deleted files
+     * Keywords: sweep, stray, unused, media, files, delete, cleanup, storage
      */
     suspend fun deleteStrayMediaFiles(): Int = writeLock.withLock {
         val pictures = pictureManager.storedPictureNames()
         val voiceMessages = voiceFiles.fileNames()
+        val sentFiles = voiceFiles.forSentFiles().fileNames()
         val ids = messageLocalDataSource.getMediaMessageIds()
         val localPKs = messageLocalDataSource.getMediaMessageLocalPKs()
         pictures.filter { isStrayMediaFile(it, PICTURE_FILE_NAME, ids, localPKs) }.count { pictureManager.deletePicture(it) } +
-            voiceMessages.filter { isStrayMediaFile(it, VOICEMSG_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
+            voiceMessages.filter { isStrayMediaFile(it, VOICEMSG_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) } +
+            sentFiles.filter { isStrayMediaFile(it.removePrefix(UNFINISHED_PREFIX), SENTFILE_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
     }
 
-    /** A chat's picture and voice messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
+    /** A chat's picture, voice and file messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
     suspend fun mediaMessagesOfChat(chatId: String): List<Message> = messageLocalDataSource.getMediaMessagesOfChat(chatId)
 
-    /** The picture / voice file of a deleted message leaves the device with it. */
+    /** The picture, voice or sent file of a deleted message leaves the device with it. */
     private suspend fun deleteMediaOfTombstones(messages: List<Message>) = deleteMediaFiles(messages.filter { it.deleted })
 
     /**
-     * The picture / voice files stored under these messages' ids leave the device. Files of unsent
+     * The picture, voice and sent files stored under these messages' ids leave the device. Files of unsent
      * messages have other names: the sweep of stray files takes them.
+     * Keywords: delete, media, files, picture, voice, message, storage
      */
     suspend fun deleteMediaFiles(messages: List<Message>) {
         messages.forEach { message ->
@@ -380,14 +390,31 @@ class MessageHandler(
             when (message.msgType) {
                 MessageType.IMAGE -> pictureManager.deletePicture(id + PICTURE_FILE_NAME)
                 MessageType.AUDIO -> voiceFiles.delete(id + VOICEMSG_FILE_NAME)
+                MessageType.FILE -> voiceFiles.delete(id + SENTFILE_FILE_NAME)
                 else -> Unit
             }
         }
     }
 }
 
+/**
+ * The same folder as the voice messages, but listing and clearing only the sent files in it. Saving,
+ * finding and deleting one file by its name works with either of the two.
+ * Keywords: sent file, files, storage, folder, list, delete all
+ */
+internal fun VoiceMessageFiles.forSentFiles(): VoiceMessageFiles = VoiceMessageFiles(directory, SENTFILE_FILE_NAME)
+
 /** Name start of an unsent message's file, followed by its local number (OfflineFirstMessageRepository). */
 internal const val UNSENT_MEDIA_PREFIX = "unsent_"
+
+/** Name start of a picked file's copy until its message takes it over, see [PICKED_MEDIA_PREFIX]. */
+private const val PICKED_PREFIX = "picked_"
+
+/**
+ * [PICKED_PREFIX] plus a number that is new at every app start: a copy with another number was left by an
+ * app killed between copying and sending, so the sweep may delete it.
+ */
+internal val PICKED_MEDIA_PREFIX = "$PICKED_PREFIX${Random.nextLong().toULong()}_"
 
 /** Name start of a file still being written (PictureManager, VoiceMessageFiles); left over by an app kill. */
 private const val UNFINISHED_PREFIX = "unfinished_"
@@ -397,8 +424,10 @@ private val SERVER_MESSAGE_ID = Regex("[0-9a-fA-F]{24}")
 
 /**
  * Whether the stored file [name] belongs to no message any more: a half-written `unfinished_` file,
- * `<server id>[suffix]` without a not-deleted message of that id, or `unsent_<local number>[suffix]`
- * without a message of that number. Every other name (recording, profile picture) stays.
+ * `<server id>[suffix]` without a not-deleted message of that id, `unsent_<local number>[suffix]`
+ * without a message of that number, or a picked file's copy from before this app start. Every other name
+ * (recording, profile picture) stays.
+ * Keywords: stray, leftover, file, media, sweep, unused, message
  */
 internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<String>, localPKs: Set<Long>): Boolean {
     if (name.startsWith(UNFINISHED_PREFIX)) return true
@@ -406,6 +435,7 @@ internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<Stri
     val key = name.removeSuffix(suffix)
     return when {
         key.startsWith(UNSENT_MEDIA_PREFIX) -> key.removePrefix(UNSENT_MEDIA_PREFIX).toLongOrNull()?.let { it !in localPKs } ?: false
+        key.startsWith(PICKED_PREFIX) -> !key.startsWith(PICKED_MEDIA_PREFIX)
         SERVER_MESSAGE_ID.matches(key) -> key !in messageIds
         else -> false
     }

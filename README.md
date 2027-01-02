@@ -39,7 +39,7 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Login: Passwort-Regeln verständlicher
 
 #### Bugfixes
-- 2 Fehler behoben
+- 3 Fehler behoben
 - Events: Events ohne Ende verschwinden nicht mehr schon beim Start, Gruppen werden ganz eingeladen
 - Profilbild: Neues Bild ohne Neustart sichtbar
 - Spiele: Spielstände und Tagesergebnisse gehen nicht mehr verloren

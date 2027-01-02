@@ -1,9 +1,14 @@
 package org.lerchenflo.schneaggchatv3mp.chat.domain
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.io.RawSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
+
+/** Largest file a message can carry, in bytes; the server answers 413 above it. */
+const val MAX_SENT_FILE_BYTES = 25L * 1024 * 1024
 
 /**
  * Messages: reads come from the local database, edits, deletes, reactions and poll votes go to
@@ -51,7 +56,24 @@ interface MessageRepository {
     /** Downloads the voice recordings of these audio messages and stores their file names. */
     suspend fun getAudiosForMessageIds(ids: List<String>)
 
-    /** Downloads every stored image and audio message's file that is missing locally. */
+    /**
+     * Downloads the files of these file messages, one after the other, and stores their file names. Can
+     * take minutes: call it where nothing waits for it.
+     * Keywords: download, files, messages, storage, media
+     */
+    suspend fun getFilesForMessageIds(ids: List<String>)
+
+    /**
+     * The files uploading or downloading right now, with the finished part from 0 to 1 in steps of a percent.
+     * The key is the message's id, for an unsent message its [Message.mediaPath].
+     */
+    val fileProgress: StateFlow<Map<String, Float>>
+
+    /**
+     * Downloads the file of every stored image, voice and file message that is missing on this device. Returns
+     * without waiting for the files of file messages, they can take minutes.
+     * Keywords: missing, media, download, pictures, voice, files
+     */
     suspend fun fetchMissingMessageMedia()
 
     // ─── Cleanup ──────────────────────────────────────────────────────────────
@@ -137,6 +159,23 @@ interface MessageRepository {
     ): EmptyDataResult<DataError>
 
     /**
+     * [sendMessage] for a file of any type with its caption [text] ("" = none): reads it piece by piece
+     * from [open] into the app's storage, inside the app-wide scope, so a closed chat screen can't stop it.
+     * Nothing is stored or sent when it is empty ([DataError.BadRequest]), larger than
+     * [MAX_SENT_FILE_BYTES] ([DataError.PayloadTooLarge]) or not readable ([DataError.Unknown]).
+     * @param fileName name with its ending, as the others see it
+     * Keywords: send, file, document, attachment, caption, upload
+     */
+    suspend fun sendFile(
+        ownId: String,
+        chatId: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        open: () -> RawSource,
+    ): EmptyDataResult<DataError>
+
+    /**
      * [sendMessage] for a recorded voice message: reads the recording at [recordingPath] off the
      * main thread, inside the app-wide scope, so a closed chat screen can't drop it either. The
      * recording is deleted once the message is stored with its own copy.
@@ -154,8 +193,13 @@ interface MessageRepository {
      * A [DataError.isTransient] error stops the run. A message the server rejects for good is
      * dropped and its error goes to [onError], so the user learns it is gone. Any other failure
      * stays queued without a report, because every later run would repeat it.
+     *
+     * Files go after the other messages, in the app scope.
+     * @param waitForFiles whether to return only when they are through too: for a background job, the
+     * system may stop the app once it is done.
+     * Keywords: offline, queue, send, unsent, messages, files, resend
      */
-    suspend fun sendOfflineMessages(ownId: String, onError: suspend (DataError) -> Unit)
+    suspend fun sendOfflineMessages(ownId: String, waitForFiles: Boolean = false, onError: suspend (DataError) -> Unit)
 
     /**
      * Pulls every message change since the stored cursor from the server. Without a cursor (fresh

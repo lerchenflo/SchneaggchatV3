@@ -36,22 +36,30 @@ import kotlin.time.Duration.Companion.seconds
  * reading a successful reply lands in a catch below and comes back as an Error, even though the
  * server already committed the write. Callers that need idempotency rely on their own keys
  * (see `OfflineFirstMessageRepository.sendMessage`) rather than on this helper avoiding the case.
+ * Keywords: network, http, request, call, result, error, safe
  */
 suspend inline fun <reified R> safeNetworkCall(
     loggingRepository: Logger,
     request: String,
     crossinline block: suspend () -> HttpResponse
-): DataResult<R, DataError> {
-    return try {
-        val response = block()
+): DataResult<R, DataError> =
+    catchNetworkErrors(loggingRepository, request) {
+        block().toDataResult(loggingRepository, request) { bodyOrNullIfNoContent() }
+    }
 
-        if (response.status.isSuccess()) {
-            DataResult.Success(response.bodyOrNullIfNoContent())
-        } else {
-            val error = mapHttpStatusToError(response.status.value, response.body<String>())
-            loggingRepository.logRequestFailure(request, error)
-            DataResult.Error(error)
-        }
+/**
+ * Runs [block] and turns an exception thrown by it into a logged error result. The part of
+ * [safeNetworkCall] for a call that has to read its response itself, together with [toDataResult].
+ * Keywords: network, exception, catch, error, result, log
+ */
+@PublishedApi
+internal suspend inline fun <R> catchNetworkErrors(
+    loggingRepository: Logger,
+    request: String,
+    block: () -> DataResult<R, DataError>,
+): DataResult<R, DataError> =
+    try {
+        block()
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive() //Check for cancellation exceptions
 
@@ -59,6 +67,22 @@ suspend inline fun <reified R> safeNetworkCall(
         loggingRepository.logRequestFailure(request, error, cause = e)
         DataResult.Error(error)
     }
+
+/**
+ * What [read] makes of a successful response; an HTTP error status becomes a logged error result,
+ * [read] is not called for it.
+ * Keywords: http, response, status, body, error, result, map
+ */
+@PublishedApi
+internal suspend inline fun <R> HttpResponse.toDataResult(
+    loggingRepository: Logger,
+    request: String,
+    read: HttpResponse.() -> R,
+): DataResult<R, DataError> {
+    if (status.isSuccess()) return DataResult.Success(read())
+    val error = mapHttpStatusToError(status.value, body<String>())
+    loggingRepository.logRequestFailure(request, error)
+    return DataResult.Error(error)
 }
 
 /** The decoded body. A 204 has none: null where [R] allows it (a call that may answer without a body). */
@@ -132,6 +156,7 @@ private fun isNetworkException(e: Exception): Boolean {
 /**
  * Maps an HTTP status code plus the response body to a [DataError]. The body stays in
  * [DataError.debugInfo]; [DataError.message] only gets text a user can read.
+ * Keywords: http, status, code, error, map, response, upload
  */
 @PublishedApi
 internal fun mapHttpStatusToError(statusCode: Int, body: String?): DataError {
@@ -147,6 +172,7 @@ internal fun mapHttpStatusToError(statusCode: Int, body: String?): DataError {
         409 -> DataError.Conflict(message = message, debugInfo = body)
         413 -> DataError.PayloadTooLarge(message = message, debugInfo = body)
         429 -> DataError.TooManyRequests(message = message, debugInfo = body, retryAfter = retryAfter(json))
+        507, 509 -> DataError.UploadRefused(debugInfo = body, errorCode = statusCode)
         in 500..599 -> DataError.ServerError(message = message, debugInfo = body, errorCode = statusCode)
         else -> DataError.Unknown(message = message, debugInfo = body, errorCode = statusCode)
     }

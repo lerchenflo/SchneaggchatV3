@@ -36,6 +36,21 @@ interface MessageRemoteDataSource {
         clientMessageId: String
     ): DataResult<MessageResponse, DataError>
 
+    /**
+     * Uploads the file at [path] (up to 25 MB, read piece by piece) as [fileName], with the caption [text]
+     * ("" = none). [onProgress] gets the sent part, 0 to 1.
+     * Keywords: send, upload, file, message, caption, progress
+     */
+    suspend fun sendFileMessageToServer(
+        chatId: String,
+        path: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        clientMessageId: String,
+        onProgress: (Float) -> Unit,
+    ): DataResult<MessageResponse, DataError>
+
     suspend fun sendPollMessageToServer(chatId: String, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
 
     suspend fun messageSync(since: Long) : DataResult<MessageSyncResponse, DataError>
@@ -62,4 +77,16 @@ interface MessageRemoteDataSource {
     suspend fun getImageForImageMessage(messageId: String) : DataResult<ByteArray, DataError>
 
     suspend fun getAudioForAudioMessage(messageId: String) : DataResult<ByteArray, DataError>
+
+    /**
+     * Downloads the file of a FILE message (up to 25 MB) straight into [fileName] in [directory], which
+     * only exists once it is complete. [onProgress] gets the loaded part, 0 to 1.
+     * Keywords: download, file, message, save, storage, progress
+     */
+    suspend fun downloadFileOfFileMessage(
+        messageId: String,
+        directory: String,
+        fileName: String,
+        onProgress: (Float) -> Unit,
+    ): DataResult<Unit, DataError>
 }

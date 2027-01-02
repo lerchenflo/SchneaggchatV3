@@ -9,6 +9,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.PickedFile
 
 @Stable
 data class ChatState(
@@ -40,6 +41,7 @@ sealed interface ChatAction {
 
     /** [fromCamera]: taken with the in-app camera, so the original also goes into the gallery. */
     data class OnImagesSelected(val results: List<GalleryPhotoResult>, val fromCamera: Boolean = false) : ChatAction
+    data class OnFilesSelected(val files: List<PickedFile>) : ChatAction
     data class OnCreatePoll(val poll: NewPoll) : ChatAction
     data class OnSaveEditedPoll(val poll: NewPoll) : ChatAction
 

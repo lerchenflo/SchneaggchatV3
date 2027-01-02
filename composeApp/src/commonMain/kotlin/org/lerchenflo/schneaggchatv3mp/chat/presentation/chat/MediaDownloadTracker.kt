@@ -16,7 +16,7 @@ import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.media_download_failed
 
 /**
- * Loads the image or voice file of a message the user tapped (older than the auto-download window)
+ * Loads the image, voice message or file of a message the user tapped (older than the auto-download window)
  * and tracks which ones are still loading: the bubbles and the shared content grid show a spinner
  * for them instead of the tap placeholder. One app-wide instance, so every screen shows the same
  * state.
@@ -28,6 +28,9 @@ class MediaDownloadTracker(
 ) {
     private val _downloading = MutableStateFlow<Set<String>>(emptySet())
     val downloading: StateFlow<Set<String>> = _downloading.asStateFlow()
+
+    /** See [MessageRepository.fileProgress]: every file that moves, tapped or not, uploads too. */
+    val fileProgress: StateFlow<Map<String, Float>> = messageRepository.fileProgress
 
     /**
      * Loads the file of [message] now. In the app scope, so leaving the screen does not cancel it; a
@@ -41,6 +44,7 @@ class MediaDownloadTracker(
                 when (message.msgType) {
                     MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
                     MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))
+                    MessageType.FILE -> messageRepository.getFilesForMessageIds(listOf(messageId))
                     else -> return@launchOnMain
                 }
                 val stored = messageRepository.getMessageById(messageId)

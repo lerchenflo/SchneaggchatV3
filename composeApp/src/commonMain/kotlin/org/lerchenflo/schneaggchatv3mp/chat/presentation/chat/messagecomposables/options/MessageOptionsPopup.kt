@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -62,9 +64,15 @@ import schneaggchatv3mp.composeapp.generated.resources.reacted_at
 import schneaggchatv3mp.composeapp.generated.resources.reactions
 import schneaggchatv3mp.composeapp.generated.resources.readers
 import schneaggchatv3mp.composeapp.generated.resources.reply
+import schneaggchatv3mp.composeapp.generated.resources.save
 import schneaggchatv3mp.composeapp.generated.resources.sent_at
+import schneaggchatv3mp.composeapp.generated.resources.share
 import schneaggchatv3mp.composeapp.generated.resources.yes
 
+/**
+ * The long press menu of a message. Which entries show depends on its type, and whether it is an own one.
+ * Keywords: message, menu, options, long press, reply, copy, edit, delete, save, share
+ */
 @Composable
 fun MessageOptionPopup(
     expanded: Boolean,
@@ -80,7 +88,9 @@ fun MessageOptionPopup(
     onEdit: () -> Unit,
     onDetails: () -> Unit,
     onReact: (String) -> Unit,
-    /** A group the own user left: only copy and details, nothing that changes the chat. */
+    onSaveFile: () -> Unit,
+    onShareFile: () -> Unit,
+    /** A group the own user left: only copy, save, share and details, nothing that changes the chat. */
     readOnly: Boolean = false,
     modifier: Modifier = Modifier
 ) {
@@ -159,7 +169,40 @@ fun MessageOptionPopup(
                 )
             }
 
-            if (message.msgType == MessageType.TEXT || message.msgType == MessageType.IMAGE) {
+            val hasText = message.msgType == MessageType.TEXT || message.msgType == MessageType.IMAGE || message.msgType == MessageType.FILE
+
+            // Only once the file is on this device
+            if (message.msgType == MessageType.FILE && !message.mediaPath.isNullOrBlank()) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.save)) },
+                    onClick = {
+                        onSaveFile()
+                        onDismissRequest()
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Save,
+                            contentDescription = null
+                        )
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.share)) },
+                    onClick = {
+                        onShareFile()
+                        onDismissRequest()
+                    },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = null
+                        )
+                    }
+                )
+            }
+
+            // A file mostly has no caption, then there is nothing to copy
+            if (hasText && (message.msgType != MessageType.FILE || message.content.isNotEmpty())) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.copy)) },
                     onClick = {
@@ -180,7 +223,7 @@ fun MessageOptionPopup(
                 //Only a sent poll can be edited: the server does the edit, there is no offline queue for it
                 val isSentPoll = message.msgType == MessageType.POLL && message.id != null && message.poll != null
 
-                if (message.msgType == MessageType.TEXT || message.msgType == MessageType.IMAGE || isSentPoll) {
+                if (hasText || isSentPoll) {
                     DropdownMenuItem(
                         text = { Text(stringResource(Res.string.edit)) },
                         onClick = {

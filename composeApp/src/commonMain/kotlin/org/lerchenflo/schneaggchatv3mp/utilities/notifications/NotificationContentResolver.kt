@@ -5,6 +5,7 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.koin.mp.KoinPlatform
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.wordRes
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
@@ -14,18 +15,15 @@ import org.lerchenflo.schneaggchatv3mp.settings.domain.LanguageSetting
 import org.lerchenflo.schneaggchatv3mp.tags.domain.TagNames
 import org.lerchenflo.schneaggchatv3mp.utilities.device.LanguageService
 import schneaggchatv3mp.composeapp.generated.resources.Res
-import schneaggchatv3mp.composeapp.generated.resources.audio
 import schneaggchatv3mp.composeapp.generated.resources.event_invite_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.friend_birthday_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.friend_birthday_noti_title
-import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_text
 import schneaggchatv3mp.composeapp.generated.resources.live_invite_unknown_text
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_police_area
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar
 import schneaggchatv3mp.composeapp.generated.resources.map_sighting_noti_radar_area
-import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.new_event_noti_title
 import schneaggchatv3mp.composeapp.generated.resources.new_friend_accepted_noti
 import schneaggchatv3mp.composeapp.generated.resources.new_friend_accepted_noti_body
@@ -35,7 +33,6 @@ import schneaggchatv3mp.composeapp.generated.resources.new_message_reaction
 import schneaggchatv3mp.composeapp.generated.resources.notification_fallback_body
 import schneaggchatv3mp.composeapp.generated.resources.own_birthday_noti_body
 import schneaggchatv3mp.composeapp.generated.resources.own_birthday_noti_title
-import schneaggchatv3mp.composeapp.generated.resources.poll
 import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_area
 import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby
 import schneaggchatv3mp.composeapp.generated.resources.public_event_noti_hobby_area
@@ -91,6 +88,7 @@ suspend fun resolveLocalizedContent(
  * Someone reacted to one of our messages. Shows the reactor's profile picture and opens the chat
  * the message lives in ([chatId], null when unknown). Used by the push path and by the socket path
  * (which spots new reactions itself).
+ * Keywords: reaction, emoji, notification, title, body, banner
  */
 suspend fun reactionNotificationContent(
     msgId: String,
@@ -101,15 +99,7 @@ suspend fun reactionNotificationContent(
     emoji: String,
     messageType: MessageType,
 ): NotificationContent {
-    val typeWord = getString(
-        when (messageType) {
-            MessageType.TEXT  -> Res.string.message
-            MessageType.IMAGE -> Res.string.image
-            MessageType.AUDIO -> Res.string.audio
-            MessageType.POLL  -> Res.string.poll
-            MessageType.SYSTEM -> Res.string.message
-        }
-    )
+    val typeWord = getString(messageType.wordRes())
 
     val title = getString(Res.string.new_message_reaction, reactorName, typeWord)
 
@@ -328,7 +318,6 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
             inGroupChat = decoded.inGroupChat,
             senderName = decoded.senderName,
             groupName = decoded.chatName,
-            messageType = decoded.messageType,
             text = decoded.content,
             reaction = decoded.reaction,
         )
@@ -392,8 +381,9 @@ suspend fun resolveFallbackContent(decoded: DecodedNotification): NotificationCo
 
 /**
  * Plain banner for a message or reaction whose normal banner failed, from fields at hand only (no
- * database lookups). Never throws. The socket and the push path share it. [text] shows for TEXT
- * messages and reactions (the emoji); every other type gets the generic body.
+ * database lookups). Never throws. The socket and the push path share it. [text] is the emoji of a
+ * reaction, else the text, caption, poll title or file name; blank shows the generic body.
+ * Keywords: fallback, notification, banner, push, message, reaction, text
  */
 suspend fun messageFallbackContent(
     msgId: String,
@@ -401,7 +391,6 @@ suspend fun messageFallbackContent(
     inGroupChat: Boolean,
     senderName: String,
     groupName: String,
-    messageType: MessageType,
     text: String,
     reaction: Boolean,
 ): NotificationContent {
@@ -418,8 +407,7 @@ suspend fun messageFallbackContent(
             chatId.hashCode().absoluteValue
         },
         title = title,
-        body = text.takeIf { reaction || messageType == MessageType.TEXT }
-            ?.ifBlank { null }
+        body = text.ifBlank { null }
             ?: stringOrEmpty(Res.string.notification_fallback_body),
         chatId = chatId,
         inGroupChat = inGroupChat,

@@ -2,9 +2,12 @@ package org.lerchenflo.schneaggchatv3mp.chat.presentation.chatdetails.sharedcont
 
 import androidx.compose.runtime.Immutable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageFile
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SystemEventMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
+import org.lerchenflo.schneaggchatv3mp.chat.domain.previewText
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 
 /**
  * One image shared in the chat, flattened for the grid. [messageId] is null for a message that has
@@ -35,17 +38,18 @@ data class SharedLinkItem(
 )
 
 /**
- * One message of the MESSAGES tab. [text] is what the row shows as its headline: the text, the poll
- * title or the image caption (empty for audio). [messageId] is null for a message that has not
- * reached the server yet.
+ * One message of the MESSAGES tab. [headline] is its [previewText]; a system message shows its
+ * [systemEvent] instead. [messageId] is null for a message that has not reached the server yet.
  */
 @Immutable
 data class SharedMessageItem(
     val messageId: String?,
     val localPK: Long,
     val type: MessageType,
-    val text: String,
+    val headline: UiText,
     val pictureUrl: String?,
+    /** Name and size of a sent file, null for other types. */
+    val file: MessageFile?,
     val systemEvent: SystemEventMessage?,
     // Names of the people the system event names (empty for other types)
     val systemEventNames: Map<String, UserIdentityName>,

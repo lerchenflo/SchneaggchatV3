@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.InsertDriveFile
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Poll
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,7 +66,6 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ImageViewerDialog
-import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.messageHeadline
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.systemEventText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -74,10 +75,12 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboAnnotationSources
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.rememberComboPlainText
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
+import org.lerchenflo.schneaggchatv3mp.utilities.format.formatFileSize
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToString
 import org.lerchenflo.schneaggchatv3mp.utilities.format.toOpenableUrl
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.copy_link
+import schneaggchatv3mp.composeapp.generated.resources.decimal_separator
 import schneaggchatv3mp.composeapp.generated.resources.download
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
 import schneaggchatv3mp.composeapp.generated.resources.go_to_message
@@ -91,10 +94,12 @@ import schneaggchatv3mp.composeapp.generated.resources.shared_images
 import schneaggchatv3mp.composeapp.generated.resources.shared_links
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_audio
+import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_file
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_image
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_poll
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_system
 import schneaggchatv3mp.composeapp.generated.resources.shared_messages_type_text
+import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.shared_polls_subpoll_count
 
 @Composable
@@ -381,7 +386,11 @@ private fun SharedLinkRow(
     }
 }
 
-/** Picks which message type the MESSAGES tab lists. */
+/**
+ * Picks which message type the MESSAGES tab lists. [MessageType.UNKNOWN] is left out, there is
+ * nothing to see in it.
+ * Keywords: message type, filter, dropdown, shared content, pick
+ */
 @Composable
 private fun MessageTypeDropdown(
     selected: MessageType,
@@ -410,7 +419,7 @@ private fun MessageTypeDropdown(
             expanded = expanded,
             onDismissRequest = { expanded = false }
         ) {
-            MessageType.entries.forEach { type ->
+            MessageType.entries.filter { it != MessageType.UNKNOWN }.forEach { type ->
                 DropdownMenuItem(
                     text = { Text(stringResource(type.labelRes())) },
                     leadingIcon = { Icon(type.icon(), contentDescription = null) },
@@ -454,7 +463,13 @@ private fun SharedMessageRow(
 
     val headline = when (message.type) {
         MessageType.SYSTEM -> message.systemEvent?.let { systemEventText(it, message.systemEventNames) }.orEmpty()
-        else -> messageHeadline(message.type, message.text)
+        else -> message.headline.asString()
+    }
+
+    // The name too when a caption is the headline
+    val fileDetails = message.file?.let { file ->
+        val size = formatFileSize(file.size, stringResource(Res.string.decimal_separator))
+        if (headline == file.name) size else "${file.name} · $size"
     }
 
     val pollDetails = poll?.let {
@@ -482,6 +497,12 @@ private fun SharedMessageRow(
                     ),
                     style = MaterialTheme.typography.bodySmall
                 )
+                if (fileDetails != null) {
+                    Text(
+                        text = fileDetails,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 if (pollDetails != null) {
                     Text(
                         text = pollDetails,
@@ -566,18 +587,30 @@ private fun SharedContentTab.labelRes(): StringResource = when (this) {
     SharedContentTab.MESSAGES -> Res.string.shared_messages
 }
 
+/**
+ * The name of a message type in the filter.
+ * Keywords: message type, label, name, filter
+ */
 private fun MessageType.labelRes(): StringResource = when (this) {
     MessageType.TEXT -> Res.string.shared_messages_type_text
     MessageType.IMAGE -> Res.string.shared_messages_type_image
     MessageType.POLL -> Res.string.shared_messages_type_poll
     MessageType.AUDIO -> Res.string.shared_messages_type_audio
+    MessageType.FILE -> Res.string.shared_messages_type_file
     MessageType.SYSTEM -> Res.string.shared_messages_type_system
+    MessageType.UNKNOWN -> Res.string.message_unknown_type
 }
 
+/**
+ * The icon of a message type in the filter.
+ * Keywords: message type, icon, filter
+ */
 private fun MessageType.icon(): ImageVector = when (this) {
     MessageType.TEXT -> Icons.AutoMirrored.Filled.Message
     MessageType.IMAGE -> Icons.Default.Image
     MessageType.POLL -> Icons.Default.Poll
     MessageType.AUDIO -> Icons.Default.Mic
+    MessageType.FILE -> Icons.AutoMirrored.Filled.InsertDriveFile
     MessageType.SYSTEM -> Icons.Default.Info
+    MessageType.UNKNOWN -> Icons.Default.SystemUpdate
 }

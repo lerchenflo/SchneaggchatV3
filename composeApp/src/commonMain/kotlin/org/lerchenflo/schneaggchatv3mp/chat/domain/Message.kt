@@ -4,21 +4,89 @@ import androidx.compose.runtime.Immutable
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.datetime.todayIn
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import org.jetbrains.compose.resources.StringResource
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
+import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.audio
+import schneaggchatv3mp.composeapp.generated.resources.file
+import schneaggchatv3mp.composeapp.generated.resources.image
+import schneaggchatv3mp.composeapp.generated.resources.message
+import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
+import schneaggchatv3mp.composeapp.generated.resources.poll
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 @Serializable
 data class Reaction(val userId: String, val content: String, val reactedAt: Long = 0L)
 
+/** What kind of content a [Message] carries. The names are the server's, read with [MessageTypeSerializer]. */
+@Serializable(with = MessageTypeSerializer::class)
 enum class MessageType {
     TEXT,
     IMAGE,
     POLL,
     AUDIO,
-    SYSTEM
+
+    /** Any file, see [MessageFile]. */
+    FILE,
+    SYSTEM,
+
+    /** A type only a newer app knows: shown as "Please update the app", never sent. */
+    UNKNOWN;
+
+    companion object {
+        /**
+         * The type the server calls [name], [UNKNOWN] for a name this app does not know.
+         * Keywords: message type, parse, name, server, unknown, fallback
+         */
+        fun fromServerName(name: String): MessageType = entries.firstOrNull { it.name == name } ?: UNKNOWN
+    }
 }
 
+/**
+ * The word for one message of this type, e.g. "image". A filter for many uses its own plural names.
+ * Keywords: message type, word, label, name, image, audio, file, poll
+ */
+fun MessageType.wordRes(): StringResource = when (this) {
+    MessageType.IMAGE -> Res.string.image
+    MessageType.AUDIO -> Res.string.audio
+    MessageType.FILE -> Res.string.file
+    MessageType.POLL -> Res.string.poll
+    MessageType.TEXT, MessageType.SYSTEM, MessageType.UNKNOWN -> Res.string.message
+}
+
+/**
+ * Reads a [MessageType] by its name. A new type of the server becomes [MessageType.UNKNOWN] instead
+ * of an error: one such message would else fail the whole sync page, and with it every later message.
+ */
+object MessageTypeSerializer : KSerializer<MessageType> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: MessageType) = encoder.encodeString(value.name)
+
+    override fun deserialize(decoder: Decoder): MessageType = MessageType.fromServerName(decoder.decodeString())
+}
+
+/**
+ * What the bubble shows of a sent file. The rest sits in fields every [Message] has: the file itself
+ * under [Message.mediaPath], the caption in [Message.content]. Same form on the server and in the database.
+ */
+@Serializable
+data class MessageFile(
+    /** Name with its ending, cleaned by the server. Only for showing, never a path. The ending tells the type. */
+    val name: String,
+    /** In bytes. */
+    val size: Long,
+)
 
 /**
  * Declared @Immutable so Compose can skip recomposing a message row whose content is unchanged
@@ -36,7 +104,9 @@ data class Message(
     var content: String = "",
     var poll: PollMessage? = null,
     var systemEvent: SystemEventMessage? = null,
-    /** File name of the picture (IMAGE) or voice message (AUDIO) on this device, null until it is here. */
+    /** Name and size of a sent file, null for every other message. Stays when the file [mediaExpired]. */
+    val file: MessageFile? = null,
+    /** Name of the picture, voice message or sent file in the app's storage, null until it is here. */
     var mediaPath: String? = null,
 
     /** Null for SYSTEM messages: the server writes them, the actor is in [systemEvent]. */
@@ -63,8 +133,13 @@ data class Message(
      */
     var createdVersion: Long = 0L,
     var clientMessageId: String? = null,
-    /** The server deleted the image / voice file (older than 60 days): never download it again. */
+    /**
+     * The server deleted the content: never download it again. A picture or voice message after 60
+     * days, a file after 5, a [viewOnce] message (text too) after it was opened or 5 days unopened.
+     */
     var mediaExpired: Boolean = false,
+    /** Can be opened only once, then the content is gone. Who opened it: [MessageReader.openedAt]. */
+    val viewOnce: Boolean = false,
 ) {
     fun isPicture(): Boolean = msgType == MessageType.IMAGE
     fun isAudio(): Boolean = msgType == MessageType.AUDIO
@@ -135,6 +210,32 @@ data class Message(
     }
 }
 
+/**
+ * Whether the server refused the upload of this unsent message (daily limit, disk full) less than a day
+ * ago, so it is not tried again yet (user, 2027-01-01): each try sends the whole file. The moment of the
+ * refusal is its [Message.changeDate], which is the same as [Message.sendDate] before.
+ * Keywords: unsent, upload, refused, limit, wait, retry, next day
+ */
+fun Message.waitsAfterRefusal(nowMillis: Long): Boolean {
+    val refusedAt = changeDate.toLongOrNull() ?: return false
+    return !sent && refusedAt > getSendDateAsLong() && nowMillis - refusedAt < 1.days.inWholeMilliseconds
+}
+
+/**
+ * What a message says in one line: the only rule for the chat list, reply quotes, shared content and
+ * notifications. Its text, caption, poll title or file name; without one the word for its type. May
+ * hold raw mentions and links. Not for SYSTEM messages, their text comes from `systemEventText`.
+ * Keywords: message, preview, one line, headline, last message, quote, notification
+ */
+fun Message.previewText(): UiText {
+    val text = poll?.title ?: content.ifBlank { file?.name.orEmpty() }
+    return when (msgType) {
+        MessageType.UNKNOWN -> UiText.StringResourceText(Res.string.message_unknown_type)
+        MessageType.TEXT, MessageType.SYSTEM -> UiText.DynamicString(text)
+        MessageType.IMAGE, MessageType.AUDIO, MessageType.FILE, MessageType.POLL ->
+            if (text.isBlank()) UiText.StringResourceText(msgType.wordRes()) else UiText.DynamicString(text)
+    }
+}
 
 enum class MessageMinimal {
     NONE, FIRST, MIDDLE, LAST

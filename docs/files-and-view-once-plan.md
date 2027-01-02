@@ -1,6 +1,6 @@
 # Files, then view once (`chat-35` + `chat-29`)
 
-Status: approved 2026-12-31, in progress: step 1 (branch `files-view-once`). This is your plan from 27 Dec with today's answers in it. It replaces the draft `docs/view-once-messages-plan.md`; details there stay valid unless something else is written here.
+Status: approved 2026-12-31, in progress: step 5 (branch `files-view-once`). This is your plan from 27 Dec with today's answers in it. It replaces the draft `docs/view-once-messages-plan.md`; details there stay valid unless something else is written here.
 
 ## New today
 - Files are built completely first, then view once.
@@ -13,7 +13,7 @@ Status: approved 2026-12-31, in progress: step 1 (branch `files-view-once`). Thi
 - Before sending it says "Can be downloaded for 5 days". After sending there is no more note about it.
 - Every phone and computer downloads the file by itself, also on mobile data. A tap opens it in another app, "Save" puts it into Downloads (iPhone: Files), "Share" passes it on.
 - The server deletes it after 5 days, the phone keeps it. Whoever was offline longer sees "No longer available".
-- The app never runs a file. It shows the real ending and warns before opening programs (apk, exe, ...).
+- A tap opens every file at once, programs (apk, exe, ...) too, without a warning (user, 2027-01-01). Android: no permission to install an apk from the app (user), it has to be saved first. The bubble always shows the real ending. Save and Share are in the long press menu.
 
 ## View once: pictures, voice, text
 - One "1" button in the input bar for all three. It appears once there is something to send, hidden for files, off again after each send.
@@ -26,17 +26,17 @@ Status: approved 2026-12-31, in progress: step 1 (branch `files-view-once`). Thi
 ## Contract with the server (agreed with its session, 2026-12-31)
 Files:
 - `POST /messages/send/file`, multipart: part `file` (file name in UTF-8 and Content-Type on the part) and part `request` with `messageId` (null), `chatId`, `msgType` "FILE", `content` (caption or "", at most 10000), `answerId`, `clientMessageId`. Answer: the message.
-- Message: `file` with `name`, `size`, `mimeType`, else null. It stays when `mediaExpired` is true, so name and size can still be shown. The server cleans the name. `mimeType` is only what the sender claims: the program warning looks at the ending of the name.
+- Message: `file` with `name`, `size`, `mimeType`, else null. It stays when `mediaExpired` is true, so name and size can still be shown. The server cleans the name. `mimeType` is only what the sender claims, the app goes by the ending of the name.
 - `GET /messages/files/{id}`: always a download (`application/octet-stream`) with Content-Length for the progress. 410 expired, 404 unknown or not visible, 403 `CHAT_NOT_MEMBER`, 400 not a file message.
 - The caption can be edited with `POST /messages/edit`, like an image caption.
 - Deleted by the nightly run after 5 days, so in practice after 5 to 6.
-- Push: `messageType` "FILE", `content` = caption, new optional field `fileName` (proposal, see "Open").
+- Push of a new message: `content` is the text or caption, else the poll's title, else the file's name, else "" (user, 2027-01-01: reuse existing fields, so no `fileName`). `messageType` "FILE" does not say which of them it is, so never store it as the caption. Reactions stay as they are.
 
-Errors (the body is the code as plain text, also for pictures and voice):
+Errors (also for pictures and voice):
 - Too big: 413. Empty file: 400, so check it before sending.
-- 429 with `UPLOAD_DAILY_LIMIT`: 250 MB in 24 hours. The normal rate limit is also 429, but without this body.
-- 507 with `UPLOAD_STORAGE_FULL`: server disk nearly full.
-- After both the offline queue must not retry in a tight loop. A retry with the same `clientMessageId` is never counted twice.
+- 509: daily limit, 250 MB in 24 hours. 429 is only the normal rate limit.
+- 507: server disk nearly full.
+- The status code alone says what happened (user, 2027-01-01). After 507 and 509 the message stays in the chat as not sent, a popup says why, and the app tries it again 24 hours later; also for pictures and voice. Messages after it go on. A retry with the same `clientMessageId` is never counted twice.
 
 View once:
 - `viewOnce` (default false) in the text, image and audio requests and in the message. Always false for files and polls.
@@ -45,9 +45,10 @@ View once:
 - After the deletion: empty `content`, `mediaExpired` true, new version. This also happens to TEXT, so `mediaExpired` is not only about pictures and voice.
 - Push: empty `content` and `viewOnce` true, so the phone can write "Photo, view once".
 
-Open:
-- File name in the push text: the server proposes yes, the user decides.
-- Disk threshold: the server proposes to keep 5 GB free, the user confirms it there.
+Decided since (2027-01-01):
+- The app stores only name and size of a file, the name's ending tells the type. Picture, voice and file share `mediaPath`, caption is `content`.
+- One rule for the one-line preview everywhere: caption, poll title or file name, the type word only without one (`Message.previewText`).
+- The server keeps at least 5 GB of its disk free. Deleting a message does not give its bytes back to the daily limit.
 
 ## Steps: files (max 5 files each, review after each)
 1. **App:** an unknown message type shows "Please update the app" instead of stopping the sync, so later types never cause this again.
@@ -57,7 +58,7 @@ Open:
 5. **App, sending and loading:** next to the voice functions in `OfflineFirstMessageRepository.kt`; offline queue, automatic download, sweep of stray files, longer time limit (today 30 seconds).
 6. **App, platforms:** pick, open, save and share files on Android, iPhone and desktop. Own small picker, no new library.
 7. **App, sending screen:** "File" in `AddMediaMenu.kt`, preview with the 5-day note, size check before the upload.
-8. **App, file bubble:** icon, name, size, progress, warning, "No longer available".
+8. **App, file bubble:** icon, name, size, progress, "No longer available".
 9. **App, everywhere else:** chat list, quote, search, pushes on Android and iPhone, "Files" in shared content. Then you test files on your devices.
 
 ## Steps: view once
@@ -65,7 +66,7 @@ Open:
 11. **App, sending:** `viewOnce` for text, picture and voice, "1" button.
 12. **App, bubble:** blue box, open, vanish, "opened", also after a crash or on a second device.
 13. **App, hide it everywhere:** pushes on Android and iPhone, chat list, quote, search, gallery, shared content.
-14. **Finish:** texts en/de/it, changelog, tour step for the "1" button, compile, merge of the branch.
+14. **Finish:** texts en/de/it, changelog, tour steps for sending files (at the "+" button, shown once, user 2027-01-01) and for the "1" button, compile, merge of the branch.
 
 ## Not in this change
 - Own to-dos for later: voice keeps playing (`chat-39`), "heard" mark (`chat-40`), quick snap (`chat-41`), expiry date (`chat-42`).

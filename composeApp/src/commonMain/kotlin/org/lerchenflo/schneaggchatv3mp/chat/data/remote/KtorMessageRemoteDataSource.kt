@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.data.remote
 
 import io.ktor.client.HttpClient
+import io.ktor.http.ContentType
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
@@ -20,13 +21,17 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.datasource.network.ServerClient
 import org.lerchenflo.schneaggchatv3mp.datasource.network.appendFile
 import org.lerchenflo.schneaggchatv3mp.datasource.network.appendJsonPart
+import org.lerchenflo.schneaggchatv3mp.datasource.network.appendStoredFile
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 import org.lerchenflo.schneaggchatv3mp.datasource.preferences.Preferencemanager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.ImageFileFormat
 
-/** [MessageRemoteDataSource] over Ktor, against the server URL from [Preferencemanager]. */
 private const val INITIAL_LOAD_TIMEOUT_MILLIS = 120_000L
 
+/** Enough for 25 MB at about 0.4 Mbit/s. A connection without any data ends much earlier (socket timeout). */
+private const val FILE_TRANSFER_TIMEOUT_MILLIS = 600_000L
+
+/** [MessageRemoteDataSource] over Ktor, against the server URL from [Preferencemanager]. */
 class KtorMessageRemoteDataSource(
     httpClient: HttpClient,
     preferenceManager: Preferencemanager,
@@ -124,6 +129,36 @@ class KtorMessageRemoteDataSource(
         )
     }
 
+    override suspend fun sendFileMessageToServer(
+        chatId: String,
+        path: String,
+        fileName: String,
+        text: String,
+        answerid: String?,
+        clientMessageId: String,
+        onProgress: (Float) -> Unit,
+    ): DataResult<MessageResponse, DataError> {
+        val messageRequest = MessageRequest(
+            messageId = null,
+            chatId = chatId,
+            msgType = MessageType.FILE,
+            content = text,
+            answerId = answerid,
+            clientMessageId = clientMessageId,
+        )
+
+        return server.safePostMultipart(
+            endpoint = "/messages/send/file",
+            requestTimeoutMillis = FILE_TRANSFER_TIMEOUT_MILLIS,
+            onProgress = onProgress,
+            parts = {
+                // The type is only a claim nobody reads, the ending of the name tells it
+                appendStoredFile(key = "file", path = path, fileName = fileName, contentType = ContentType.Application.OctetStream.toString())
+                appendJsonPart(key = "request", serializer = MessageRequest.serializer(), value = messageRequest)
+            }
+        )
+    }
+
     override suspend fun sendPollMessageToServer(chatId: String, content: PollCreateRequest, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError> {
         val pollRequest = PollMessageRequest(
             chatId = chatId,
@@ -199,6 +234,21 @@ class KtorMessageRemoteDataSource(
     override suspend fun getAudioForAudioMessage(messageId: String) : DataResult<ByteArray, DataError> {
         return server.safeGet(
             endpoint = "/messages/audios/$messageId"
+        )
+    }
+
+    override suspend fun downloadFileOfFileMessage(
+        messageId: String,
+        directory: String,
+        fileName: String,
+        onProgress: (Float) -> Unit,
+    ): DataResult<Unit, DataError> {
+        return server.safeDownload(
+            endpoint = "/messages/files/$messageId",
+            directory = directory,
+            fileName = fileName,
+            requestTimeoutMillis = FILE_TRANSFER_TIMEOUT_MILLIS,
+            onProgress = onProgress,
         )
     }
 }

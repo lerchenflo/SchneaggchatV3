@@ -18,6 +18,7 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.SendMessageContent.TextContent
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeAppVersion
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeChatRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeErrorChannel
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeEventRepository
@@ -28,6 +29,7 @@ import org.lerchenflo.schneaggchatv3mp.fakes.FakeNotifier
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePermissionManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakePictureManager
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeSettingsRepository
+import org.lerchenflo.schneaggchatv3mp.fakes.FakeShareUtils
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.fakes.FakeUserRepository
 import org.lerchenflo.schneaggchatv3mp.testutil.MainDispatcherRule
@@ -99,6 +101,8 @@ class ChatViewModelTest {
             // No test records or plays, so the folder is never touched
             voiceFiles = VoiceMessageFiles(directory = "test-voice-files"),
             mediaDownloadTracker = MediaDownloadTracker(messageRepository, errorChannel, ApplicationScope()),
+            shareUtils = FakeShareUtils(),
+            appVersion = FakeAppVersion(),
             chatId = CHAT_ID,
         )
     )

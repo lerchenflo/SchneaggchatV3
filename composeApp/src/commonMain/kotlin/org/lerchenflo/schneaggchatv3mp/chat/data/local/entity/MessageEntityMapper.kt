@@ -13,6 +13,7 @@ fun MessageWithReaders.toMessage(): Message = this.messageEntity.toMessage(
 /**
  * Entity -> domain. [readers] defaults to empty for callers that read a message without its relation,
  * e.g. the chat selector's last message preview.
+ * Keywords: message, entity, domain, map, convert, database, row
  */
 fun MessageEntity.toMessage(readers: List<MessageReader> = emptyList()): Message = Message(
     localPK = this.localPK,
@@ -21,6 +22,7 @@ fun MessageEntity.toMessage(readers: List<MessageReader> = emptyList()): Message
     content = this.content,
     poll = this.poll,
     systemEvent = this.systemEvent,
+    file = this.file,
     mediaPath = this.mediaPath,
     senderId = this.senderId,
     chatId = this.chatId,
@@ -40,9 +42,13 @@ fun MessageEntity.toMessage(readers: List<MessageReader> = emptyList()): Message
     createdVersion = this.createdVersion,
     clientMessageId = this.clientMessageId,
     mediaExpired = this.mediaExpired,
+    viewOnce = this.viewOnce,
 )
 
-/** Domain -> entity */
+/**
+ * Domain -> entity, with a row per reader.
+ * Keywords: message, domain, entity, map, convert, database, save
+ */
 fun Message.toEntity(): MessageWithReaders = MessageWithReaders(
     messageEntity = MessageEntity(
         localPK = this.localPK,
@@ -51,6 +57,7 @@ fun Message.toEntity(): MessageWithReaders = MessageWithReaders(
         content = this.content,
         poll = this.poll,
         systemEvent = this.systemEvent,
+        file = this.file,
         mediaPath = this.mediaPath,
         senderId = this.senderId,
         chatId = this.chatId,
@@ -68,25 +75,33 @@ fun Message.toEntity(): MessageWithReaders = MessageWithReaders(
         createdVersion = this.createdVersion,
         clientMessageId = this.clientMessageId,
         mediaExpired = this.mediaExpired,
+        viewOnce = this.viewOnce,
     ),
     readers = this.readers.map { reader ->
         reader.toEntity()
     }
 )
 
-
-
+/**
+ * Entity -> domain.
+ * Keywords: reader, entity, domain, map, convert, read, opened
+ */
 fun MessageReaderEntity.toMessageReader(): MessageReader = MessageReader(
     readerEntryId = this.readerEntryId,
     messageId = this.messageId,
     readerId = this.readerID,
-    readDate = this.readDate
+    readDate = this.readDate,
+    openedAt = this.openedAt,
 )
 
-/** Domain -> entity */
+/**
+ * Domain -> entity.
+ * Keywords: reader, domain, entity, map, convert, read, opened
+ */
 fun MessageReader.toEntity(): MessageReaderEntity = MessageReaderEntity(
     readerEntryId = this.readerEntryId,
     messageId = this.messageId,
     readerID = this.readerId,
-    readDate = this.readDate
+    readDate = this.readDate,
+    openedAt = this.openedAt,
 )

@@ -106,17 +106,19 @@ interface MessageLocalDataSource {
     /** True while at least one message is not sent yet. */
     fun hasUnsentMessagesFlow(): Flow<Boolean>
 
-    suspend fun getImageMessages(): List<Message>
+    /**
+     * The messages of [type] the user can see, in the chats the own user is still in.
+     * Keywords: messages, type, media, pictures, voice, files, shown
+     */
+    suspend fun getShownMessagesOfType(type: MessageType): List<Message>
 
-    suspend fun getAudioMessages(): List<Message>
-
-    /** Ids of the picture and voice messages that are not deleted. */
+    /** Ids of the picture, voice and file messages that are not deleted. */
     suspend fun getMediaMessageIds(): Set<String>
 
-    /** Local numbers of every picture and voice message (an unsent one's file is named by it). */
+    /** Local numbers of every picture, voice and file message (an unsent one's file is named by it). */
     suspend fun getMediaMessageLocalPKs(): Set<Long>
 
-    /** Every picture and voice message of one chat, whatever its state. */
+    /** Every picture, voice and file message of one chat, whatever its state. */
     suspend fun getMediaMessagesOfChat(chatId: String): List<Message>
 
     suspend fun getMessageById(id: String): Message?

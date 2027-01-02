@@ -134,6 +134,10 @@ sealed interface DecodedNotification {
 }
 
 object PayloadDecoder {
+    /**
+     * The notification in a push's [data] fields, null for an unknown `_class` or a missing id.
+     * Keywords: decode, push, payload, notification, firebase, fields
+     */
     fun decode(data: Map<String, String>): DecodedNotification? {
         return when (data["_class"]) {
             "message" -> {
@@ -141,8 +145,7 @@ object PayloadDecoder {
                 DecodedNotification.Message(
                     msgId = data["msgId"] ?: return null,
                     senderName = data["senderName"] ?: "",
-                    messageType = runCatching { MessageType.valueOf(data["messageType"] ?: "") }
-                        .getOrDefault(MessageType.TEXT),
+                    messageType = data["messageType"]?.ifBlank { null }?.let { MessageType.fromServerName(it) } ?: MessageType.TEXT,
                     chatId = data["chatId"]?.ifBlank { null },
                     // An unreadable type: only a GROUP chat has a name
                     chatType = ChatType.entries.firstOrNull { it.name == data["chatType"] }
