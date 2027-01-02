@@ -56,6 +56,7 @@ internal class ToneGenerator(private val tone: Tone, private val sound: Sound, s
     private val heldSeconds = sound.length * secondsPerStep
     private val frequency = frequencyOf(sound.pitch)
     private val copies = WaveCopies(tone, frequency)
+    private val partials = PartialSum(tone.partials, frequency)
     private val isBass = tone == Tone.BASS || tone == Tone.GROWL
 
     // A bass keeps its overtones with one filter, the others get two in a row
@@ -96,6 +97,7 @@ internal class ToneGenerator(private val tone: Tone, private val sound: Sound, s
     private fun updateControls(seconds: Double) {
         bend = bendAt(seconds)
         level = tone.envelope.run { heldLoudness + (1 - heldLoudness) * exp(-(seconds - attack) / decay) }
+        partials.fadeTo(seconds)
         val lowPass = tone.lowPass ?: return
         opening = if (tone == Tone.GROWL) swingAt(seconds) else exp(-seconds / lowPass.decay)
         val cutoff = (lowPass.base + lowPass.opening * opening * (0.4 + 0.6 * sound.strength)) * sound.brightness * sound.brightness + frequency * 0.8
@@ -129,10 +131,19 @@ internal class ToneGenerator(private val tone: Tone, private val sound: Sound, s
     }
 
     private fun addInnerSample(seconds: Double) {
-        if (tone.wave == Wave.BELL) copies.ring(frequency, seconds) else copies.advance(bend, opening)
+        when (tone.wave) {
+            Wave.PARTIALS -> return addToBothSides(shaped(partials.sampleAt(seconds), leftFilters))
+            Wave.BELL -> copies.ring(frequency, seconds)
+            else -> copies.advance(bend, opening)
+        }
         if (isBass) bassPhase += frequency * bend / INNER_RATE
         leftHalving.add(shaped(copies.left, leftFilters))
         rightHalving.add(shaped(copies.right, rightFilters))
+    }
+
+    private fun addToBothSides(sample: Double) {
+        leftHalving.add(sample)
+        rightHalving.add(sample)
     }
 
     /**
@@ -238,6 +249,29 @@ private class WaveCopies(private val tone: Tone, frequency: Double) {
 
     private companion object {
         const val PULSE_WIDTH = 0.25
+    }
+}
+
+/** The pure tones of a soft instrument added up. */
+private class PartialSum(private val partials: List<Partial>, private val frequency: Double) {
+    private val gains = DoubleArray(partials.size)
+
+    /**
+     * Sets how loud each tone still is after some [seconds].
+     * Keywords: partials, overtones, decay, fade, loudness
+     */
+    fun fadeTo(seconds: Double) {
+        for (index in gains.indices) gains[index] = partials[index].loudness * exp(-seconds / partials[index].decay)
+    }
+
+    /**
+     * Gives the sum of all tones at a moment of the note.
+     * Keywords: partials, sum, sine, additive, sample
+     */
+    fun sampleAt(seconds: Double): Double {
+        var sum = 0.0
+        for (index in gains.indices) sum += gains[index] * Sine.at(frequency * partials[index].multiple * seconds)
+        return sum
     }
 }
 

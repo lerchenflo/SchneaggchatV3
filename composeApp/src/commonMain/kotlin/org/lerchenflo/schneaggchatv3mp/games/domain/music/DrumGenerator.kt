@@ -15,7 +15,7 @@ internal val Drum.room: Double
     get() = when (this) {
         Drum.KICK -> 0.0
         Drum.HARD_KICK -> 0.02
-        Drum.HAT, Drum.OPEN_HAT, Drum.SWELL -> 0.12
+        Drum.HAT, Drum.OPEN_HAT, Drum.SWELL, Drum.BRUSH -> 0.12
         Drum.TOM -> 0.25
         Drum.SNARE, Drum.CRASH, Drum.RISER -> 0.30
         Drum.CLAP -> 0.35
@@ -106,6 +106,7 @@ internal class DrumGenerator(private val drum: Drum, sound: Sound, variant: Int,
         Drum.HAT -> 0.5 * brightNoise(side) * exp(-seconds / 0.016)
         Drum.OPEN_HAT -> 0.5 * brightNoise(side) * exp(-seconds / 0.07)
         Drum.CRASH -> noiseAboveLow(side) * exp(-seconds / 0.55)
+        Drum.BRUSH -> 0.5 * brightNoise(side) * exp(-seconds / 0.05) * (seconds / 0.02).coerceAtMost(1.0)
         Drum.BOOM -> tanh(1.8 * sin(turn)) * exp(-seconds / 0.45) + 1.6 * lowNoise(side, 0.08) * exp(-seconds / 0.3)
         Drum.SWELL -> noiseAboveLow(side) * progress.pow(4)
         Drum.RISER -> riserAt(progress, side)

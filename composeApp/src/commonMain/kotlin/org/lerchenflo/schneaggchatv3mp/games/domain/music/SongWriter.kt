@@ -15,7 +15,7 @@ private const val MAX_GLIDE = 7
  * Notes are written as name and octave ("F#4"), a chord as its notes ("E3 G3 B3"), a melody as "note:steps" ("E4:3 -:1", - is a rest,
  * | only separates the bars for the reader). Everything is played [transposedBy] semitones higher, except the toms.
  */
-class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, private val gain: Double, private val transposedBy: Int = 0) {
+class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, private val gain: Double, private val transposedBy: Int = 0, private val swing: Double = 0.0) {
     private val notes = LinkedHashMap<Pair<Instrument, Double>, MutableList<Note>>()
 
     /**
@@ -26,6 +26,7 @@ class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, pri
         beatsPerMinute = beatsPerMinute,
         barCount = barCount,
         gain = gain,
+        swing = swing,
         voices = notes.map { (voice, notes) -> Voice(voice.first, loudness = voice.second, notes.sortedBy { it.start }) },
     )
 
@@ -43,6 +44,16 @@ class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, pri
             }
             previousPitch = step.pitch
         }
+    }
+
+    /**
+     * Plays a tune on all layers of a drop: in front, an octave lower, and with the [chords] (one per bar) under every note.
+     * Keywords: melody, lead, layers, drop, chords, loud
+     */
+    fun layeredMelody(bar: Int, chords: List<String>, melody: String) {
+        melody(Tone.LEAD, 0.40, bar, melody, hold = 0.88)
+        melody(Tone.LOW_LEAD, 0.20, bar, melody, raisedBy = -OCTAVE, hold = 0.8)
+        chordsUnderMelody(0.15, bar, chords, melody, hold = 0.85)
     }
 
     /**
@@ -69,9 +80,9 @@ class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, pri
      * Plays one [roots] note per bar in the rhythm of [pattern]: step to the semitones above the root.
      * Keywords: bass, bassline, rhythm, pattern, root
      */
-    fun bass(loudness: Double, bar: Int, roots: List<String>, pattern: List<Pair<Int, Int>>) {
+    fun bass(loudness: Double, bar: Int, roots: List<String>, pattern: List<Pair<Int, Int>>, tone: Tone = Tone.BASS, length: Double = 0.85) {
         roots.forEachIndexed { index, root ->
-            pattern.forEach { (step, raisedBy) -> add(Tone.BASS, loudness, bar + index, step, Sound(pitch = pitchOf(root) + raisedBy, length = 0.85)) }
+            pattern.forEach { (step, raisedBy) -> add(tone, loudness, bar + index, step, Sound(pitch = pitchOf(root) + raisedBy, length = length)) }
         }
     }
 
@@ -86,6 +97,16 @@ class SongWriter(private val beatsPerMinute: Int, private val barCount: Int, pri
                 val strength = if (step % STEPS_PER_BEAT == 0) 0.78 else 0.44
                 add(Tone.ARPEGGIO, loudness, bar + index, step, Sound(pitch = pitches[order[step % order.size]], length = 0.8, strength = strength))
             }
+        }
+    }
+
+    /**
+     * Picks single notes out of each bar's chord: [pattern] holds the step and the place of the note in the chord.
+     * Keywords: pick, chord, broken, accompaniment, pattern
+     */
+    fun pickedChords(tone: Tone, loudness: Double, bar: Int, chords: List<String>, pattern: List<Pair<Int, Int>>, length: Double = 2.0) {
+        chords.forEachIndexed { index, chord ->
+            pattern.forEach { (step, place) -> add(tone, loudness, bar + index, step, Sound(pitch = pitchesOf(chord)[place], length = length)) }
         }
     }
 

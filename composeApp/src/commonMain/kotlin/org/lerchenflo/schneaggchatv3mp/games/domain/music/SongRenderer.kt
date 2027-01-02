@@ -72,9 +72,18 @@ class SongRenderer(private val song: Song) {
         is Drum -> voice.notes.mapIndexed { index, note -> placedDrum(instrument, voice.loudness, note, variant = index % DRUM_VARIANTS) }
     }
 
+    /**
+     * Gives the sample a note starts at, with the swing of the song.
+     * Keywords: start, swing, groove, sample, note
+     */
+    private fun sampleStartOf(note: Note): Int {
+        val delay = if (note.start % STEPS_PER_BEAT == STEPS_PER_BEAT / 2) song.swing else 0.0
+        return ((note.start + delay) * samplesPerStep).toInt()
+    }
+
     private fun placedTone(tone: Tone, loudness: Double, note: Note) = PlacedNote(
         key = tone to note.sound,
-        start = (note.start * samplesPerStep).toInt(),
+        start = sampleStartOf(note),
         size = sizeOf(tone, note.sound, secondsPerStep),
         gain = (loudness * note.sound.strength).toFloat(),
         room = tone.room.toFloat(),
@@ -89,7 +98,7 @@ class SongRenderer(private val song: Song) {
         val sound = note.sound.copy(strength = 1.0)
         return PlacedNote(
             key = Triple(drum, sound, variant),
-            start = (note.start * samplesPerStep).toInt(),
+            start = sampleStartOf(note),
             size = sizeOf(drum, sound, secondsPerStep),
             gain = (loudness * note.sound.strength).toFloat(),
             room = drum.room.toFloat(),

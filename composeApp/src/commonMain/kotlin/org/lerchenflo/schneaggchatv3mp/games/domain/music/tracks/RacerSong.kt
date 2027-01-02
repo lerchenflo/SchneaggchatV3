@@ -81,7 +81,5 @@ private fun SongWriter.dropWithAnswer(bar: Int) {
  */
 private fun SongWriter.loudMelody(bar: Int, melody: String) {
     danceBeat(bar)
-    melody(Tone.LEAD, 0.40, bar, melody, hold = 0.88)
-    melody(Tone.LOW_LEAD, 0.20, bar, melody, raisedBy = -12, hold = 0.8)
-    chordsUnderMelody(0.15, bar, CHORDS, melody, hold = 0.85)
+    layeredMelody(bar, CHORDS, melody)
 }
