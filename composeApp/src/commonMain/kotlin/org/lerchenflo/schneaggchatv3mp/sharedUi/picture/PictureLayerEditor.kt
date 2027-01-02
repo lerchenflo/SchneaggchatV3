@@ -20,7 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
-import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.maxLengthReject
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Check
@@ -271,7 +271,7 @@ private fun PictureTextInput(
                     state = rememberSyncedTextFieldState(text.text) {
                         onLayerChange(layer.withText(index, text.copy(text = it)))
                     },
-                    inputTransformation = InputTransformation.maxLength(PictureLayer.MAX_TEXT_LENGTH),
+                    inputTransformation = InputTransformation.maxLengthReject(PictureLayer.MAX_TEXT_LENGTH),
                     lineLimits = TextFieldLineLimits.SingleLine,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
