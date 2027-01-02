@@ -139,6 +139,10 @@ class FakeMessageRepository : MessageRepository {
 
     override suspend fun getFilesForMessageIds(ids: List<String>) = fileRequests.record(ids)
 
+    override suspend fun openViewOnce(messageId: String): DataResult<Message?, DataError> = DataResult.Success(null)
+
+    override fun closeViewOnce(opened: Collection<Message>) = Unit
+
     override suspend fun fetchMissingMessageMedia() {
         fetchMissingMediaCalls.record(Unit)
         onFetchMissingMessageMedia()

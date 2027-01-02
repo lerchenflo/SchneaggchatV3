@@ -59,6 +59,20 @@ class MediaDownloadTracker(
         }
     }
 
+    /**
+     * Runs [load] for message [messageId] while its bubble shows as loading.
+     * @return what [load] returned, null without running it when the message is loading already
+     * Keywords: loading, spinner, message, once, tap, track
+     */
+    suspend fun <T> whileLoading(messageId: String, load: suspend () -> T): T? {
+        if (!start(messageId)) return null
+        return try {
+            load()
+        } finally {
+            finish(messageId)
+        }
+    }
+
     /** Marks [messageId] as loading; false if it already was. */
     private fun start(messageId: String): Boolean {
         var started = false

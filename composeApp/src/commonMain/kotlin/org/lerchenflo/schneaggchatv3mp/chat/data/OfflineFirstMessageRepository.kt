@@ -212,6 +212,7 @@ class OfflineFirstMessageRepository(
                 is DataResult.Success<ByteArray> -> {
                     // Read before the path is stored, so the saver sees whether this is the first download
                     val storedMessage = messageLocalDataSource.getMessageById(messageId)
+                    if (storedMessage?.isViewOnceGone == true) return@forEach // Opened while it loaded
                     val filepath = pictureManager.savePictureToStorage(picture.data, savefilename)
 
                     messageLocalDataSource.updateMediaPath(messageId, savefilename)
@@ -230,6 +231,7 @@ class OfflineFirstMessageRepository(
             when (val audio = mediaDownloadThrottle.download { messageRemoteDataSource.getAudioForAudioMessage(messageId) }.trackConnectivity()) {
                 is DataResult.Error<*> -> onMediaDownloadError(messageId, audio.error, "Audio")
                 is DataResult.Success<ByteArray> -> {
+                    if (messageLocalDataSource.getMessageById(messageId)?.isViewOnceGone == true) return@forEach // Opened while it loaded
                     voiceFiles.save(savefilename, audio.data)
                     // Persist the bare filename, not the absolute container path: on iOS the
                     // container UUID in an absolute path changes across reinstalls/updates and
@@ -388,6 +390,102 @@ class OfflineFirstMessageRepository(
         MessageType.IMAGE -> pictureManager.checkImageExists(mediaPath.orEmpty())
         MessageType.AUDIO, MessageType.FILE -> voiceFiles.exists(mediaPath.orEmpty())
         else -> false
+    }
+
+    // ─── View once ────────────────────────────────────────────────────────────
+
+    override suspend fun openViewOnce(messageId: String): DataResult<Message?, DataError> {
+        // externalScope: once the server noted it, the content must leave the device even if the screen closes
+        return externalScope.async {
+            val message = withMediaFile(messageId)
+            when {
+                message == null || message.isViewOnceGone -> DataResult.Success(null)
+                message.msgType != MessageType.TEXT && !message.hasMediaFile() -> DataResult.Error(
+                    if (SessionCache.isOnline()) DataError.Unknown(debugInfo = "File of view-once message $messageId not loaded")
+                    else DataError.NoInternetConnection
+                )
+                else -> openLoadedViewOnce(messageId, message)
+            }
+        }.await()
+    }
+
+    /**
+     * The stored message, with its picture or voice file downloaded if it was missing and can be loaded.
+     * Keywords: message, media, file, download, view once
+     */
+    private suspend fun withMediaFile(messageId: String): Message? {
+        val stored = messageLocalDataSource.getMessageById(messageId) ?: return null
+        if (stored.mediaExpired || stored.hasMediaFile()) return stored
+        when (stored.msgType) {
+            MessageType.IMAGE -> getPicturesForMessageIds(listOf(messageId))
+            MessageType.AUDIO -> getAudiosForMessageIds(listOf(messageId))
+            else -> return stored
+        }
+        return messageLocalDataSource.getMessageById(messageId)
+    }
+
+    /**
+     * Tells the server that [message] was opened. Its file is copied first: storing the server's answer
+     * deletes the message's own one.
+     * Keywords: open, view once, server, copy, file
+     */
+    private suspend fun openLoadedViewOnce(messageId: String, message: Message): DataResult<Message?, DataError> {
+        val opened = try {
+            message.copy(mediaPath = copyForViewing(messageId, message))
+        } catch (e: Exception) {
+            // Storage full or file not readable: not opened, so nothing is lost
+            currentCoroutineContext().ensureActive()
+            loggingRepository.logWarning("View-once message $messageId not copied for viewing: ${e.message}")
+            return DataResult.Error(DataError.Unknown(debugInfo = e.message))
+        }
+        return when (val response = messageRemoteDataSource.openMessage(messageId).trackConnectivity()) {
+            is DataResult.Success -> {
+                applyWriteResponse(response.data)
+                DataResult.Success(opened)
+            }
+            is DataResult.Error -> {
+                deleteViewingCopy(opened)
+                if (response.error.errorCode == HTTP_GONE) {
+                    messageLocalDataSource.markMediaExpired(messageId)
+                    DataResult.Success(null)
+                } else {
+                    response
+                }
+            }
+        }
+    }
+
+    /**
+     * Copies the picture or voice file of [message] to a name of its own ([OPENED_MEDIA_PREFIX]). Throws when
+     * the file can't be read or written.
+     * @return the name of the copy, null for a text
+     * Keywords: copy, picture, voice, file, view once, opened
+     */
+    private suspend fun copyForViewing(messageId: String, message: Message): String? {
+        val storedName = message.mediaPath.orEmpty()
+        return when (message.msgType) {
+            MessageType.IMAGE -> "$OPENED_MEDIA_PREFIX$messageId$PICTURE_FILE_NAME".also { copyName ->
+                val picture = checkNotNull(pictureManager.loadPictureFromStorage(storedName)) { "Picture not readable" }
+                pictureManager.savePictureToStorage(picture, copyName)
+            }
+            MessageType.AUDIO -> "$OPENED_MEDIA_PREFIX$messageId$VOICEMSG_FILE_NAME".also { copyName ->
+                voiceFiles.save(copyName, voiceFiles.readBytes(storedName))
+            }
+            else -> null
+        }
+    }
+
+    override fun closeViewOnce(opened: Collection<Message>) {
+        externalScope.launch { opened.forEach { deleteViewingCopy(it) } }
+    }
+
+    /**
+     * Deletes the file [copyForViewing] made for [opened].
+     * Keywords: delete, file, view once, opened, picture, voice
+     */
+    private suspend fun deleteViewingCopy(opened: Message) {
+        val copyName = opened.mediaPath?.takeIf { it.startsWith(OPENED_MEDIA_PREFIX) } ?: return
+        if (opened.msgType == MessageType.IMAGE) pictureManager.deletePicture(copyName) else voiceFiles.delete(copyName)
     }
 
     // ─── Cleanup ──────────────────────────────────────────────────────────────

@@ -34,7 +34,11 @@ class ReceivedImageGallerySaver(
         settingsRepository.getReceivedImagesGalleryStart()
     }
 
-    /** [storedMessage] is the row as it was before the download; [filePath] the downloaded picture. */
+    /**
+     * Copies a received picture into the phone's gallery if the user wants that, never a view-once one.
+     * [storedMessage] is the row as it was before the download; [filePath] the downloaded picture.
+     * Keywords: gallery, save, received, picture, image, copy
+     */
     suspend fun saveIfWanted(storedMessage: Message, filePath: String) {
         if (!shouldSave(storedMessage)) return
         val result = pictureManager.saveToGallery(filePath, "Schneaggchat_${storedMessage.id}")
@@ -48,6 +52,7 @@ class ReceivedImageGallerySaver(
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return false
         return appVersion.isMobile() &&
             message.senderId != ownId &&
+            !message.viewOnce &&
             message.mediaPath.isNullOrBlank() &&
             settingsRepository.getSaveReceivedImagesToGalleryFlow().first() &&
             message.getSendDateAsLong() >= settingsRepository.getReceivedImagesGalleryStart()

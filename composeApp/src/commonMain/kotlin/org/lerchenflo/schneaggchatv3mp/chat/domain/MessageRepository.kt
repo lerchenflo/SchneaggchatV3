@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.io.RawSource
 import org.lerchenflo.schneaggchatv3mp.app.domain.DataError
+import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 
@@ -75,6 +76,25 @@ interface MessageRepository {
      * Keywords: missing, media, download, pictures, voice, files
      */
     suspend fun fetchMissingMessageMedia()
+
+    // ─── View once ────────────────────────────────────────────────────────────
+
+    /**
+     * Opens a [Message.viewOnce] message of somebody else: loads its file if it is missing, tells the server,
+     * and only then gives its content out. Needs a connection; on an error it stays unopened. From then on the
+     * stored message is empty on every own device, so only the returned copy still has the text and the file:
+     * hand it to [closeViewOnce] when it is no longer shown.
+     * @return the message with its content, null when it was opened or deleted already
+     * Keywords: open, view once, content, show, picture, voice, text
+     */
+    suspend fun openViewOnce(messageId: String): DataResult<Message?, DataError>
+
+    /**
+     * Deletes the files of [opened] messages that [openViewOnce] returned. Returns at once, runs in the app
+     * scope, so a closing screen can call it.
+     * Keywords: close, view once, delete, file, vanish
+     */
+    fun closeViewOnce(opened: Collection<Message>)
 
     // ─── Cleanup ──────────────────────────────────────────────────────────────
 
