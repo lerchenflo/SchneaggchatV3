@@ -120,6 +120,15 @@ class DataStoreSettingsRepository(
         }
     }
 
+    override fun getQuickSnapFlow(): Flow<Boolean> = preferencemanager.getQuickSnapFlow()
+
+    override suspend fun setQuickSnap(value: Boolean) {
+        outliveCaller {
+            preferencemanager.saveQuickSnap(value)
+            settingsRemoteDataSource.updateSettings(UserSettingsRequest(quickSnap = value)).trackConnectivity()
+        }
+    }
+
     override fun getThemeFlow(): Flow<ThemeSetting> {
         return preferencemanager.getThemeFlow()
     }

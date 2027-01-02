@@ -33,6 +33,7 @@ class FakeSettingsRepository : SettingsRepository {
     val useMd = MutableStateFlow(false)
     val devSettings = MutableStateFlow(false)
     val highlightTodaysMessageTimestamp = MutableStateFlow(true)
+    val quickSnap = MutableStateFlow(false)
     val theme = MutableStateFlow(ThemeSetting.SYSTEM)
     val language = MutableStateFlow(LanguageSetting.SYSTEM)
     val mergeMapLocations = MutableStateFlow(false)
@@ -87,6 +88,11 @@ class FakeSettingsRepository : SettingsRepository {
     override fun getHighlightTodaysMessageTimestampFlow(): Flow<Boolean> = highlightTodaysMessageTimestamp
     override suspend fun setHighlightTodaysMessageTimestamp(value: Boolean) {
         highlightTodaysMessageTimestamp.value = value
+    }
+
+    override fun getQuickSnapFlow(): Flow<Boolean> = quickSnap
+    override suspend fun setQuickSnap(value: Boolean) {
+        quickSnap.value = value
     }
 
     override fun getThemeFlow(): Flow<ThemeSetting> = theme

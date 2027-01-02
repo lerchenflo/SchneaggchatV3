@@ -30,6 +30,10 @@ class AppearanceSettingsViewModel(
     var highlightTodaysMessageTimestamp by mutableStateOf(true)
         private set
 
+    /** Whether the chats show the quick snap button. */
+    var quickSnap by mutableStateOf(false)
+        private set
+
     var selectedTheme by mutableStateOf(ThemeSetting.SYSTEM)
         private set
 
@@ -62,6 +66,15 @@ class AppearanceSettingsViewModel(
                 }
                 .collect { value ->
                     highlightTodaysMessageTimestamp = value
+                }
+        }
+        viewModelScope.launch { // Quick snap
+            settingsRepository.getQuickSnapFlow()
+                .catch { exception ->
+                    loggingRepository.logWarning("Problem getting quick snap setting: ${exception.message}")
+                }
+                .collect { value ->
+                    quickSnap = value
                 }
         }
         viewModelScope.launch { // Theme
@@ -113,6 +126,16 @@ class AppearanceSettingsViewModel(
     fun updateHighlightTodaysMessageTimestamp(newValue: Boolean){
         viewModelScope.launch {
             settingsRepository.setHighlightTodaysMessageTimestamp(newValue)
+        }
+    }
+
+    /**
+     * Turns the quick snap button in the chats on or off.
+     * Keywords: quick snap, camera, view once, setting, switch
+     */
+    fun updateQuickSnap(newValue: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setQuickSnap(newValue)
         }
     }
 

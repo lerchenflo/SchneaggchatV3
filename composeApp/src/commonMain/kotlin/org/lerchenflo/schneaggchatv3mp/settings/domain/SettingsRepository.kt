@@ -33,6 +33,18 @@ interface SettingsRepository {
     fun getHighlightTodaysMessageTimestampFlow(): Flow<Boolean>
     suspend fun setHighlightTodaysMessageTimestamp(value: Boolean)
 
+    /**
+     * Whether the chats show the quick snap button: an extra camera button, its photo goes out as view once.
+     * Keywords: quick snap, camera, view once, setting, flow
+     */
+    fun getQuickSnapFlow(): Flow<Boolean>
+
+    /**
+     * Turns the quick snap button on or off, here and on the user's other devices.
+     * Keywords: quick snap, camera, view once, setting, save, sync
+     */
+    suspend fun setQuickSnap(value: Boolean)
+
     fun getThemeFlow(): Flow<ThemeSetting>
     suspend fun setThemeSetting(theme: ThemeSetting)
 

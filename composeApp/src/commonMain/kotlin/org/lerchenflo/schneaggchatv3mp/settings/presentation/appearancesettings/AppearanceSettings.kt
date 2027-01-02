@@ -7,6 +7,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +40,8 @@ import schneaggchatv3mp.composeapp.generated.resources.language
 import schneaggchatv3mp.composeapp.generated.resources.language_sel_desc
 import schneaggchatv3mp.composeapp.generated.resources.markdownInfo
 import schneaggchatv3mp.composeapp.generated.resources.markdown_24px
+import schneaggchatv3mp.composeapp.generated.resources.quick_snap
+import schneaggchatv3mp.composeapp.generated.resources.quick_snap_info
 import schneaggchatv3mp.composeapp.generated.resources.theme
 import schneaggchatv3mp.composeapp.generated.resources.theme_sel_desc
 import schneaggchatv3mp.composeapp.generated.resources.useMarkdown
@@ -159,6 +162,17 @@ fun AppearanceSettings(
                 switchchecked = appearanceSettingsViewModel.highlightTodaysMessageTimestamp,
                 onSwitchChange = { appearanceSettingsViewModel.updateHighlightTodaysMessageTimestamp(it) },
                 icon = Icons.Default.Schedule
+            )
+
+            HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
+
+            // Extra camera button in the chats, its photo can only be viewed once
+            SettingsSwitch(
+                titletext = stringResource(Res.string.quick_snap),
+                infotext = stringResource(Res.string.quick_snap_info),
+                switchchecked = appearanceSettingsViewModel.quickSnap,
+                onSwitchChange = { appearanceSettingsViewModel.updateQuickSnap(it) },
+                icon = Icons.Default.PhotoCamera
             )
 
             HorizontalDivider(Modifier, DividerDefaults.Thickness, DividerDefaults.color)
