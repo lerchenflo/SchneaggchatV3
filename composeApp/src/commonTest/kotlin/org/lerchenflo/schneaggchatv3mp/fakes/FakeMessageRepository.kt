@@ -139,7 +139,7 @@ class FakeMessageRepository : MessageRepository {
 
     override suspend fun getFilesForMessageIds(ids: List<String>) = fileRequests.record(ids)
 
-    override suspend fun openViewOnce(messageId: String): DataResult<Message?, DataError> = DataResult.Success(null)
+    override suspend fun openViewOnce(messageId: String, stillWanted: () -> Boolean): DataResult<Message?, DataError> = DataResult.Success(null)
 
     override fun closeViewOnce(opened: Collection<Message>) = Unit
 

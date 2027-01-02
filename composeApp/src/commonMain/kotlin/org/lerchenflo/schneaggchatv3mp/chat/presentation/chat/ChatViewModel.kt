@@ -812,29 +812,60 @@ class ChatViewModel(
      */
     private val openedViewOnce = MutableStateFlow<Map<String, Message>>(emptyMap())
 
+    /** A view-once picture is being opened. Only one at a time: there is one full screen, a second would replace it. */
+    private var openingViewOncePicture = false
+
+    /** The opened view-once files that are being saved to the device: [onCleared] must not delete them meanwhile. */
+    private val savingViewOnce = mutableSetOf<Message>()
+
     /**
      * Opens a view-once message: a picture full screen, a text, voice message or file in its bubble. A file is
      * also saved to the device at once (user, 2027-01-02). A second tap while it loads does nothing; offline or
-     * on an error there is a popup and it stays closed.
+     * on an error there is a popup and it stays closed, also when the chat was left before it was loaded.
      * Keywords: open, view once, tap, picture, text, voice, file, save
      */
     private fun openViewOnce(message: Message) {
         val messageId = message.id ?: return
+        val isPicture = message.isPicture()
+        if (isPicture && (openingViewOncePicture || state.value.viewOncePicture != null)) return
+        if (isPicture) openingViewOncePicture = true
         // App scope: when the chat closes meanwhile, the opened file still has to be deleted
         applicationScope.launchOnMain {
-            val result = mediaDownloadTracker.whileLoading(messageId) { messageRepository.openViewOnce(messageId) }
-                ?: return@launchOnMain
-            val opened = (result.reportErrorTo(errorChannel) as? DataResult.Success)?.data ?: return@launchOnMain
-            val chatOpen = viewModelScope.isActive
-            when {
-                !chatOpen -> Unit
-                opened.isPicture() -> _state.update { it.copy(viewOncePicture = opened) }
-                else -> openedViewOnce.update { it + (messageId to opened) }
+            try {
+                val result = mediaDownloadTracker.whileLoading(messageId) {
+                    messageRepository.openViewOnce(messageId) {
+                        // A file is saved anyway, everything else would be gone without being seen
+                        message.msgType == MessageType.FILE || viewModelScope.isActive
+                    }
+                } ?: return@launchOnMain
+                val opened = (result.reportErrorTo(errorChannel) as? DataResult.Success)?.data ?: return@launchOnMain
+                showOpenedViewOnce(messageId, opened)
+            } finally {
+                if (isPicture) openingViewOncePicture = false
             }
-            // Also when the chat was left during a long download: there is no second one
-            if (opened.msgType == MessageType.FILE) saveFile(opened)
-            if (!chatOpen) messageRepository.closeViewOnce(listOf(opened))
         }
+    }
+
+    /**
+     * Shows the [opened] view-once message and saves it when it is a file. Its file is deleted at once when the
+     * chat was left meanwhile, else when the chat or the picture closes.
+     * Keywords: show, view once, opened, picture, file, save, delete
+     */
+    private suspend fun showOpenedViewOnce(messageId: String, opened: Message) {
+        when {
+            !viewModelScope.isActive -> Unit
+            opened.isPicture() -> _state.update { it.copy(viewOncePicture = opened) }
+            else -> openedViewOnce.update { it + (messageId to opened) }
+        }
+        if (opened.msgType == MessageType.FILE) {
+            savingViewOnce += opened
+            try {
+                saveFile(opened)
+            } finally {
+                savingViewOnce -= opened
+            }
+        }
+        if (!viewModelScope.isActive) messageRepository.closeViewOnce(listOf(opened))
     }
 
     /**
@@ -1263,7 +1294,7 @@ class ChatViewModel(
         saveDraft()
         voiceRecording.release()
         voicePlayback.release()
-        messageRepository.closeViewOnce(openedViewOnce.value.values + listOfNotNull(state.value.viewOncePicture))
+        messageRepository.closeViewOnce(openedViewOnce.value.values - savingViewOnce + listOfNotNull(state.value.viewOncePicture))
     }
 
 }

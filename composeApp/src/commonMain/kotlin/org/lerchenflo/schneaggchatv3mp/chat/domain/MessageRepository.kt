@@ -84,10 +84,11 @@ interface MessageRepository {
      * and only then gives its content out. Needs a connection; on an error it stays unopened. From then on the
      * stored message is empty on every own device, so only the returned copy still has the text and the file:
      * hand it to [closeViewOnce] when it is no longer shown.
-     * @return the message with its content, null when it was opened or deleted already
+     * @param stillWanted asked right before the server is told, loading can take long: false leaves the message unopened
+     * @return the message with its content, null when it was opened or deleted already or is not [stillWanted]
      * Keywords: open, view once, content, show, picture, voice, text
      */
-    suspend fun openViewOnce(messageId: String): DataResult<Message?, DataError>
+    suspend fun openViewOnce(messageId: String, stillWanted: () -> Boolean): DataResult<Message?, DataError>
 
     /**
      * Deletes the files of [opened] messages that [openViewOnce] returned. Returns at once, runs in the app

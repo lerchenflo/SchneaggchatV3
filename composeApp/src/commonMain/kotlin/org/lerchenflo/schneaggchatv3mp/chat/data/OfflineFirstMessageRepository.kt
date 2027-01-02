@@ -42,6 +42,7 @@ import org.lerchenflo.schneaggchatv3mp.app.domain.DataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.EmptyDataResult
 import org.lerchenflo.schneaggchatv3mp.app.domain.Logger
 import org.lerchenflo.schneaggchatv3mp.app.domain.asEmptyDataResult
+import org.lerchenflo.schneaggchatv3mp.app.domain.isNetworkerror
 import org.lerchenflo.schneaggchatv3mp.app.domain.isTransient
 import org.lerchenflo.schneaggchatv3mp.app.domain.rejectsForGood
 import org.lerchenflo.schneaggchatv3mp.app.domain.onSuccess
@@ -92,6 +93,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotificati
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import kotlin.uuid.ExperimentalUuidApi
@@ -396,7 +398,7 @@ class OfflineFirstMessageRepository(
 
     // ─── View once ────────────────────────────────────────────────────────────
 
-    override suspend fun openViewOnce(messageId: String): DataResult<Message?, DataError> {
+    override suspend fun openViewOnce(messageId: String, stillWanted: () -> Boolean): DataResult<Message?, DataError> {
         // externalScope: once the server noted it, the content must leave the device even if the screen closes
         return externalScope.async {
             val message = withMediaFile(messageId)
@@ -406,7 +408,7 @@ class OfflineFirstMessageRepository(
                     if (SessionCache.isOnline()) DataError.Unknown(debugInfo = "File of view-once message $messageId not loaded")
                     else DataError.NoInternetConnection
                 )
-                else -> openLoadedViewOnce(messageId, message)
+                else -> openLoadedViewOnce(messageId, message, stillWanted)
             }
         }.await()
     }
@@ -428,11 +430,15 @@ class OfflineFirstMessageRepository(
     }
 
     /**
-     * Tells the server that [message] was opened. Its file is copied first: storing the server's answer
-     * deletes the message's own one.
+     * Tells the server that [message] was opened, unless it is not [stillWanted] any more. Its file is copied
+     * first: storing the server's answer deletes the message's own one.
      * Keywords: open, view once, server, copy, file
      */
-    private suspend fun openLoadedViewOnce(messageId: String, message: Message): DataResult<Message?, DataError> {
+    private suspend fun openLoadedViewOnce(
+        messageId: String,
+        message: Message,
+        stillWanted: () -> Boolean,
+    ): DataResult<Message?, DataError> {
         val opened = try {
             message.copy(mediaPath = copyForViewing(messageId, message))
         } catch (e: Exception) {
@@ -441,7 +447,11 @@ class OfflineFirstMessageRepository(
             loggingRepository.logWarning("View-once message $messageId not copied for viewing: ${e.message}")
             return DataResult.Error(DataError.Unknown(debugInfo = e.message))
         }
-        return when (val response = messageRemoteDataSource.openMessage(messageId).trackConnectivity()) {
+        if (!stillWanted()) {
+            deleteViewingCopy(opened)
+            return DataResult.Success(null)
+        }
+        return when (val response = reportOpened(messageId)) {
             is DataResult.Success -> {
                 applyWriteResponse(response.data)
                 DataResult.Success(opened)
@@ -455,6 +465,25 @@ class OfflineFirstMessageRepository(
                     response
                 }
             }
+        }
+    }
+
+    /**
+     * Tells the server that message [messageId] was opened. Without a usable answer it may have noted it all
+     * the same, and the content would be lost unseen, so it is asked again: a repeated call changes nothing.
+     * Not when the device was offline already, then the popup comes at once.
+     * Keywords: open, view once, server, retry, repeat, timeout
+     */
+    private suspend fun reportOpened(messageId: String): DataResult<MessageResponse, DataError> {
+        var triesLeft = if (SessionCache.isOnline()) OPEN_TRIES else 1
+        while (true) {
+            val response = messageRemoteDataSource.openMessage(messageId).trackConnectivity()
+            triesLeft--
+            val answered = response is DataResult.Success ||
+                response is DataResult.Error && !response.error.isNetworkerror() &&
+                response.error !is DataError.ServerError && response.error !is DataError.SerializationError
+            if (answered || triesLeft <= 0) return response
+            delay(OPEN_RETRY_PAUSE)
         }
     }
 
@@ -1439,6 +1468,10 @@ class OfflineFirstMessageRepository(
 
 /** Status of a media download whose file the server deleted (media retention, 60 days). */
 private const val HTTP_GONE = 410
+
+/** How often the server is told that a view-once message was opened while no answer comes, and the pause between. */
+private const val OPEN_TRIES = 3
+private val OPEN_RETRY_PAUSE = 1.seconds
 
 /** How long files rest after a run that could not upload or download all of them. */
 private val FILE_RETRY_PAUSE = 1.minutes
