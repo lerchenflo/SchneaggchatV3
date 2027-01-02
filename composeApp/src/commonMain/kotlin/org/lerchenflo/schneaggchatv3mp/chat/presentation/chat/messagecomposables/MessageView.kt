@@ -54,6 +54,8 @@ fun MessageView(
     isAboutMe: Boolean = false,
     onAction: (MessageAction) -> Unit = {},
     playbackProgress: StateFlow<VoicePlaybackState>? = null,
+    /** A received voice message the own user has not heard yet: shows a dot. */
+    notHeard: Boolean = false,
 )
 {
    val spaceAfterMessage = if(minimal == MessageMinimal.FIRST || minimal == MessageMinimal.MIDDLE) 1.dp else 6.dp
@@ -145,6 +147,7 @@ fun MessageView(
                     voters = voters,
                     onAction = onAction,
                     playbackProgress = playbackProgress,
+                    notHeard = notHeard,
                     ownId = ownId
                 )
             }

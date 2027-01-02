@@ -131,6 +131,7 @@ class FakeSettingsRepository : SettingsRepository {
         saveReceivedImagesToGallery.value = value
     }
     override suspend fun getReceivedImagesGalleryStart(): Long = receivedImagesGalleryStart
+    override suspend fun getHeardMarksStart(): Long = 0L
 
     override fun getMapStyleSettingFlow(): Flow<MapStyleSetting> = mapStyle
     override suspend fun setMapStyleSetting(style: MapStyleSetting) {

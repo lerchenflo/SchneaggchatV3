@@ -158,6 +158,8 @@ class GlobalViewModel(
 
         NotificationManager.initialize()
         showLateRefusals()
+        // Sets it at the first start of a version that knows it, not only when the first chat opens
+        viewModelScope.launch { settingsRepository.getHeardMarksStart() }
 
         //A chat on screen - just opened, or the app came back with it open - has its notifications
         //dismissed, messages and reactions alike. Deliberately not tied to marking it read: a chat

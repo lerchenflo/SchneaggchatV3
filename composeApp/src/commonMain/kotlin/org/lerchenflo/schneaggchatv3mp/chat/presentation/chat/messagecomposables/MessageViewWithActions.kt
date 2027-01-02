@@ -62,6 +62,8 @@ fun MessageViewWithActions(
     /** Reaction toggled by a double tap - the first quick reaction, null when the list is empty. */
     doubleTapReaction: String? = null,
     playbackProgress: StateFlow<VoicePlaybackState>? = null,
+    /** A received voice message the own user has not heard yet: shows a dot. */
+    notHeard: Boolean = false,
     modifier: Modifier = Modifier
         .fillMaxWidth()
 ){
@@ -157,6 +159,7 @@ fun MessageViewWithActions(
                 isAboutMe = isAboutMe,
                 onAction = onAction,
                 playbackProgress = playbackProgress,
+                notHeard = notHeard,
                 ownId = ownId
             )
         }

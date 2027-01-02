@@ -10,6 +10,7 @@ import io.github.lerchenflo.voicemessages.VoicePlaybackState
 import io.github.lerchenflo.voicemessages.VoiceRecordingController
 import io.github.lerchenflo.voicemessages.VoiceRecordingState
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -139,7 +140,10 @@ class ChatViewModel(
     }
 
     // Voice messages: playback of one message at a time and the recording of the unsent draft
-    private val voicePlayback = VoicePlaybackController()
+    private val voicePlayback = VoicePlaybackController(
+        // App scope: the chat can be left right after the end
+        onFinished = { messageId -> applicationScope.launch { messageRepository.markHeard(messageId) } }
+    )
     private val voiceRecording = VoiceRecordingController(
         files = voiceFiles,
         playback = voicePlayback,
@@ -1068,6 +1072,9 @@ class ChatViewModel(
         .distinctUntilChanged()
         .flatMapLatest { userIds -> userIdentityRepository.observeUsers(userIds) }
 
+    /** Read once per chat screen, it only changes with a logout. */
+    private val heardMarksStart = viewModelScope.async(start = CoroutineStart.LAZY) { settingsRepository.getHeardMarksStart() }
+
     /**
      * Transform message flow to display items with pre-resolved sender names.
      */
@@ -1090,6 +1097,7 @@ class ChatViewModel(
                 newMessagesBoundaryId = newMessagesBoundary?.messageId,
                 ownId = SessionCache.requireLoggedIn()?.userId.orEmpty(),
                 ownTagIds = ownTagIds,
+                heardMarksStart = heardMarksStart.await(),
                 nameText = userIdentityNameText(),
             )
         }

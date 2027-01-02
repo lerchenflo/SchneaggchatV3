@@ -1,14 +1,27 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.audio
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.MicOff
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import io.github.lerchenflo.voicemessages.VoiceMessageFiles
 import io.github.lerchenflo.voicemessages.VoicePlaybackState
 import io.github.lerchenflo.voicemessages.ui.VoiceMessagePlayer
@@ -17,6 +30,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
@@ -25,6 +39,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_voice
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_voice
+import schneaggchatv3mp.composeapp.generated.resources.voice_message_not_heard
 import schneaggchatv3mp.composeapp.generated.resources.voice_message_pause
 import schneaggchatv3mp.composeapp.generated.resources.voice_message_play
 import schneaggchatv3mp.composeapp.generated.resources.voice_message_position
@@ -32,6 +47,8 @@ import schneaggchatv3mp.composeapp.generated.resources.voice_message_position
 /**
  * A voice message bubble: the library's player row for the stored file. [playbackProgress] is
  * null where nothing plays (previews, reply and option popups); the row then shows the length only.
+ * [notHeard] adds a dot at the end, until the message was played to its end.
+ * Keywords: voice, audio, message, bubble, player, heard, dot
  */
 @Composable
 fun AudioMessageContentView(
@@ -41,6 +58,7 @@ fun AudioMessageContentView(
     myMessage: Boolean = false,
     onAction: (MessageAction) -> Unit = {},
     playbackProgress: StateFlow<VoicePlaybackState>? = null,
+    notHeard: Boolean = false,
     voiceFiles: VoiceMessageFiles = koinInject(),
     mediaDownloadTracker: MediaDownloadTracker = koinInject(),
 ) {
@@ -77,17 +95,46 @@ fun AudioMessageContentView(
         return
     }
 
-    VoiceMessagePlayer(
-        id = messageId,
-        filePath = filePath,
-        playback = playback,
-        texts = voiceMessagePlayerTexts(),
-        onPlay = { onAction(MessageAction.PlayAudio(messageId = messageId, audioPath = fileName)) },
-        onPause = { onAction(MessageAction.PauseAudio()) },
-        onSeek = { position -> onAction(MessageAction.SeekAudio(messageId = messageId, position = position)) },
-        color = color,
-        modifier = modifier.fillMaxWidth(),
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        VoiceMessagePlayer(
+            id = messageId,
+            filePath = filePath,
+            playback = playback,
+            texts = voiceMessagePlayerTexts(),
+            onPlay = { onAction(MessageAction.PlayAudio(messageId = messageId, audioPath = fileName)) },
+            onPause = { onAction(MessageAction.PauseAudio()) },
+            onSeek = { position -> onAction(MessageAction.SeekAudio(messageId = messageId, position = position)) },
+            color = color,
+            modifier = Modifier.weight(1f),
+        )
+        if (notHeard) NotHeardDot(color = color)
+    }
+}
+
+/**
+ * Marks a received voice message that was not heard yet.
+ * Keywords: voice, heard, unheard, dot, mark, new
+ */
+@Composable
+private fun NotHeardDot(color: Color) {
+    val description = stringResource(Res.string.voice_message_not_heard)
+    Box(
+        modifier = Modifier
+            .padding(horizontal = 6.dp)
+            .size(8.dp)
+            .background(color = color, shape = CircleShape)
+            .semantics { contentDescription = description }
     )
+}
+
+@Preview
+@Composable
+private fun NotHeardDotPreview() {
+    SchneaggchatTheme {
+        Surface(color = MaterialTheme.colorScheme.secondaryContainer) {
+            NotHeardDot(color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 /** Screen reader texts of the voice message player, shared by the bubble and the draft in the input bar. */

@@ -205,6 +205,10 @@ class DataStoreSettingsRepository(
         preferencemanager.getReceivedImagesGalleryStart()
             ?: Clock.System.now().toEpochMilliseconds().also { preferencemanager.saveReceivedImagesGalleryStart(it) }
 
+    override suspend fun getHeardMarksStart(): Long =
+        preferencemanager.getHeardMarksStart()
+            ?: Clock.System.now().toEpochMilliseconds().also { preferencemanager.saveHeardMarksStart(it) }
+
     override fun getMapStyleSettingFlow(): Flow<MapStyleSetting> {
         return preferencemanager.getMapStyleSettingFlow()
     }

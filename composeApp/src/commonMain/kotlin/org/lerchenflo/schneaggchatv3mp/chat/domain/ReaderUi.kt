@@ -14,4 +14,6 @@ data class ReaderUi(
     val name: String,
     val picturePath: String,
     val readAtMillis: Long,
+    /** When they heard this voice message to its end, null = not yet or another kind of message. */
+    val heardAtMillis: Long? = null,
 )

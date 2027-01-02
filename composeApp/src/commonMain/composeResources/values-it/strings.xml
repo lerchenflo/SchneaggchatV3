@@ -524,6 +524,7 @@
     <string name="message_details">Dettagli messaggio</string>
     <string name="readers">Lettori</string>
     <string name="read_at_time">letto %1$s</string>
+    <string name="heard_at_time">ascoltato %1$s</string>
     <string name="no_readers">Nessuno lo ha ancora letto</string>
     <string name="reactions">Reazioni</string>
     <string name="no_reactions">Ancora nessuna reazione</string>
@@ -564,6 +565,8 @@
     <string name="media_download_failed">Download non riuscito. Controlla la connessione e riprova.</string>
     <string name="voice_message_pause">Metti in pausa il messaggio vocale</string>
     <string name="voice_message_position">Posizione del messaggio vocale</string>
+    <string name="voice_message_heard_by">Ascoltato da</string>
+    <string name="voice_message_not_heard">Non ancora ascoltato</string>
     <string name="voice_message_recording_level">Livello di registrazione</string>
     <string name="open_chat">Apri chat</string>
     <string name="make_admin">Rendi Admin</string>

@@ -60,6 +60,8 @@ fun MessageContent(
     voters: Map<String, UserIdentity> = emptyMap(),
     onAction: (MessageAction) -> Unit = {},
     playbackProgress: StateFlow<VoicePlaybackState>? = null,
+    /** A received voice message the own user has not heard yet: shows a dot. */
+    notHeard: Boolean = false,
 ){
     //Farbiger kasten
     Box(
@@ -127,7 +129,8 @@ fun MessageContent(
                             myMessage = mymessage,
                             useMD = useMD,
                             onAction = onAction,
-                            playbackProgress = playbackProgress
+                            playbackProgress = playbackProgress,
+                            notHeard = notHeard,
                         )
                     }
 

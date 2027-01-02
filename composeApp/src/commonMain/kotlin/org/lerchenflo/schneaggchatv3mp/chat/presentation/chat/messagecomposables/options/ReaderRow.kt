@@ -16,10 +16,13 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ReaderUi
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ProfilePictureView
 import org.lerchenflo.schneaggchatv3mp.utilities.format.millisToTimeDateOrYesterday
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.heard_at_time
 import schneaggchatv3mp.composeapp.generated.resources.read_at_time
 
 /**
- * One row in the message details dialog's readers list: avatar, reader name and read time.
+ * One row in the message details dialog's readers list: avatar, reader name, read time, and when they heard it
+ * for a voice message.
+ * Keywords: reader, row, details, read, heard, time
  */
 @Composable
 fun ReaderRow(reader: ReaderUi) {
@@ -42,6 +45,13 @@ fun ReaderRow(reader: ReaderUi) {
             if (reader.readAtMillis > 0L) {
                 Text(
                     text = stringResource(Res.string.read_at_time, millisToTimeDateOrYesterday(reader.readAtMillis)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            reader.heardAtMillis?.let { heardAt ->
+                Text(
+                    text = stringResource(Res.string.heard_at_time, millisToTimeDateOrYesterday(heardAt)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

@@ -48,6 +48,8 @@ class MessageDisplayMapper {
         ownId: String,
         /** The own user's tags: a `@tag` mention of one of them makes the message about the own user. */
         ownTagIds: Set<String>,
+        /** Epoch millis, see `SettingsRepository.getHeardMarksStart`. */
+        heardMarksStart: Long = 0L,
         /** Shown text of a resolved name (see `userIdentityNameText`). */
         nameText: (UserIdentityName?) -> String,
     ): List<MessageDisplayItem> {
@@ -123,6 +125,7 @@ class MessageDisplayMapper {
                     name = resolveName(reader.readerId),
                     picturePath = picturePathFor(reader.readerId),
                     readAtMillis = reader.getReadDateAsLong(),
+                    heardAtMillis = reader.openedAt.takeIf { message.isAudio() && !message.viewOnce },
                 )
             }
 
@@ -185,6 +188,8 @@ class MessageDisplayMapper {
                     replySender = replyMessage?.let { senderInfoFor(it.senderId) },
                     isAboutMe = message.isAboutUser(ownId, ownTagIds, replyMessage, chatType),
                     viewOnceOpened = message.viewOnceOpened(chatType, members, ownId),
+                    notHeard = message.isAudio() && !message.viewOnce && !message.myMessage &&
+                        currentDateLong >= heardMarksStart && !message.isOpenedById(ownId),
                 )
             )
 

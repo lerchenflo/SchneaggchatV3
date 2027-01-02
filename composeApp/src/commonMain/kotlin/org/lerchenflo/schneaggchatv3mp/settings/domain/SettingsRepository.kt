@@ -73,6 +73,13 @@ interface SettingsRepository {
      */
     suspend fun getReceivedImagesGalleryStart(): Long
 
+    /**
+     * Epoch millis from which received voice messages show that they were not heard yet: nobody noted it for
+     * older ones (user, 2027-01-02). Set to now on the first call, and again by a logout.
+     * Keywords: voice, heard, start, time, old messages
+     */
+    suspend fun getHeardMarksStart(): Long
+
     fun getMapStyleSettingFlow(): Flow<MapStyleSetting>
     suspend fun setMapStyleSetting(style: MapStyleSetting)
 

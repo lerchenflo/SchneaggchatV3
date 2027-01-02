@@ -37,7 +37,12 @@ sealed class MessageDisplayItem {
         val isAboutMe: Boolean = false,
         /** Who opened it so far, only for an own sent view-once message that is not gone yet. */
         val viewOnceOpened: ViewOnceOpened? = null,
-    ) : MessageDisplayItem()
+        /** A received voice message the own user has not heard to its end yet. */
+        val notHeard: Boolean = false,
+    ) : MessageDisplayItem() {
+        /** Who heard this own voice message to its end, empty for every other message. */
+        val heardBy: List<ReaderUi> = if (message.myMessage) resolvedReaderList.filter { it.heardAtMillis != null } else emptyList()
+    }
 
     /**
      * A date divider to separate messages by day.

@@ -144,6 +144,7 @@ class Preferencemanager(
         val MAP_SIGHTING_PUSH = booleanPreferencesKey("map_sighting_push")
         val SAVE_RECEIVED_IMAGES_TO_GALLERY = booleanPreferencesKey("save_received_images_to_gallery")
         val RECEIVED_IMAGES_GALLERY_START = longPreferencesKey("received_images_gallery_start")
+        val HEARD_MARKS_START = longPreferencesKey("heard_marks_start")
         // By name, so removing a style later only resets the users who had it (user, 2026-12-10)
         val MAP_STYLE = stringPreferencesKey("map_style_name")
         val PINNED_CHATS = stringPreferencesKey("pinned_chats")
@@ -328,6 +329,20 @@ class Preferencemanager(
 
     suspend fun getReceivedImagesGalleryStart(): Long? =
         prefs.data.first()[PrefsKeys.RECEIVED_IMAGES_GALLERY_START]
+
+    /**
+     * Voice messages sent before this moment never get the "not heard yet" dot.
+     * Keywords: voice, heard, start, time, save
+     */
+    suspend fun saveHeardMarksStart(epochMillis: Long) {
+        prefs.edit { it[PrefsKeys.HEARD_MARKS_START] = epochMillis }
+    }
+
+    /**
+     * See [saveHeardMarksStart], null until first set.
+     * Keywords: voice, heard, start, time, read
+     */
+    suspend fun getHeardMarksStart(): Long? = prefs.data.first()[PrefsKeys.HEARD_MARKS_START]
 
     // Pinned friends first in the map's friends bar
     suspend fun saveSortMapUsersByPinned(value: Boolean) {

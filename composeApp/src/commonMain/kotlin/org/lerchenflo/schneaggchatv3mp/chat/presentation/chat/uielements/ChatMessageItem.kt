@@ -25,6 +25,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceOpened
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.HeardBar
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.MessageViewWithActions
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.options.DeleteMessageAlert
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.options.MessageDetailsDialog
@@ -83,10 +84,12 @@ fun ChatMessageItem(
                 onAction = onAction,
                 doubleTapReaction = quickReactions.firstOrNull().takeUnless { readOnly },
                 playbackProgress = playbackProgress,
+                notHeard = item.notHeard,
                 voters = item.resolvedVoters,
                 ownId = ownId
             )
             item.viewOnceOpened?.let { ViewOnceStatus(it) }
+            if (item.heardBy.isNotEmpty()) HeardBar(item.heardBy)
         }
 
         var showDeleteAlert by remember { mutableStateOf(false) }

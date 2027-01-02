@@ -86,7 +86,7 @@ Decided since (2027-01-01):
 Left: Vori texts, device tests, merge of the branch.
 
 ## Not in this change
-- Own to-dos: keep a view-once picture (`chat-49`), "heard" mark (`chat-40`), voice keeps playing (`chat-39`), expiry date (`chat-42`).
+- Own to-dos: keep a view-once picture (`chat-49`), voice keeps playing (`chat-39`), expiry date (`chat-42`).
 - Also not: in groups "only the first one can open it", a push to the sender when it is opened, a timer, sharing files into the app from other apps, PDF preview, playing videos, screenshot protection.
 
 ## Easy to get wrong
