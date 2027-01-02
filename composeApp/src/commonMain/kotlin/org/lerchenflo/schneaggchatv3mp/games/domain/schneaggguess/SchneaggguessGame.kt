@@ -20,6 +20,8 @@ data class SchneaggguessPhoto(
     val compassAngle: Double? = null,
     /** Mapillary's corrected camera rotation, only sent when the camera was tilted enough to level the photo: see PanoramaView. */
     val rotation: List<Double>? = null,
+    /** The same photo in full size, several MB: swapped in for [url] once it is loaded. Also stops working at [urlExpiresAt]. */
+    val originalUrl: String? = null,
 )
 
 @Serializable

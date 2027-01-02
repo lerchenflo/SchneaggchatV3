@@ -30,7 +30,7 @@ import kotlin.math.tan
 
 /** Of the longer side of the view, so an upright phone sees much too; more would bend the edges a lot. */
 private const val MAX_FIELD_OF_VIEW = 110f
-private const val MIN_FIELD_OF_VIEW = 35f
+private const val MIN_FIELD_OF_VIEW = 20f
 
 /** Stops just before straight up / down, where turning left and right would spin around one point. */
 private const val MAX_PITCH = 85f

@@ -167,6 +167,7 @@ fun GuessRound.toPhoto(result: GuessRoundResult? = null) = SchneaggguessPhoto(
     panorama = photo.panorama,
     compassAngle = photo.compassAngle,
     rotation = photo.rotation,
+    originalUrl = photo.originalUrl,
 )
 
 sealed interface GuessLiveAction {

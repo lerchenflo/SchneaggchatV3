@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import coil3.PlatformContext
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CompassButton
@@ -53,17 +55,33 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 private const val PANORAMA_MAX_WIDTH = 4096
 private const val PANORAMA_MAX_HEIGHT = 2048
 
-/** Loads a photo for code that draws it itself; null when it can't be loaded. */
-typealias SchneaggguessPhotoLoader = suspend (SchneaggguessPhoto) -> ImageBitmap?
+/** Loads the photo at a url for code that draws it itself; null when it can't be loaded. */
+typealias SchneaggguessPhotoLoader = suspend (url: String) -> ImageBitmap?
 
-/** One photo as a bitmap, through the image cache; null when it can't be loaded. */
-suspend fun PictureManager.loadSchneaggguessPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
-    loadRemoteImageBitmap(context, photo.url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+/**
+ * The photo at [url] as a bitmap, through the image cache; null when it can't be loaded.
+ * Keywords: load, photo, picture, bitmap, url, cache
+ */
+suspend fun PictureManager.loadSchneaggguessPhoto(context: PlatformContext, url: String): ImageBitmap? =
+    loadRemoteImageBitmap(context, url, PANORAMA_MAX_WIDTH, PANORAMA_MAX_HEIGHT)
+
+/** One after the other, so the next round's sharp photo never slows down the one on the screen. */
+private val sharpPhotoDownload = Mutex()
+
+/**
+ * The sharp version of [photo]; null when there is none or it can't be loaded, the normal one then stays.
+ * Keywords: load, photo, sharp, original, quality, download
+ */
+private suspend fun SchneaggguessPhotoLoader.loadSharp(photo: SchneaggguessPhoto): ImageBitmap? {
+    val originalUrl = photo.originalUrl ?: return null
+    return sharpPhotoDownload.withLock { invoke(originalUrl) }
+}
 
 /**
  * The round's photo with the photographer credit that opens it on mapillary.com (CC BY-SA) and a
  * compass when its direction is known. A 360° photo opens in the look-around view, any other
- * photo is shown as Mapillary delivers it, fitted and zoomable (pinch, mouse wheel).
+ * photo is shown as Mapillary delivers it, fitted and zoomable (pinch, mouse wheel). The sharp version
+ * replaces it as soon as it is loaded, the view stays where it is.
  * [loadAttempt] changes on Retry, so the photo is requested again. [compassAlignment] is the corner
  * of the compass and the '360°' chip.
  */
@@ -95,14 +113,7 @@ fun SchneaggguessPhotoView(
                         onLoadFailed = onLoadFailed,
                     )
                 } else {
-                    AsyncImage(
-                        model = photo.url,
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        onSuccess = { onLoaded() },
-                        onError = { onLoadFailed() },
-                        modifier = Modifier.fillMaxSize().zoomable(rememberZoomState()),
-                    )
+                    FlatPhoto(photo = photo, loadPhoto = loadPhoto, onLoaded = onLoaded, onLoadFailed = onLoadFailed)
                     PhotoCompass(photo = photo, alignment = compassAlignment)
                 }
             }
@@ -115,12 +126,52 @@ fun SchneaggguessPhotoView(
     }
 }
 
-/** Loads [photo] into the image cache while an earlier round is played, so its own round starts at once. */
+/**
+ * Loads [photo] and its sharp version into the image cache while an earlier round is played, so its own round starts at once.
+ * Keywords: preload, photo, next round, cache, sharp
+ */
 @Composable
 fun PreloadPhotoEffect(photo: SchneaggguessPhoto?, loadPhoto: SchneaggguessPhotoLoader) {
     LaunchedEffect(photo?.imageId) {
         if (photo == null) return@LaunchedEffect
-        loadPhoto(photo)
+        loadPhoto(photo.url)
+        loadPhoto.loadSharp(photo)
+    }
+}
+
+/**
+ * A photo that is no panorama. The sharp version is laid over the normal one, both have the same shape.
+ * Keywords: flat, photo, zoom, sharp, picture
+ */
+@Composable
+private fun FlatPhoto(
+    photo: SchneaggguessPhoto,
+    loadPhoto: SchneaggguessPhotoLoader,
+    onLoaded: () -> Unit,
+    onLoadFailed: () -> Unit,
+) {
+    var isShown by remember { mutableStateOf(false) }
+    var sharpImage by remember { mutableStateOf<ImageBitmap?>(null) }
+
+    LaunchedEffect(isShown) {
+        if (isShown) sharpImage = loadPhoto.loadSharp(photo)
+    }
+
+    Box(modifier = Modifier.fillMaxSize().zoomable(rememberZoomState())) {
+        AsyncImage(
+            model = photo.url,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            onSuccess = {
+                isShown = true
+                onLoaded()
+            },
+            onError = { onLoadFailed() },
+            modifier = Modifier.fillMaxSize(),
+        )
+        sharpImage?.let {
+            Image(bitmap = it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+        }
     }
 }
 
@@ -136,12 +187,14 @@ private fun BoxScope.PanoramaPhoto(
     var image by remember { mutableStateOf<ImageBitmap?>(null) }
 
     LaunchedEffect(Unit) {
-        val loaded = loadPhoto(photo)
+        val loaded = loadPhoto(photo.url)
         if (loaded == null) {
             onLoadFailed()
         } else {
             image = loaded
             onLoaded()
+            // Another shape would change from the look-around view to the flat one in the middle of the round
+            loadPhoto.loadSharp(photo)?.takeIf { isPanoramaShaped(it) == isPanoramaShaped(loaded) }?.let { image = it }
         }
     }
 
