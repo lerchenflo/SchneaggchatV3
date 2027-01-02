@@ -46,7 +46,7 @@ interface MessageRepository {
     /** Number of messages in one chat, all types. */
     fun getMessageCountForChatFlow(chatId: String): Flow<Int>
 
-    /** Messages of one chat that might carry a url, newest first, without readers. */
+    /** Messages of one chat that might carry a url, newest first, without readers and without view-once ones. */
     fun getLinkCandidateMessagesForChatFlow(chatId: String): Flow<List<Message>>
 
     // ─── Media ────────────────────────────────────────────────────────────────

@@ -347,10 +347,12 @@ interface MessageDao {
      * because a link typed without a scheme carries no 'http' to match on.
      *
      * Image captions are included on purpose: a link pasted under a picture is still a shared link.
+     * View-once messages are left out: neither the list nor the counter may tell what is in them.
      */
     @Query("""
         SELECT * FROM messages m
         WHERE m.chatId = :chatId
+          AND m.viewOnce = 0
           AND (m.content LIKE '%http%' OR m.content LIKE '%www.%')
           AND """ + SHOWN_MESSAGE + """
         ORDER BY m.sendDate DESC

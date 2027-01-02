@@ -44,6 +44,7 @@ import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.ForgetStoredPictureOnClose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPictureLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
@@ -88,6 +89,7 @@ fun ViewOncePictureDialog(
     val viewModel = koinViewModel<ImageViewerViewModel>(key = "imageViewer_${message.chatId}") { parametersOf(message.chatId) }
     val state = remember(message) { ImageViewerState(images = listOf(message.toViewerImage()), isLoading = false) }
 
+    ForgetStoredPictureOnClose(message.mediaPath)
     ViewerDialog(state = state, startLocalPK = message.localPK, onAction = viewModel::onAction, onDismiss = onDismiss)
 }
 

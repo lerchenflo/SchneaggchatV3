@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.sharedUi.picture
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,22 @@ fun rememberStoredPicture(storedPicture: String?): ImageRequest? {
     val context = LocalPlatformContext.current
     return remember(storedPicture, pictureManager, context) {
         storedPictureRequest(context, pictureManager, storedPicture)
+    }
+}
+
+/**
+ * Removes [storedPicture] from the picture memory when the caller leaves the screen, for a view-once picture:
+ * its file is deleted then, but the loaded picture would stay in memory.
+ * Keywords: picture, memory, cache, remove, forget, view once, close
+ */
+@Composable
+fun ForgetStoredPictureOnClose(storedPicture: String?) {
+    val context = LocalPlatformContext.current
+    DisposableEffect(storedPicture, context) {
+        onDispose {
+            val cache = SingletonImageLoader.get(context).memoryCache ?: return@onDispose
+            cache.keys.filter { it.key == storedPicture }.forEach { cache.remove(it) }
+        }
     }
 }
 
