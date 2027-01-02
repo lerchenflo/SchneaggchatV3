@@ -93,6 +93,9 @@ internal class IoEffects(private val ownSlot: Int?, private val boardSize: Int) 
     private var land: IoLand? = null
 
     val bursts: List<Burst> get() = runningBursts.map { Burst(it.what.first, it.what.second, it.progress) }
+
+    /** Where the own snail was cut, as long as its cubes fly. */
+    val ownCutPose: IoPose? get() = runningBursts.find { it.what.first == ownSlot }?.what?.second
     val fills: List<Fill> get() = runningFills.map { Fill(it.what, it.progress) }
     val gain: Gain? get() = runningGain?.let { Gain(it.what, it.progress) }
 

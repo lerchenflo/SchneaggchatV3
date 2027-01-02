@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material.icons.filled.TravelExplore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.ViewColumn
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -87,17 +88,28 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.app.navigation.Route
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.chatextensions.presentation.CenteredMessage
 import org.lerchenflo.schneaggchatv3mp.games.domain.BoardAxis
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.leaderboard
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.PlayOnlineCard
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.icon
+import org.lerchenflo.schneaggchatv3mp.games.presentation.live.isFoundBy
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.formatCountdown
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.rememberCountdownMillis
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.SearchPillTextField
+import org.lerchenflo.schneaggchatv3mp.sharedUi.text.matchesSearch
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.difficulty
 import schneaggchatv3mp.composeapp.generated.resources.games_daily_section
+import schneaggchatv3mp.composeapp.generated.resources.games_search
+import schneaggchatv3mp.composeapp.generated.resources.games_search_empty
+import schneaggchatv3mp.composeapp.generated.resources.games_search_online
 import schneaggchatv3mp.composeapp.generated.resources.games_difficulty_info_countdown
 import schneaggchatv3mp.composeapp.generated.resources.games_difficulty_info_global
 import schneaggchatv3mp.composeapp.generated.resources.games_difficulty_info_hint
@@ -179,11 +191,14 @@ fun GameSelectorScreen(
 
         SelectorHeader(
             state = state,
+            onSearchChange = { onAction(GameSelectorAction.OnSearchChange(it)) },
             onSelectTab = { onAction(GameSelectorAction.OnSelectTab(it)) },
             onPlayOnlineClick = { onGameSelection(Route.LiveGames()) },
         )
 
-        when (state.selectedTab) {
+        if (state.isSearching) {
+            SearchResults(state = state, dev = dev, onGameSelection = onGameSelection)
+        } else when (state.selectedTab) {
             SelectorTab.SOLO -> GamesTabContent(
                 gamesList = state.soloGames,
                 dev = dev,
@@ -389,9 +404,13 @@ private fun GameId.initialBoard(selectedDifficulty: GameDifficulty): GameDifficu
     else spec.boards.first()
 }
 
-/** Above every tab: the way to the online games and the tabs, side by side when the screen has little height. */
+/**
+ * Above every tab: the search, the way to the online games and the tabs, side by side when the screen has little height. During a search only the search is left,
+ * so the results have the room.
+ * Keywords: games, header, search, tabs, online, landscape
+ */
 @Composable
-private fun SelectorHeader(state: GameSelectorState, onSelectTab: (SelectorTab) -> Unit, onPlayOnlineClick: () -> Unit) {
+private fun SelectorHeader(state: GameSelectorState, onSearchChange: (String) -> Unit, onSelectTab: (SelectorTab) -> Unit, onPlayOnlineClick: () -> Unit) {
     val isLow = LocalWindowInfo.current.containerDpSize.height < LOW_SCREEN_HEIGHT
     val card = @Composable { modifier: Modifier ->
         PlayOnlineCard(overview = state.liveOverview, onClick = onPlayOnlineClick, modifier = modifier)
@@ -399,19 +418,33 @@ private fun SelectorHeader(state: GameSelectorState, onSelectTab: (SelectorTab) 
     val tabs = @Composable { modifier: Modifier ->
         SelectorTabSwitch(selected = state.selectedTab, onSelect = onSelectTab, modifier = modifier)
     }
+    val search = @Composable {
+        SearchPillTextField(
+            value = state.searchQuery,
+            onValueChange = onSearchChange,
+            placeholder = stringResource(Res.string.games_search),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
     if (isLow) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp),
         ) {
-            card(Modifier.weight(1f))
-            tabs(Modifier.weight(1f))
+            if (!state.isSearching) card(Modifier.weight(1f))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.weight(1f)) {
+                if (!state.isSearching) tabs(Modifier)
+                search()
+            }
         }
     } else {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            card(Modifier)
-            tabs(Modifier)
+            search()
+            if (!state.isSearching) {
+                card(Modifier)
+                tabs(Modifier)
+            }
         }
     }
 }
@@ -608,6 +641,54 @@ private fun GamesTabContent(
     }
 }
 
+/**
+ * Everything the search finds in one list: the games and tools of all tabs, then the online games with a mark. A tap on one of those opens a lobby for it.
+ * Keywords: search, results, games, tools, online, list, empty
+ */
+@Composable
+private fun SearchResults(state: GameSelectorState, dev: Boolean, onGameSelection: (Route) -> Unit) {
+    val foundElements = (state.soloGames + state.multiplayerGames + state.tools).filter { (!it.inDev || dev) && it.isFoundBy(state.searchQuery) }
+    val foundOnlineGames = LiveGameId.entries.filter { it.isFoundBy(state.searchQuery) }
+
+    if (foundElements.isEmpty() && foundOnlineGames.isEmpty()) {
+        CenteredMessage(text = stringResource(Res.string.games_search_empty, state.searchQuery.trim()), icon = Icons.Default.Search)
+        return
+    }
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        items(foundElements, key = { it.title.key }) { element ->
+            GameElementView(
+                icon = element.icon(),
+                text = stringResource(element.title),
+                subtext = element.description?.let { stringResource(it) },
+                onClick = { onGameSelection(element.route) },
+            )
+        }
+        items(foundOnlineGames, key = { it.name }) { game ->
+            GameElementView(
+                icon = game.icon,
+                text = stringResource(game.title),
+                subtext = stringResource(game.description),
+                badgeIcon = {
+                    Badge(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+                        Text(text = stringResource(Res.string.games_search_online), modifier = Modifier.padding(horizontal = 4.dp))
+                    }
+                },
+                onClick = { onGameSelection(Route.LiveGames(gameToHost = game)) },
+            )
+        }
+    }
+}
+
+/**
+ * Whether the search for [query] finds this game or tool by its title or its hidden words.
+ * Keywords: search, find, game, tool, filter, query
+ */
+@Composable
+private fun GameScreenElement.isFoundBy(query: String): Boolean = matchesSearch(query, listOf(stringResource(title), stringResource(keywords)))
+
 /** The tools half: utilities with no run, no score and therefore no difficulty and no trophy. */
 @Composable
 private fun ToolsTabContent(
@@ -628,6 +709,20 @@ private fun ToolsTabContent(
 
             Spacer(modifier = Modifier.height(12.dp))
         }
+    }
+}
+
+@Preview
+@Composable
+private fun GameSelectorSearchPreview() {
+    SchneaggchatTheme {
+        GameSelectorScreen(
+            state = GameSelectorState(soloGames = selectorGames, searchQuery = "tetris"),
+            dev = false,
+            onAction = {},
+            onBackClick = {},
+            onGameSelection = {},
+        )
     }
 }
 

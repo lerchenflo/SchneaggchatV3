@@ -37,6 +37,8 @@ sealed interface LiveNotice {
     data class Refused(val code: String) : LiveNotice
     data object Kicked : LiveNotice
     data object LobbyClosed : LiveNotice
+    /** The user was away for too long, and the match is over or goes on without them. */
+    data object MissedMatch : LiveNotice
     /** The server restarts and forgets every lobby and match. */
     data object ServerRestarts : LiveNotice
     /** The connection is dead, the last request never arrived. */
@@ -59,13 +61,16 @@ interface LiveGamesRepository {
     val lobbies: StateFlow<List<LiveLobbyListItem>>
     val invites: StateFlow<List<LiveInvite>>
 
+    /** Lobby ids of invites that were answered, withdrawn or ran out: their notifications are outdated. */
+    val endedInviteLobbyIds: Flow<String>
+
     /** Lobby of an invite the user tapped while in another lobby or match: the user is asked before switching. */
     val askedInviteLobbyId: StateFlow<String?>
 
     /** What was said in the lobby since the user is in it, the newest last. The server doesn't keep it. */
     val chat: StateFlow<List<LiveChatMessage>>
 
-    /** Null while the user is in no lobby. */
+    /** Null while the user is in no lobby. One that is [LiveLobby.isGone] only shows its last result until [backToLobby]. */
     val lobby: StateFlow<LiveLobby?>
 
     /** The running match of [lobby], and its result until the user leaves it with [backToLobby] or the next match starts. */
@@ -137,7 +142,9 @@ interface LiveGamesRepository {
 
     /** Null takes the own proposal back. */
     suspend fun proposeGame(gameWireId: String?)
-    suspend fun sendChat(text: String)
+
+    /** False without a connection: nobody gets it. */
+    suspend fun sendChat(text: String): Boolean
 
     /** Whether the living are spared what those who are out and the watchers write, see [LiveChatMessage.isOutOnly]. */
     val separatesOutChat: Boolean

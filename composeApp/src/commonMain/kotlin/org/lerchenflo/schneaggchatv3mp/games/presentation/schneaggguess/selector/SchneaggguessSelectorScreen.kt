@@ -65,6 +65,9 @@ import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_retry
 
 private val DAILY_PANEL_MIN_SCREEN_WIDTH = 840.dp
 
+/** Below that, as on a phone held sideways, the panel's own play button would be cut off. */
+private val DAILY_PANEL_MIN_MAP_HEIGHT = 360.dp
+
 private val DAILY_CORNER_MAX_WIDTH = 240.dp
 private val DAILY_CORNER_MIN_HEIGHT = 220.dp
 
@@ -247,7 +250,7 @@ private fun RegionMap(
     val retryRanking = { onAction(SchneaggguessSelectorAction.OnDailyRankingRetryClick) }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val hasRoomForPanel = maxWidth >= DAILY_PANEL_MIN_SCREEN_WIDTH
+        val hasRoomForPanel = maxWidth >= DAILY_PANEL_MIN_SCREEN_WIDTH && maxHeight >= DAILY_PANEL_MIN_MAP_HEIGHT
         // About a sixth of a phone screen
         val cornerWidth = (maxWidth / 2).coerceAtMost(DAILY_CORNER_MAX_WIDTH)
         val cornerMaxHeight = (maxHeight / 3).coerceAtLeast(DAILY_CORNER_MIN_HEIGHT)

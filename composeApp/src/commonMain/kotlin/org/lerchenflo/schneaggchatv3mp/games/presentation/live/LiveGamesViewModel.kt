@@ -19,11 +19,13 @@ import org.lerchenflo.schneaggchatv3mp.app.navigation.Navigator
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.datasource.network.socket.notificationNameOf
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveConnectionState
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGamesRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveInvite
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyListItem
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveNotice
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveVisibility
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.MAX_INVITE_MESSAGE_LENGTH
@@ -32,9 +34,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.lastNumber
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessRepository
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.NotificationManager
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 
 /** The server takes no longer ones. */
 private const val MAX_CHAT_TEXT = 200
+private const val MISSED_MATCH_SHOWN_MS = 5_000L
 
 /**
  * Lobby list and lobby. Its lifetime is the time the user spends in the live games area: the
@@ -78,8 +82,8 @@ class LiveGamesViewModel(
                 lobby = lobby,
                 hasKickVotes = repository.takesKickVotes,
                 separatesOutChat = repository.separatesOutChat,
-                openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting },
-                isLeaveDialogShown = isLeaveDialogShown && lobby != null,
+                openSheet = openSheet.takeIf { isSameLobby && !isMatchStarting && lobby?.isGone != true },
+                isLeaveDialogShown = isLeaveDialogShown && isSameLobby && lobby?.phase == LiveLobbyPhase.RUNNING,
                 isPartyWinnerShown = isPartyWinnerShown && lobby?.party?.isOver == true,
                 isEndPartyDialogShown = isEndPartyDialogShown && lobby?.endsPartyWhenLeftBy(ownUserId) == true,
             )
@@ -92,6 +96,7 @@ class LiveGamesViewModel(
         loadRegions()
         joinInvitedLobby()
         notifyInvitesInLobby()
+        removeEndedInviteNotifications()
     }
 
     fun serverNow(): Long = repository.serverNow()
@@ -102,6 +107,7 @@ class LiveGamesViewModel(
             LiveGamesAction.OnRetryClick -> repository.retry()
             is LiveGamesAction.OnSheetOpen -> _state.update { it.copy(openSheet = action.sheet, lastReadChatNumber = if (action.sheet == LiveSheet.CHAT) it.chat.lastNumber else it.lastReadChatNumber, regionSearchQuery = "", inviteMessage = "", friendSearchQuery = "") }
             LiveGamesAction.OnSheetDismiss -> closeSheet()
+            is LiveGamesAction.OnHostGame -> hostOnceConnected(action.gameId)
             is LiveGamesAction.OnGamePick -> onGamePick(action.gameWireId)
             is LiveGamesAction.OnLobbyClick -> joinLobby(action.lobby)
             is LiveGamesAction.OnInviteAnswer -> request { answerInvite(action.lobbyId, action.accept) }
@@ -119,6 +125,8 @@ class LiveGamesViewModel(
             is LiveGamesAction.OnFriendSearchChange -> _state.update { it.copy(friendSearchQuery = action.query) }
             is LiveGamesAction.OnFriendInvite -> {
                 val message = _state.value.inviteMessage.trim()
+                // The invited friend leaves the list, a search for them would say that nobody has this name
+                _state.update { it.copy(friendSearchQuery = "") }
                 request { invite(action.userId, message) }
             }
             is LiveGamesAction.OnKickClick -> request { kick(action.userId) }
@@ -150,7 +158,10 @@ class LiveGamesViewModel(
         if (text.isEmpty()) return
         // The game is in sight again at once
         _state.update { it.copy(typedChat = "", openSheet = null) }
-        request { sendChat(text) }
+        viewModelScope.launch {
+            // Back into the field, unless the user is writing something else by now
+            if (!repository.sendChat(text)) _state.update { if (it.typedChat.isEmpty()) it.copy(typedChat = text) else it }
+        }
     }
 
     override fun onCleared() {
@@ -177,24 +188,45 @@ class LiveGamesViewModel(
 
     private fun observeNotices() {
         viewModelScope.launch {
-            repository.notices.collect { notice -> notice.toUiText()?.let { errorChannel.sendError(it) } }
+            repository.notices.collect { notice ->
+                val text = notice.toUiText() ?: return@collect
+                // Nothing went wrong there, so no error popup
+                if (notice == LiveNotice.MissedMatch) SnackbarManager.showMessage(text.load(), showTime = MISSED_MATCH_SHOWN_MS) else errorChannel.sendError(text)
+            }
         }
     }
 
     /** The user tapped the invite's notification, so it is answered as soon as the server is there. */
     private fun joinInvitedLobby() {
-        val lobbyId = invitedLobbyId ?: return
+        acceptOnceConnected(invitedLobbyId ?: return)
+    }
+
+    /**
+     * Joins [lobbyId] as soon as the server is there: right after the way back into the app it often isn't yet.
+     * Keywords: accept, invite, join, lobby, wait, connected
+     */
+    private fun acceptOnceConnected(lobbyId: String) {
         viewModelScope.launch {
             repository.connection.first { it == LiveConnectionState.CONNECTED }
-            if (repository.lobby.value?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
+            if (repository.lobby.value?.takeUnless { it.isGone }?.lobbyId != lobbyId) repository.answerInvite(lobbyId, accept = true)
         }
+    }
+
+    /**
+     * Opens a public lobby for [gameId] as soon as the server is there. The lobby list stays when the server doesn't offer the game.
+     * Keywords: host, create, lobby, game, connected, search
+     */
+    private fun hostOnceConnected(gameId: LiveGameId) = request {
+        connection.first { it == LiveConnectionState.CONNECTED }
+        val game = catalog.value.find { it.gameId == gameId } ?: return@request
+        if (lobby.value == null) createLobby(game.wireId, LiveVisibility.PUBLIC)
     }
 
     // The server takes the user out of the current lobby, but only if the invite is still valid
     private fun switchToAskedInvite() {
         val lobbyId = repository.askedInviteLobbyId.value ?: return
         repository.closeAskedInvite()
-        request { answerInvite(lobbyId, accept = true) }
+        acceptOnceConnected(lobbyId)
     }
 
     /** Invites are cards in the lobby list, which a waiting lobby covers. A match is not disturbed. */
@@ -206,6 +238,16 @@ class LiveGamesViewModel(
                 val newInvites = invites.filter { knownInvites.add(it) }
                 if (repository.lobby.value?.phase == LiveLobbyPhase.LOBBY) newInvites.forEach { showInviteNotification(it) }
             }
+        }
+    }
+
+    /**
+     * Whoever joined another way than by the notification must not find it afterwards.
+     * Keywords: remove, notification, game, invite, lobby, joined, declined, expired
+     */
+    private fun removeEndedInviteNotifications() {
+        viewModelScope.launch {
+            repository.endedInviteLobbyIds.collect { lobbyId -> NotificationManager.removeGameInvite(lobbyId) }
         }
     }
 

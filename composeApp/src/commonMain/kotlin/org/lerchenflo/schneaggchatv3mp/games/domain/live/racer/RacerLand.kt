@@ -139,11 +139,14 @@ private const val SLOPE_STEP = 1.5
 /** What grows on a square of flat land. */
 enum class Field { WHEAT, PLOUGHED, RAPE }
 
-/** What is under a vehicle. It takes [grip] and [speed] away from one that is made for the street, as shares of what it has on asphalt. */
-enum class Surface(val grip: Double, val speed: Double) {
+/**
+ * What is under a vehicle. It takes [grip] and [speed] away from one that is made for the street, as shares of what it has on asphalt. A car that is faster than it can drive
+ * there loses [slows] of its speed, in meters per second in a second.
+ */
+enum class Surface(val grip: Double, val speed: Double, val slows: Double = OVER_TOP_BRAKE) {
     ASPHALT(grip = 0.0, speed = 0.0),
     DIRT(grip = 0.45, speed = 0.40),
-    GRASS(grip = 0.60, speed = 0.55),
+    GRASS(grip = 0.48, speed = 0.55, slows = 11.0),
 }
 
 /**

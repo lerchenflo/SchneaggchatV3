@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.Vertices
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.math.tan
 
 /** Mesh resolution: fine enough that the straight texture mapping per triangle shows no bends. */
@@ -16,6 +17,9 @@ private const val LATITUDE_SEGMENTS = 24
 
 /** Points closer to the camera plane than this (or behind it) are not drawn. */
 private const val NEAR_PLANE = 0.05f
+
+/** How much of the camera's forward must be level to know which way it faced. */
+private const val MIN_LEVEL_FORWARD = 0.01f
 
 internal const val DEGREES_TO_RADIANS = (PI / 180.0).toFloat()
 
@@ -27,8 +31,9 @@ internal fun focalLength(verticalFovDegrees: Float, viewportHeight: Float): Floa
  * A 360° equirectangular image (2:1, horizontal centre = camera direction, top = straight up)
  * laid on a sphere around the viewer. [project] turns it into the triangles a perspective camera
  * looking in a direction sees, with texture coordinates in image pixels for an image shader.
+ * [cameraRotation] as for [PanoramaView]: with it the horizon is level, also when the camera was tilted.
  */
-internal class PanoramaMesh(imageWidth: Int, imageHeight: Int) {
+internal class PanoramaMesh(imageWidth: Int, imageHeight: Int, cameraRotation: List<Double>? = null) {
 
     private val vertexCount = (LONGITUDE_SEGMENTS + 1) * (LATITUDE_SEGMENTS + 1)
 
@@ -56,6 +61,7 @@ internal class PanoramaMesh(imageWidth: Int, imageHeight: Int) {
             }
         }
         textureCoordinates = coordinates
+        cameraRotation?.let(::upInPhoto)?.let { up -> level(directions, up) }
     }
 
     /**
@@ -108,6 +114,51 @@ internal class PanoramaMesh(imageWidth: Int, imageHeight: Int) {
     }
 
     private fun vertexIndex(row: Int, column: Int) = row * (LONGITUDE_SEGMENTS + 1) + column
+}
+
+/**
+ * Where straight up is in a photo (unit vector: x right, y up, z forward), from its camera's [rotation]: axis times
+ * angle in radians, from the world (east, north, up) to the camera (right, down, forward). Null unless it is three finite numbers.
+ * Keywords: rotation, axis, angle, up, tilt, camera, horizon
+ */
+private fun upInPhoto(rotation: List<Double>): FloatArray? {
+    if (rotation.size != 3 || rotation.any { !it.isFinite() }) return null
+    val angle = sqrt(rotation.sumOf { it * it })
+    val (axisX, axisY, axisZ) = if (angle == 0.0) rotation else rotation.map { it / angle }
+    val sinAngle = sin(angle)
+    val rest = 1 - cos(angle)
+    return floatArrayOf(
+        (axisX * axisZ * rest + axisY * sinAngle).toFloat(),
+        (axisX * sinAngle - axisY * axisZ * rest).toFloat(),
+        (cos(angle) + axisZ * axisZ * rest).toFloat(),
+    )
+}
+
+/**
+ * Turns all [directions] (x right, y up, z forward, 3 floats each) in place, so that [up] points straight up. The photo's centre
+ * keeps its compass direction. Nothing changes for a camera that looked straight up or down, its centre has none.
+ * Keywords: level, straighten, horizon, tilt, panorama, rotate, directions
+ */
+private fun level(directions: FloatArray, up: FloatArray) {
+    val (upX, upY, upZ) = up
+    val forwardLength = sqrt(1 - upZ * upZ)
+    if (!(forwardLength > MIN_LEVEL_FORWARD)) return
+
+    // Forward without its part along up, and right at a right angle to both
+    val forwardX = -upX * upZ / forwardLength
+    val forwardY = -upY * upZ / forwardLength
+    val forwardZ = forwardLength
+    val rightX = upY * forwardZ - upZ * forwardY
+    val rightY = upZ * forwardX - upX * forwardZ
+    val rightZ = upX * forwardY - upY * forwardX
+    for (index in directions.indices step 3) {
+        val x = directions[index]
+        val y = directions[index + 1]
+        val z = directions[index + 2]
+        directions[index] = x * rightX + y * rightY + z * rightZ
+        directions[index + 1] = x * upX + y * upY + z * upZ
+        directions[index + 2] = x * forwardX + y * forwardY + z * forwardZ
+    }
 }
 
 /** Turns world directions into camera space: first the yaw around the vertical axis, then the pitch. */

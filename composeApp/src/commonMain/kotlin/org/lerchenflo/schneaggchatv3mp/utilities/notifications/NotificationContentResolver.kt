@@ -205,9 +205,15 @@ suspend fun gameInviteNotificationContent(invite: DecodedNotification.GameInvite
     )
 }
 
+/**
+ * One notification per lobby, so a new invite to the same one replaces the old one.
+ * Keywords: notification, id, game, invite, lobby, replace
+ */
+fun gameInviteNotificationId(lobbyId: String): Int =
+    "game_invite:$lobbyId".hashCode().absoluteValue
+
 private fun gameInviteContent(invite: DecodedNotification.GameInvite, title: String, body: String) = NotificationContent(
-    // A new invite to the same lobby replaces the old one
-    id = "game_invite:${invite.lobbyId}".hashCode().absoluteValue,
+    id = gameInviteNotificationId(invite.lobbyId),
     title = title,
     body = body,
     avatarUserId = invite.inviterId.ifBlank { null },

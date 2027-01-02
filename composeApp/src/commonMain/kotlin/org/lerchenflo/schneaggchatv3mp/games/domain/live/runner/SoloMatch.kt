@@ -9,7 +9,9 @@ import kotlin.random.Random
 
 /** The same for everybody, otherwise the high scores could not be compared. */
 private const val SOLO_LANES = 3
-private val SOLO_SPEED = RunnerSpeed.NORMAL
+
+/** The patterns get as hard as in a normal online match and then stay so: what ends every run is the speed. */
+private val SOLO_DIFFICULTY = RunnerDifficulty.of(RunnerSpeed.NORMAL)
 
 /** Those that need nobody else on the track. */
 private val SOLO_ITEMS = listOf(RunnerItem.MAGNET, RunnerItem.SHIELD, RunnerItem.HIGH_JUMP, RunnerItem.PROPELLER, RunnerItem.DOUBLE_POINTS)
@@ -19,19 +21,30 @@ private const val LEAD_MS = 3_000L
 private const val TRACK_AHEAD_MS = 12_000L
 private const val KEPT_BEHIND = 40.0
 
+/** After a hanging picture the race is this far behind and still has to run into what lies there. */
+private const val KEPT_BEHIND_MS = 2_000L
+
 // As long as the server gives them in an online match
 private const val MAGNET_MS = 8_000L
 private const val SHIELD_MS = 20_000L
 private const val HIGH_JUMPS_MS = 8_000L
 private const val DOUBLE_POINTS_MS = 10_000L
 
+/** Starts faster than [RunnerSpeed.NORMAL], is at the top speed of that after a minute and a half and goes on getting faster, so no run lasts forever. */
+internal object SoloSpeed : SpeedCurve {
+    private const val SECONDS_TO_NORMAL_TOP = 90
+    override val start = 13.0
+    override val gain = (RunnerSpeed.NORMAL.top - start) / SECONDS_TO_NORMAL_TOP
+    override val top = Double.POSITIVE_INFINITY
+}
+
 /**
  * One player alone on the track, until the first crash. Takes the place of the server for a [RunnerRace]: builds the
  * track with [RunnerTrack] and answers what the race sends. All times are those of the caller's clock, which begins at 0.
  */
 class SoloMatch(private val userId: String, random: Random = Random.Default) {
-    private val pace = RunnerPace(SOLO_SPEED)
-    private val track = RunnerTrack(SOLO_SPEED, SOLO_ITEMS, random, SOLO_LANES)
+    private val pace = RunnerPace(SoloSpeed)
+    private val track = RunnerTrack(SoloSpeed, SOLO_ITEMS, random, SOLO_LANES, SOLO_DIFFICULTY)
     private val heard = ArrayDeque<RunnerMove>()
 
     var match: RunnerMatch
@@ -44,7 +57,7 @@ class SoloMatch(private val userId: String, random: Random = Random.Default) {
         match = RunnerMatch(
             startsAt = LEAD_MS,
             mode = RunnerMode.POINTS,
-            speed = SOLO_SPEED,
+            speed = SoloSpeed,
             lanes = SOLO_LANES,
             hasPushing = false,
             runners = listOf(RunnerStatus(userId, lane = SOLO_LANES / 2, lives = 1)),
@@ -79,7 +92,7 @@ class SoloMatch(private val userId: String, random: Random = Random.Default) {
         val neededUntil = pace.distanceAt(runMillis.coerceAtLeast(0) + TRACK_AHEAD_MS)
         if (track.until >= neededUntil) return false
         while (track.until < neededUntil) track.build()
-        track.forgetBefore(pace.distanceAt(runMillis) - KEPT_BEHIND)
+        track.forgetBefore(pace.distanceAt(runMillis - KEPT_BEHIND_MS) - KEPT_BEHIND)
         return true
     }
 

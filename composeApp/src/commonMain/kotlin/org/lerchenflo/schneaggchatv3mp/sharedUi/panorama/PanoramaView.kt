@@ -30,7 +30,7 @@ import kotlin.math.tan
 
 /** Of the longer side of the view, so an upright phone sees much too; more would bend the edges a lot. */
 private const val MAX_FIELD_OF_VIEW = 110f
-private const val MIN_FIELD_OF_VIEW = 35f
+private const val MIN_FIELD_OF_VIEW = 20f
 
 /** Stops just before straight up / down, where turning left and right would spin around one point. */
 private const val MAX_PITCH = 85f
@@ -101,15 +101,19 @@ fun isPanoramaShaped(image: ImageBitmap): Boolean =
 
 /**
  * Look-around view of a 360° equirectangular [image] (see [isPanoramaShaped]): drag turns the
- * view, pinch and mouse wheel zoom. Drawn on the GPU as a textured sphere.
+ * view, pinch and mouse wheel zoom. Drawn on the GPU as a textured sphere ([PanoramaMesh]).
+ * [cameraRotation] makes the horizon level when the camera was tilted: axis times angle in radians, from the world
+ * (east, north, up) to the camera (right, down, forward). Null shows the photo as it is.
+ * Keywords: panorama, 360, photo, look around, sphere, horizon, tilt
  */
 @Composable
 fun PanoramaView(
     image: ImageBitmap,
     state: PanoramaViewState,
     modifier: Modifier = Modifier,
+    cameraRotation: List<Double>? = null,
 ) {
-    val mesh = remember(image) { PanoramaMesh(image.width, image.height) }
+    val mesh = remember(image, cameraRotation) { PanoramaMesh(image.width, image.height, cameraRotation) }
     val paint = remember(image) {
         Paint().apply {
             shader = ImageShader(image, TileMode.Clamp, TileMode.Clamp)

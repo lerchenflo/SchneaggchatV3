@@ -69,7 +69,7 @@ fun GuessLiveRoot(onBackClick: () -> Unit, viewModel: GuessLiveViewModel = koinV
         state = state,
         isDesktop = viewModel.isDesktop,
         map = rememberSchneaggguessMap(onMapClick = { viewModel.onAction(GuessLiveAction.OnMapClick(it)) }),
-        loadPhoto = { photo -> viewModel.loadPhoto(context, photo) },
+        loadPhoto = { url -> viewModel.loadPhoto(context, url) },
         serverNow = viewModel::serverNow,
         onAction = viewModel::onAction,
         onBackClick = onBackClick,

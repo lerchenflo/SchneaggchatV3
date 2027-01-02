@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -132,13 +133,25 @@ private val GAMES_WITHOUT_SYSTEM_BARS = setOf(LiveGameId.RUNNER_LIVE, LiveGameId
 /** Lists and forms stay readable on tablets and desktop. */
 internal val LIVE_CONTENT_MAX_WIDTH = 640.dp
 
+/**
+ * The online games area with its [LiveGamesViewModel]. [invitedLobbyId] is set after a tap on an invite: its lobby is joined right away.
+ * [gameToHost] is set after a tap on an online game in the games search: an own lobby for it opens right away.
+ * Keywords: online, live, games, lobby, invite, host, screen
+ */
 @Composable
 fun LiveGamesRoot(
-    /** Set after a tap on an invite: its lobby is joined right away. */
     invitedLobbyId: String?,
-    viewModel: LiveGamesViewModel = koinViewModel { parametersOf(invitedLobbyId) },
+    gameToHost: LiveGameId?,
+    viewModel: LiveGamesViewModel = invitedViewModel(invitedLobbyId),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Saved, so a restored screen doesn't open a second lobby
+    var isHostingAsked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (gameToHost != null && !isHostingAsked) viewModel.onAction(LiveGamesAction.OnHostGame(gameToHost))
+        isHostingAsked = true
+    }
 
     // Leaves the lobby first, then the area
     NavigationBackHandler(
@@ -198,6 +211,19 @@ fun LiveGamesRoot(
     )
 }
 
+/**
+ * The invite is only answered when the screen opens for the first time: once the system has killed the app, the
+ * restored screen would answer it again. One that is still open comes back as a card.
+ * Keywords: invite, lobby, view model, restore, process death, once
+ */
+@Composable
+private fun invitedViewModel(invitedLobbyId: String?): LiveGamesViewModel {
+    var isInviteTaken by rememberSaveable { mutableStateOf(false) }
+    val viewModel = koinViewModel<LiveGamesViewModel> { parametersOf(invitedLobbyId.takeUnless { isInviteTaken }) }
+    LaunchedEffect(Unit) { isInviteTaken = true }
+    return viewModel
+}
+
 /** [match] shows the running game over the whole screen. [scenery]: on top of the lobby, there a game can show something of its own. */
 @Composable
 fun LiveGamesScreen(
@@ -239,8 +265,9 @@ fun LiveGamesScreen(
                 state.lobby != null && playedGame != null -> {
                     val chat = chatAccess(state, onAction)
                     CompositionLocalProvider(
-                        LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT },
+                        LocalLiveChat provides chat.takeIf { playedGame in GAMES_WITH_CHAT && !state.lobby.isGone },
                         LocalLiveParty provides partyAccess(state, serverNow, onAction),
+                        LocalSpectatorCount provides state.lobby.matchSpectatorCount,
                     ) { match(playedGame) }
                 }
                 state.lobby != null -> LiveLobbyContent(state = state, lobby = state.lobby, serverNow = serverNow, onAction = onAction, scenery = scenery)

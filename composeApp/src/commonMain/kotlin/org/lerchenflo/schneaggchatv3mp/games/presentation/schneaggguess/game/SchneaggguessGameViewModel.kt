@@ -139,8 +139,8 @@ class SchneaggguessGameViewModel(
     }
 
     /** One photo as a bitmap, through the image cache; null when it can't be loaded. */
-    suspend fun loadPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
-        pictureManager.loadSchneaggguessPhoto(context, photo)
+    suspend fun loadPhoto(context: PlatformContext, url: String): ImageBitmap? =
+        pictureManager.loadSchneaggguessPhoto(context, url)
 
     private fun observeAppVisibility() {
         viewModelScope.launch {

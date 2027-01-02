@@ -61,7 +61,7 @@ internal fun JassCallPanel(table: JassTable, onAction: (JassLiveAction) -> Unit,
                 verticalArrangement = Arrangement.spacedBy(CALL_SPACING),
                 maxItemsInEachRow = CALLS_PER_ROW,
             ) {
-                table.possibleCalls.forEach { call -> CallButton(call = call, onClick = { onAction(JassLiveAction.OnCallClick(call)) }, modifier = Modifier.fillMaxRowHeight()) }
+                table.possibleCalls.forEach { call -> CallButton(call = call, onClick = { onAction(JassLiveAction.OnCallClick(call)) }, modifier = Modifier.weight(1f).fillMaxRowHeight()) }
             }
             if (table.canPush) {
                 NormalButton(text = stringResource(Res.string.live_jass_push), onClick = { onAction(JassLiveAction.OnPushClick) }, primary = false)
@@ -77,7 +77,7 @@ private fun CallButton(call: JassCall, onClick: () -> Unit, modifier: Modifier =
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.width(CALL_WIDTH),
+        modifier = modifier,
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

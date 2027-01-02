@@ -50,6 +50,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.live_back_to_games
 import schneaggchatv3mp.composeapp.generated.resources.live_back_to_lobby
 import schneaggchatv3mp.composeapp.generated.resources.live_end_draw
 import schneaggchatv3mp.composeapp.generated.resources.live_end_winner
@@ -317,7 +318,13 @@ private fun LiveMatchEndButtons(
             )
         }
         NormalButton(
-            text = stringResource(if (partyAccess?.onEndClick != null) Res.string.live_party_end else Res.string.live_back_to_lobby),
+            text = stringResource(
+                when {
+                    lobby.isGone -> Res.string.live_back_to_games
+                    partyAccess?.onEndClick != null -> Res.string.live_party_end
+                    else -> Res.string.live_back_to_lobby
+                }
+            ),
             onClick = partyAccess?.onEndClick ?: onBackToLobbyClick,
             primary = !lobby.isMatchOver || isTooFewToPlay,
             modifier = Modifier.fillMaxWidth(),

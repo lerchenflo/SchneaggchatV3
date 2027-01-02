@@ -93,7 +93,6 @@
     <string name="requirement_length">8 oder meh Zeicha</string>
     <string name="requirement_digit">mindestens ua Zahl</string>
     <string name="requirement_special">mindestens ua Sonderzeicha</string>
-    <string name="requirement_forbidden">Du hosch verbotene Zeichen / Zeichenfolga verwendat</string>
     <string name="password_missing_requirements">Es fehlt: %1$s</string>
     <string name="logout">Uslogga</string>
     <string name="are_you_sure_you_want_to_logout">Magsch di wirklich uslogga?</string>

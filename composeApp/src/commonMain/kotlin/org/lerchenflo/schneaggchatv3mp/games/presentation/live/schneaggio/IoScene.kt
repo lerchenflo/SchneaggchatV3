@@ -69,7 +69,8 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
      *
      * @param isDriving false in the countdown, when the snails stand still.
      * @param hasLantern true while the own snail sees further, also out of a forest.
-     * @param watchedSlot whom the camera follows while the own snail is gone; null shows the middle.
+     * @param watchedSlot whom the camera follows while the own snail is gone, once its cubes have flown away; null shows the middle.
+     * Keywords: frame, animate, camera, follow, predict, snail, cut, watch
      */
     fun advance(frameMillis: Double, steerAngle: Double?, isDriving: Boolean, hasLantern: Boolean, watchedSlot: Int?) {
         effects.advance(frameMillis)
@@ -80,7 +81,7 @@ internal class IoScene(round: IoRound, private val ownSlot: Int?) {
         }
         latest?.let { trails.follow(it, ::shownPose) }
         moveCamera(
-            target = ownPose ?: snails.find { it.slot == watchedSlot }?.let(::shownPose),
+            target = ownPose ?: effects.ownCutPose ?: snails.find { it.slot == watchedSlot }?.let(::shownPose),
             hasLantern = hasLantern,
             frameMillis = frameMillis,
         )

@@ -133,6 +133,9 @@ class SocketLiveGamesRepository(
     private val _invites = MutableStateFlow<List<LiveInvite>>(emptyList())
     override val invites = _invites.asStateFlow()
 
+    private val _endedInviteLobbyIds = MutableSharedFlow<String>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val endedInviteLobbyIds: Flow<String> = _endedInviteLobbyIds.asSharedFlow()
+
     private val _askedInviteLobbyId = MutableStateFlow<String?>(null)
     override val askedInviteLobbyId = _askedInviteLobbyId.asStateFlow()
 
@@ -171,6 +174,10 @@ class SocketLiveGamesRepository(
     @Volatile
     private var gameRequest: GameRequest? = null
 
+    /** The user was taken out of a waiting lobby while the app was away and asked to get back in. Not answered yet. */
+    @Volatile
+    private var isRejoining = false
+
     override suspend fun loadOverview(): LiveOverview? = when (val response = remote.getLiveOverview()) {
         is DataResult.Success -> LiveOverview(playersOnline = response.data.playersOnline, openLobbies = response.data.openLobbies)
         is DataResult.Error -> null
@@ -178,14 +185,14 @@ class SocketLiveGamesRepository(
 
     override fun enter() {
         openScreens++
-        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it != null }, onServerRestart = ::onServerRestart, onFrame = ::onFrame)
+        if (openScreens == 1) socket.open(isInLobby = _lobby.map { it?.isGone == false }, onServerRestart = ::onServerRestart, onFrame = ::onFrame)
     }
 
     override fun leave() {
         openScreens--
         if (openScreens > 0) return
         // Without it the seat would block the others until the server gives up on it
-        socket.close(lastFrame = LiveClientFrame.LeaveLobby.takeIf { _lobby.value != null })
+        socket.close(lastFrame = LiveClientFrame.LeaveLobby.takeIf { _lobby.value?.isGone == false })
         _online.value = LiveOnline()
         _lobbies.value = emptyList()
         _invites.value = emptyList()
@@ -196,7 +203,7 @@ class SocketLiveGamesRepository(
     }
 
     override fun openInvite(lobbyId: String): Boolean {
-        val currentLobby = _lobby.value ?: return false
+        val currentLobby = _lobby.value?.takeUnless { it.isGone } ?: return false
         if (currentLobby.lobbyId != lobbyId) _askedInviteLobbyId.value = lobbyId
         return true
     }
@@ -223,7 +230,7 @@ class SocketLiveGamesRepository(
             is LiveServerFrame.Invite -> _invites.update { invites ->
                 invites.filterNot { it.lobbyId == frame.lobbyId } + frame.toInvite()
             }
-            is LiveServerFrame.InviteGone -> removeInvite(frame.lobbyId)
+            is LiveServerFrame.InviteGone -> endInvite(frame.lobbyId)
             is LiveServerFrame.Game -> if (frame.lobbyId == _lobby.value?.lobbyId) onGameFrame(frame.payload)
             is LiveServerFrame.Chat -> if (frame.lobbyId == _lobby.value?.lobbyId) {
                 _chat.update { (it + LiveChatMessage(frame.userId, frame.text, number = it.lastNumber + 1, isOutOnly = frame.outOnly)).takeLast(MAX_CHAT_MESSAGES) }
@@ -241,12 +248,31 @@ class SocketLiveGamesRepository(
         // The server sends the ones still open again
         _invites.value = emptyList()
         isLobbyOutdated = true
+        isRejoining = false
         leftLobbyId = leftLobbyId.takeIf { it == frame.lobbyId }
         if (leftLobbyId != null) socket.send(LiveClientFrame.LeaveLobby)
         val lobbyBefore = _lobby.value ?: return
-        if (frame.lobbyId != lobbyBefore.lobbyId) {
-            closeLobby(lobbyBefore.lobbyId)
-            _notices.trySend(LiveNotice.LobbyClosed)
+        if (frame.lobbyId != lobbyBefore.lobbyId) onTakenOut(lobbyBefore, hasOtherLobby = frame.lobbyId != null)
+    }
+
+    /**
+     * The server took the user out of [lobby] while the app was away. That is no error: a result stays, and a waiting lobby is joined again if it still exists.
+     * [hasOtherLobby]: the user is in another one by now, which the server sends next.
+     * Keywords: lobby, removed, background, reconnect, rejoin, result, away
+     */
+    private suspend fun onTakenOut(lobby: LiveLobby, hasOtherLobby: Boolean) {
+        if (lobby.shownResultGameId != null && !hasOtherLobby) {
+            _lobby.value = lobby.onlyResult()
+            return
+        }
+        closeLobby(lobby.lobbyId)
+        when {
+            hasOtherLobby -> Unit
+            lobby.isBusy -> _notices.trySend(LiveNotice.MissedMatch)
+            else -> {
+                val ownRole = SessionCache.requireLoggedIn()?.userId?.let { lobby.member(it) }?.role
+                isRejoining = socket.send(LiveClientFrame.JoinLobby(lobbyId = lobby.lobbyId, asSpectator = ownRole == LiveRole.SPECTATOR))
+            }
         }
     }
 
@@ -254,23 +280,26 @@ class SocketLiveGamesRepository(
         _online.value = LiveOnline()
         _lobbies.value = emptyList()
         _invites.value = emptyList()
-        val lobbyBefore = _lobby.value ?: return
+        val lobbyBefore = _lobby.value?.takeUnless { it.isGone } ?: return
         closeLobby(lobbyBefore.lobbyId)
         _notices.trySend(LiveNotice.ServerRestarts)
     }
 
     private suspend fun onLobby(frame: LiveServerFrame.Lobby) {
         if (frame.lobbyId == leftLobbyId) return
-        val known = _lobby.value
+        val known = _lobby.value?.takeUnless { it.isGone }
         if (!isLobbyOutdated && known?.lobbyId == frame.lobbyId && frame.version <= known.version) return
         isLobbyOutdated = false
+        isRejoining = false
 
         val lobby = frame.toLobby().withResultOf(known)
         // A match belongs to one lobby, and nobody sees it any more once its result was left
-        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null) _match.value = null
-        if (known?.lobbyId != lobby.lobbyId) _chat.value = emptyList()
+        if (known?.lobbyId != lobby.lobbyId || lobby.playedGameId == null || lobby.runsNewMatchAfterResultOf(known)) _match.value = null
+        if (known?.lobbyId != lobby.lobbyId) {
+            _chat.value = emptyList()
+            endInvite(lobby.lobbyId)
+        }
         _lobby.value = lobby
-        removeInvite(lobby.lobbyId)
         if (lobby.isMatchOver && lobby.shownResultGameId != null) frame.results?.let { onGameFrame(it) }
 
         val isNewGame = gameRequest?.isAnsweredBy(lobby) == true
@@ -315,6 +344,11 @@ class SocketLiveGamesRepository(
     }
 
     private fun onError(frame: LiveServerFrame.Error) {
+        // The lobby is closed or full by now, and the user did not ask for anything
+        if (isRejoining) {
+            isRejoining = false
+            return
+        }
         when (frame.code) {
             ERROR_NOT_MEMBER -> leftLobbyId = null
             ERROR_BAD_GUESS -> _match.update { (it as? GuessMatch)?.withoutMyGuess() ?: it }
@@ -438,7 +472,14 @@ class SocketLiveGamesRepository(
         }
     }
 
-    private fun removeInvite(lobbyId: String) = _invites.update { invites -> invites.filterNot { it.lobbyId == lobbyId } }
+    /**
+     * The invite to [lobbyId] was answered or is over, so its card and its notification go.
+     * Keywords: remove, invite, lobby, answered, expired, notification
+     */
+    private fun endInvite(lobbyId: String) {
+        _invites.update { invites -> invites.filterNot { it.lobbyId == lobbyId } }
+        _endedInviteLobbyIds.tryEmit(lobbyId)
+    }
 
     // ─── Requests ─────────────────────────────────────────────────────────────
 
@@ -495,7 +536,7 @@ class SocketLiveGamesRepository(
 
     override suspend fun answerInvite(lobbyId: String, accept: Boolean) {
         send(LiveClientFrame.AnswerInvite(lobbyId = lobbyId, accept = accept))
-        removeInvite(lobbyId)
+        endInvite(lobbyId)
     }
 
     override suspend fun kick(userId: String) = send(LiveClientFrame.Kick(userId))
@@ -503,7 +544,7 @@ class SocketLiveGamesRepository(
     override suspend fun voteKick(userId: String, vote: Boolean) = send(LiveClientFrame.VoteKick(userId = userId, vote = vote))
 
     override suspend fun proposeGame(gameWireId: String?) = send(LiveClientFrame.SuggestGame(gameWireId))
-    override suspend fun sendChat(text: String) = send(LiveClientFrame.Chat(text))
+    override suspend fun sendChat(text: String): Boolean = isSent(LiveClientFrame.Chat(text))
 
     override suspend fun start() = send(LiveClientFrame.Start)
 
@@ -511,6 +552,7 @@ class SocketLiveGamesRepository(
 
     override suspend fun backToLobby() {
         val left = _lobby.value ?: return
+        if (left.isGone) return closeLobby(left.lobbyId)
         if (left.isMatchOver && left.hostId == SessionCache.requireLoggedIn()?.userId) send(LiveClientFrame.ToLobby)
         _lobby.update { it?.copy(shownResultGameId = null) }
         _match.value = null

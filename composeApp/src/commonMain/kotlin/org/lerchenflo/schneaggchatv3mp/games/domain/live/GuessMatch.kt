@@ -1,5 +1,6 @@
 package org.lerchenflo.schneaggchatv3mp.games.domain.live
 
+import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.schneaggmap.domain.LatLong
 
 /** Health everyone starts a duel with. */
@@ -13,6 +14,9 @@ data class GuessLivePhoto(
     val photographer: String,
     val panorama: Boolean,
     val compassAngle: Double?,
+    /** As in [SchneaggguessPhoto], like [originalUrl]. */
+    val rotation: List<Double>? = null,
+    val originalUrl: String? = null,
 )
 
 data class GuessStanding(

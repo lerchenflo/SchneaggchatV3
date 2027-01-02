@@ -33,9 +33,10 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Chat: Rechtsklick-Menüs am Desktop, Bilder und Sprachnachrichten bleiben dauerhaft gespeichert, Dateien senden, Nachrichten einmal ansehen, Schnellfoto mit Zeichnungen, Restzeit bei Gruppen mit Löschtimer, Anzeige wer eine Sprachnachricht gehört hat
 - Schneaggmap: Neue Event-Pins mit Farben und Zeitangabe
 - Events: Details als Kurzinfo von unten
-- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss, Stack Tower in 3D, Schneagga-Rennen allein
+- Spiele: Mehrspieler und Verbesserungen, Kreuzworträtsel wie in der Zeitung, Stadt-Land-Fluss, Stack Tower in 3D, Schneagga-Rennen allein: wird immer schneller, Online-Spiele zeigen die Zahl der Zuschauer, Suche
 - Extensions: Zitate sammeln, Geburtstagsgeschenke planen
 - Profil: Verknüpfter Partner sichtbar
+- Login: Passwort-Regeln verständlicher
 
 #### Bugfixes
 - 3 Fehler behoben
@@ -43,6 +44,10 @@ CMP Multiplatform Chat - App für Android, iOS und Desktop
 - Profilbild: Neues Bild ohne Neustart sichtbar
 - Spiele: Spielstände und Tagesergebnisse gehen nicht mehr verloren
 - Navigation: Tippen öffnet immer den richtigen Bildschirm
+- Online-Spiele: Einladungen am iPhone führen immer in die Lobby und verschwinden nach der Antwort, Rematch, Lobbywechsel und Chat klappen auch nach einem Verbindungsabbruch
+- Schneaggguess: Knopf der Tageschallenge auch im Querformat da
+- Online-Spiele: Absturz in Schneagg.io, Ergebnis nach Neustart im Wörter raten, Aufgaben in Salz! zählen auch am Rand
+- Undercover: Das richtige Wort zählt auch in Großbuchstaben mit ß
 
 ### 3.1.2
 

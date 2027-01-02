@@ -138,7 +138,7 @@ class UndercoverEngine(
 
     private fun guessWord(state: UndercoverGame, move: UndercoverMove.GuessWord): UndercoverGame =
         state.inPhase(UndercoverPhase.MR_WHITE_GUESS) {
-            val correct = move.guess.trim().equals(move.civilianWord, ignoreCase = true)
+            val correct = lettersOf(move.guess) == lettersOf(move.civilianWord)
             val winner = if (correct) UndercoverWinner.MR_WHITE else winnerByElimination(players)
             copy(
                 phase = if (winner == null) UndercoverPhase.DISCUSSION else UndercoverPhase.GAME_OVER,
@@ -146,6 +146,12 @@ class UndercoverEngine(
                 winner = winner,
             )
         }
+
+    /**
+     * What counts of a guess: capitals, spaces, punctuation and "ss" for "ß" don't matter, like on the server.
+     * Keywords: guess, word, compare, normalize, letters, capitals
+     */
+    private fun lettersOf(text: String): String = text.lowercase().replace("ß", "ss").filter { it.isLetterOrDigit() }
 
     /** The side that won by elimination, or null while the game is still open. */
     private fun winnerByElimination(players: List<UndercoverPlayer>): UndercoverWinner? {

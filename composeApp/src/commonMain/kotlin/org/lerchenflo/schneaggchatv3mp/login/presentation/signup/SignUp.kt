@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.Email
@@ -23,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +46,7 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.SwipeableCardView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.RoundPicturePicker
+import org.lerchenflo.schneaggchatv3mp.utilities.format.findForbiddenPasswordParts
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.email
 import schneaggchatv3mp.composeapp.generated.resources.password
@@ -201,6 +207,7 @@ fun SignUpScreen(
                 description = stringResource(Res.string.signup_step_password_description),
                 icon = Icons.Default.Lock
             ) {
+                val errorColor = MaterialTheme.colorScheme.error
                 InputTextField(
                     value = state.passwordState.text,
                     onValueChange = { onAction(SignupAction.OnPasswordTextChange(it, false)) },
@@ -211,6 +218,7 @@ fun SignUpScreen(
                     keyboardType = KeyboardType.Password,
                     contentType = ContentType.NewPassword,
                     nextFocusRequester = passwordRetypeFocus,
+                    visiblePasswordTransformation = remember(errorColor) { ForbiddenPasswordPartsTransformation(errorColor) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -260,6 +268,16 @@ fun SignUpScreen(
             onImagesPicked = { photos, _ -> photos.firstOrNull()?.let { onAction(SignupAction.OnProfilepicSelected(it)) } },
             onDismiss = { showImagePickerDialog = false }
         )
+    }
+}
+
+/** Shows the easy to guess parts of a visible password in [color], found by [findForbiddenPasswordParts]. The password itself stays as typed. */
+private class ForbiddenPasswordPartsTransformation(private val color: Color) : OutputTransformation {
+
+    override fun TextFieldBuffer.transformOutput() {
+        findForbiddenPasswordParts(asCharSequence().toString()).forEach { part ->
+            addStyle(SpanStyle(color = color, fontWeight = FontWeight.Bold), part.range.first, part.range.last + 1)
+        }
     }
 }
 

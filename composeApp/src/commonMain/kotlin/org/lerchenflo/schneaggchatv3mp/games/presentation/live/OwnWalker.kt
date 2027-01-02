@@ -61,7 +61,7 @@ class OwnWalker<D : Any>(
         direction = newDirection
         _walk.value = _walk.value?.turnedTo(newDirection, now, walking)
         if (newDirection == null) {
-            _walk.value?.let { report(it.place, it.put) }
+            standWhereReported()
         } else if (reporting?.isActive != true) {
             reporting = scope.launch {
                 while (direction != null) {
@@ -70,6 +70,18 @@ class OwnWalker<D : Any>(
                 }
             }
         }
+    }
+
+    /**
+     * Stands exactly where the server is told: between two tiles the rounding decides on which one the snail is, and
+     * a task the app starts would not count for the server.
+     * Keywords: stop, stand, report, place, tile, rounding, server
+     */
+    private fun standWhereReported() {
+        val walk = _walk.value ?: return
+        val place = walk.place.copy(x = walk.place.x.inHundredths(), y = walk.place.y.inHundredths())
+        _walk.value = walk.copy(place = place)
+        report(place, walk.put)
     }
 
     private fun walkOn() {

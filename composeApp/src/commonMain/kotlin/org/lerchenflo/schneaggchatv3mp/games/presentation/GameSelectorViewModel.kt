@@ -49,6 +49,7 @@ class GameSelectorViewModel(
     fun onAction(action: GameSelectorAction) {
         when (action) {
             is GameSelectorAction.OnSelectTab -> _state.update { it.copy(selectedTab = action.tab) }
+            is GameSelectorAction.OnSearchChange -> _state.update { it.copy(searchQuery = action.query) }
             is GameSelectorAction.OnSelectDifficulty -> difficultyRepository.select(action.difficulty)
             is GameSelectorAction.OnShowHighscores -> _state.update { it.copy(highscoreGame = action.game) }
             GameSelectorAction.OnHideHighscores -> _state.update { it.copy(highscoreGame = null) }

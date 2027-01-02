@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.BLOCK_HEIGHT
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.ObjectKind
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerHappening
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerObject
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerSpeed
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.runner.world.scenery.look
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.Follower
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.stage.LightColor
@@ -140,10 +141,14 @@ internal class RunnerShow(private val stage: RunnerStage, private val input: Run
     /** Before the start the camera flies around the own snail: 1 in front of it, 0 at its place behind it. */
     private fun startFlight(): Float = smooth(1f - shareBetween(now.toFloat(), FLIGHT_BEGINS_AT, FLIGHT_ENDS_AT))
 
-    /** From 0 at the start of the run to 1. */
+    /**
+     * From 0 at the start of the run to 1, without a top speed at that of a normal match: a wider picture than that would be distorted.
+     * Keywords: speed, share, top, camera, wind
+     */
     private fun shareOfTopSpeed(distance: Double): Float {
         val speed = race.match.speed
-        return ((race.pace.speedAt(distance) - speed.start) / (speed.top - speed.start)).toFloat()
+        val top = if (speed.top.isInfinite()) RunnerSpeed.NORMAL.top else speed.top
+        return ((race.pace.speedAt(distance) - speed.start) / (top - speed.start)).toFloat().coerceAtMost(1f)
     }
 
     private fun react(happening: RunnerHappening) {

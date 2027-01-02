@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.games.presentation.live
 
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
+import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveChatMessage
 import androidx.compose.runtime.Stable
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
@@ -143,6 +144,9 @@ sealed interface LiveGamesAction {
     data object OnRetryClick : LiveGamesAction
     data class OnSheetOpen(val sheet: LiveSheet) : LiveGamesAction
     data object OnSheetDismiss : LiveGamesAction
+
+    /** An online game picked outside this area, in the games search: opens a lobby for it. */
+    data class OnHostGame(val gameId: LiveGameId) : LiveGamesAction
 
     /** A game picked in the open sheet: host it, switch to it or propose it. */
     data class OnGamePick(val gameWireId: String) : LiveGamesAction

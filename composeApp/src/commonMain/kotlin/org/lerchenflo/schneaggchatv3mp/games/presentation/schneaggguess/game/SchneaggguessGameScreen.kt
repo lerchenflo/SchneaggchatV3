@@ -92,7 +92,7 @@ fun SchneaggguessGameRoot(
     SchneaggguessGameScreen(
         state = state,
         isDesktop = viewModel.isDesktop,
-        loadPhoto = { photo -> viewModel.loadPhoto(context, photo) },
+        loadPhoto = { url -> viewModel.loadPhoto(context, url) },
         onAction = viewModel::onAction,
         onBackClick = onBackClick,
     )

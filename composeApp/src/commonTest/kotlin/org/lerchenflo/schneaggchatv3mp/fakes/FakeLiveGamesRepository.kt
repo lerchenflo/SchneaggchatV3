@@ -29,6 +29,7 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override val online = MutableStateFlow(LiveOnline())
     override val lobbies = MutableStateFlow<List<LiveLobbyListItem>>(emptyList())
     override val invites = MutableStateFlow<List<LiveInvite>>(emptyList())
+    override val endedInviteLobbyIds = MutableSharedFlow<String>()
     override val askedInviteLobbyId = MutableStateFlow<String?>(null)
     override val chat = MutableStateFlow<List<LiveChatMessage>>(emptyList())
     override val lobby = MutableStateFlow<LiveLobby?>(null)
@@ -37,6 +38,8 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override val refusals = MutableSharedFlow<Unit>()
 
     val playCalls = CallLog<LiveMove>()
+    /** Lobbies whose invite was answered. */
+    val answeredLobbyIds = CallLog<String>()
 
     override val takesLooks = true
     override val takesKickVotes = true
@@ -64,11 +67,11 @@ class FakeLiveGamesRepository : LiveGamesRepository {
     override suspend fun setRole(role: LiveRole) = Unit
     override suspend fun setLook(look: LiveLook) = Unit
     override suspend fun invite(userId: String, message: String) = Unit
-    override suspend fun answerInvite(lobbyId: String, accept: Boolean) = Unit
+    override suspend fun answerInvite(lobbyId: String, accept: Boolean) = answeredLobbyIds.record(lobbyId)
     override suspend fun kick(userId: String) = Unit
     override suspend fun voteKick(userId: String, vote: Boolean) = Unit
     override suspend fun proposeGame(gameWireId: String?) = Unit
-    override suspend fun sendChat(text: String) = Unit
+    override suspend fun sendChat(text: String): Boolean = connection.value == LiveConnectionState.CONNECTED
     override suspend fun start() = Unit
     override suspend fun cancelStart() = Unit
     override suspend fun backToLobby() = Unit

@@ -81,6 +81,8 @@ internal fun WordleRaceScreen(
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier.fillMaxSize()) {
         LiveGameTitle(title = raceTitle(match), onBackClick = onBackClick)
         when {
+            // Opened after the end: the server only tells the result then, no round
+            match?.winnerIds != null && round == null -> RaceEnd(state, match, match.winnerIds, onAction)
             match == null || round == null -> Loading()
             // The own last row turns around before anything else takes its place
             revealedCount < ownGuesses.size || match.result == null && match.winnerIds == null ->
@@ -260,5 +262,19 @@ private fun WordleRaceEndPreview() {
     val state = previewWordleRaceState()
     SchneaggchatTheme {
         WordleRaceScreen(state = state.copy(match = state.match?.copy(winnerIds = setOf("ben"))), serverNow = { 1L }, onAction = {}, onBackClick = {})
+    }
+}
+
+@Preview
+@Composable
+private fun WordleRaceOpenedAfterEndPreview() {
+    val state = previewWordleRaceState()
+    SchneaggchatTheme {
+        WordleRaceScreen(
+            state = state.copy(match = WordleRaceMatch(winnerIds = setOf("ben"), standings = state.match?.standings.orEmpty())),
+            serverNow = { 1L },
+            onAction = {},
+            onBackClick = {},
+        )
     }
 }

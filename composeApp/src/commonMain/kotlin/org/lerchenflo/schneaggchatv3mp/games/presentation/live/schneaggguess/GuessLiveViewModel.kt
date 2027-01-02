@@ -66,8 +66,8 @@ class GuessLiveViewModel(
 
     fun serverNow(): Long = repository.serverNow()
 
-    suspend fun loadPhoto(context: PlatformContext, photo: SchneaggguessPhoto): ImageBitmap? =
-        pictureManager.loadSchneaggguessPhoto(context, photo)
+    suspend fun loadPhoto(context: PlatformContext, url: String): ImageBitmap? =
+        pictureManager.loadSchneaggguessPhoto(context, url)
 
     fun onAction(action: GuessLiveAction) {
         when (action) {

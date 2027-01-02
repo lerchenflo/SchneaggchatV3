@@ -103,3 +103,23 @@ fun SearchPillTextField(
         },
     )
 }
+
+/**
+ * Whether every word of [query] is somewhere in [texts], also in the middle of a word. Case and accents make no difference. An empty [query] finds everything.
+ * Keywords: search, match, find, filter, query, accents, umlauts
+ */
+fun matchesSearch(query: String, texts: List<String>): Boolean {
+    val searched = texts.joinToString(" ").withoutAccents()
+    return query.withoutAccents().split(' ').all { it in searched }
+}
+
+private val LETTERS_WITH_ACCENTS = mapOf('a' to "àáâãäå", 'c' to "ç", 'e' to "èéêë", 'i' to "ìíîï", 'n' to "ñ", 'o' to "òóôõöø", 'u' to "ùúûü")
+
+private val LETTER_OF_ACCENT = LETTERS_WITH_ACCENTS.flatMap { (letter, accents) -> accents.map { it to letter } }.toMap()
+
+/**
+ * In lower case and with plain letters: "Würfel" is "wurfel", "Straße" is "strasse".
+ * Keywords: normalize, lowercase, accents, umlauts, plain, letters
+ */
+private fun String.withoutAccents(): String =
+    lowercase().replace("ß", "ss").map { LETTER_OF_ACCENT[it] ?: it }.joinToString("")

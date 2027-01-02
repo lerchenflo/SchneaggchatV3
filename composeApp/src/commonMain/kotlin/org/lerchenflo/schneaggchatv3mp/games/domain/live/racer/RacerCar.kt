@@ -529,13 +529,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * One step of the car: it drifts or its tires hold, and it goes on. In the air it only goes on.
+     * One step of the car: it drifts or its tires hold, and it goes on. In the air only a bit of the wheel and the brake is left.
      * Keywords: step, drive, physics, drift, tires, seconds
      */
     private fun move(seconds: Double) {
         if (isFlying || rules.shortcuts.isInAir(state.place, state.x)) {
             turnOver(seconds)
-            if (isFlying) turnOnInAir(seconds)
+            if (isFlying) steerInAir(seconds)
             goOn(seconds)
             return followGround(seconds)
         }
@@ -552,13 +552,17 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
     }
 
     /**
-     * Who takes off in a turn or in a drift goes on turning, less and less: the nose and also the way. A car that slides after a hit only flies on.
-     * Keywords: air, fly, turn, drift, jump, curve, take off
+     * Who takes off in a turn goes on turning, less and less, until only the weak turn by the wheel is left: the nose and also the way. The brake works weakly too. A car that
+     * slides after a hit only flies on, and during a trick wheel and brake belong to the trick.
+     * Keywords: air, fly, steer, turn, brake, jump, curve, take off
      */
-    private fun turnOnInAir(seconds: Double) {
+    private fun steerInAir(seconds: Double) {
         if (state.isSliding) return
+        val hasControl = state.trick == Trick.NONE && !isSpinning(time)
+        val byWheel = if (hasControl) AIR_STEERS * turnRateFor(controls.steer.coerceIn(-1.0, 1.0), state.forward, values) else 0.0
         val turning = state.turnSpeed.coerceIn(-AIR_TURNS_AT_MOST, AIR_TURNS_AT_MOST)
-        state = state.turnedBy(turning * seconds).copy(turnSpeed = turning * exp(-seconds / AIR_TURNS_SECONDS))
+        state = state.turnedBy(turning * seconds).copy(turnSpeed = byWheel + (turning - byWheel) * exp(-seconds / AIR_TURNS_SECONDS))
+        if (hasControl && controls.hasBrake && state.forward > 0) state = state.moving((state.forward - AIR_BRAKES * BRAKE_FORCE * seconds).coerceAtLeast(0.0), state.aside)
     }
 
     /**
@@ -622,7 +626,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         (state.forward + (if (controls.hasBrake) -WHEELIE_SLOWER else if (controls.hasGas) WHEELIE_FASTER else -WHEELIE_ROLL_OUT) * seconds).coerceAtLeast(0.0)
 
     /**
-     * Off the road the car follows the ground up and down. Where that falls away faster than a car does, it flies until it meets it again.
+     * Off the road the car follows the ground up and down. Where that falls away faster than a car does, it flies until it meets it again. In a drift it only hops and stays down.
      * Keywords: jump, air, fly, ramp, ground, gravity, land
      */
     private fun followGround(seconds: Double) {
@@ -644,11 +648,13 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         }
         val slowed = if (isFlying) (climb - FREE_CLIMB).coerceAtLeast(0.0) * AIR_SLOWS else 0.0
         val falling = climb - (FALLS + slowed) * seconds
-        val height = before + airHeight + falling * seconds
+        val free = before + airHeight + falling * seconds
+        val staysDown = state.isDrifting && !isFlying && free > ground + DRIFT_HOPS
+        val height = if (staysDown) ground + DRIFT_HOPS else free
         if (height > ground) {
             leavesGround = (height - ground - airHeight - fallenOffRamp) / seconds
             airHeight = height - ground
-            climb = falling
+            climb = if (staysDown) minOf(falling, 0.0) else falling
         } else {
             airHeight = 0.0
             // The ground is made of flat triangles: without the springs every edge between two would throw the car
@@ -677,7 +683,7 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         val surface = surface()
         val strength = power * values.speedOn(surface)
         val forward = if (state.wheelie > 0 && !isBoosting(time)) forwardInWheelie(seconds) else forwardAfter(state.forward, seconds, controls.takeUnless { isSpinning(time) } ?: controls.copy(hasGas = false), isBoosting(time), values, strength, slope,
-            mostGas = if (isSteeredByHand && isOffRoad) TRACTION * values.gripOn(surface) else Double.MAX_VALUE, canRoll = isSteeredByHand && !isSpinning(time))
+            mostGas = if (isSteeredByHand && isOffRoad) TRACTION * values.gripOn(surface) else Double.MAX_VALUE, canRoll = isSteeredByHand && !isSpinning(time), slows = surface.slows)
         // Loose ground stops a slide later
         state = state.moving(forward, asideAfter(state.aside, seconds * values.gripOn(surface)))
     }
@@ -973,9 +979,16 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
         /** From this height on the car is in the air, below that its springs take it. In meters. */
         private const val FLIES_FROM = 0.3
 
+        /** Higher than this a drifting car never gets by itself, so it goes on drifting over a crest. In meters, below [FLIES_FROM]. */
+        private const val DRIFT_HOPS = 0.25
+
         /** Who takes off in a turn goes on turning: after so many seconds a third of it is left, and never faster than this in radians per second. */
         private const val AIR_TURNS_SECONDS = 0.45
         private const val AIR_TURNS_AT_MOST = 1.6
+
+        /** What is left of the wheel and of the brake in the air, as shares of those on asphalt. */
+        private const val AIR_STEERS = 0.35
+        private const val AIR_BRAKES = 0.35
 
         /** Before every race, in milliseconds. */
         private const val LONG_AGO = Long.MIN_VALUE / 2
@@ -985,8 +998,8 @@ class RacerCar(start: CarState, private val values: CarValues, startAt: Long = 0
          * above [FREE_CLIMB], in a second so many times that, or it would fly over half the pass. From a ramp truck it never gets more than that.
          */
         private const val STEEPEST_CLIMB = 16.0
-        private const val FREE_CLIMB = 7.0
-        private const val AIR_SLOWS = 20.0
+        private const val FREE_CLIMB = 5.6
+        private const val AIR_SLOWS = 26.0
 
         /** A bit harder than gravity, or a car would sail over every crest. In meters per second in a second. */
         private const val FALLS = 1.25 * GRAVITY
