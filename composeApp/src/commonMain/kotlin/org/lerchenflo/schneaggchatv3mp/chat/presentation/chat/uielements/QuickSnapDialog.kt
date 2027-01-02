@@ -1,6 +1,5 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.decodeToImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,7 +31,12 @@ import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.ChatAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.QuickSnap
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerEditor
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureTextInput
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureEditorState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboInputField
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureLayer
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.picture_saved
 import schneaggchatv3mp.composeapp.generated.resources.quick_snap_caption
@@ -61,6 +64,7 @@ fun QuickSnapDialog(
     ) {
         QuickSnapContent(
             picture = picture,
+            layer = snap.layer,
             caption = snap.caption,
             saved = snap.saved,
             mentionContextIds = mentionContextIds,
@@ -70,17 +74,22 @@ fun QuickSnapDialog(
 }
 
 /**
- * What [QuickSnapDialog] shows: Discard and Save on top, the photo, caption and Send at the bottom.
- * Keywords: quick snap, photo, caption, send, save, discard, content
+ * What [QuickSnapDialog] shows: Discard and Save on top, the photo to write on, caption and Send at the
+ * bottom. While a text on the photo is written, its field takes the place of the caption.
+ * Keywords: quick snap, photo, caption, send, save, discard, content, text
  */
 @Composable
 private fun QuickSnapContent(
     picture: ImageBitmap,
+    layer: PictureLayer,
     caption: TextFieldValue,
     saved: Boolean,
     mentionContextIds: Set<String>,
     onAction: (ChatAction) -> Unit,
 ) {
+    val editorState = rememberPictureEditorState()
+    val onLayerChange: (PictureLayer) -> Unit = { onAction(ChatAction.OnQuickSnapLayerChange(it)) }
+
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(modifier = Modifier.imePadding().padding(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -100,17 +109,20 @@ private fun QuickSnapContent(
                 }
             }
 
-            Image(
-                bitmap = picture,
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
+            PictureLayerEditor(
+                picture = picture,
+                layer = layer,
+                state = editorState,
+                onLayerChange = onLayerChange,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(vertical = 8.dp)
             )
 
-            Row(verticalAlignment = Alignment.Bottom) {
+            // One text field at a time: the caption comes back when the text on the photo is done
+            PictureTextInput(layer = layer, state = editorState, onLayerChange = onLayerChange)
+            if (editorState.writing == null) Row(verticalAlignment = Alignment.Bottom) {
                 ComboInputField(
                     value = caption,
                     onValueChange = { onAction(ChatAction.OnQuickSnapCaptionChange(it)) },
@@ -138,6 +150,7 @@ private fun QuickSnapContentPreview() {
     SchneaggchatTheme {
         QuickSnapContent(
             picture = ImageBitmap(300, 400),
+            layer = PictureLayer(texts = listOf(PictureText("Servus!", x = 0.5, y = 0.3, color = "#FFD60A"))),
             caption = TextFieldValue(""),
             saved = false,
             mentionContextIds = emptySet(),

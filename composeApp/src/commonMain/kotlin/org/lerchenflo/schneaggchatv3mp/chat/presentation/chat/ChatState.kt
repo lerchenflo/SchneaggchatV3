@@ -10,6 +10,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.PickedFile
+import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureLayer
 
 @Stable
 data class ChatState(
@@ -44,6 +45,8 @@ data class QuickSnap(
     /** Where the camera put the original, for saving it in full quality. */
     val photoUri: String,
     val caption: TextFieldValue = TextFieldValue(""),
+    /** Texts and drawings on the photo, written into the file when it is sent. */
+    val layer: PictureLayer = PictureLayer(),
     /** The original is in the gallery already. */
     val saved: Boolean = false,
 )
@@ -70,6 +73,7 @@ sealed interface ChatAction {
 
     data class OnQuickSnapTaken(val photo: GalleryPhotoResult) : ChatAction
     data class OnQuickSnapCaptionChange(val caption: TextFieldValue) : ChatAction
+    data class OnQuickSnapLayerChange(val layer: PictureLayer) : ChatAction
     data object OnQuickSnapSend : ChatAction
     /** Saves the original into the own gallery, never done without this tap (user, 2027-01-02). */
     data object OnQuickSnapSave : ChatAction

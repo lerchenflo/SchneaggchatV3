@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -29,6 +30,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -130,14 +132,26 @@ private fun DrawScope.drawPictureLine(line: PictureLine, picture: Rect) {
 }
 
 /**
- * Draws one text around its middle, with a shadow that keeps it readable on every picture. Long texts wrap.
- * Keywords: text, draw, rotate, shadow, caption
+ * Draws one text around its middle. Long texts wrap.
+ * Keywords: text, draw, rotate, caption, picture
  */
 private fun DrawScope.drawPictureText(text: PictureText, picture: Rect, textMeasurer: TextMeasurer) {
     if (picture.isEmpty) return
+    val measured = measurePictureText(text, picture, textMeasurer)
+    val middle = picture.placeOf(text.x, text.y)
+    rotate(degrees = text.rotation.toFloat(), pivot = middle) {
+        drawText(measured, topLeft = middle - Offset(measured.size.width / 2f, measured.size.height / 2f))
+    }
+}
+
+/**
+ * [text] as it is drawn on a picture that lies at [picture], with its size in pixels.
+ * Keywords: text, measure, size, style, shadow, picture
+ */
+internal fun Density.measurePictureText(text: PictureText, picture: Rect, textMeasurer: TextMeasurer): TextLayoutResult {
     val color = pictureColor(text.color)
     val fontSize = picture.width * TEXT_SIZE
-    val measured = textMeasurer.measure(
+    return textMeasurer.measure(
         text = text.text,
         style = TextStyle(
             color = color,
@@ -148,19 +162,15 @@ private fun DrawScope.drawPictureText(text: PictureText, picture: Rect, textMeas
         ),
         constraints = Constraints(maxWidth = (picture.width * TEXT_MAX_WIDTH).toInt().coerceAtLeast(1)),
     )
-    val middle = picture.placeOf(text.x, text.y)
-    rotate(degrees = text.rotation.toFloat(), pivot = middle) {
-        drawText(measured, topLeft = middle - Offset(measured.size.width / 2f, measured.size.height / 2f))
-    }
 }
 
-private fun Rect.placeOf(x: Double, y: Double): Offset = Offset(left + x.toFloat() * width, top + y.toFloat() * height)
+internal fun Rect.placeOf(x: Double, y: Double): Offset = Offset(left + x.toFloat() * width, top + y.toFloat() * height)
 
 /**
  * The color of a "#RRGGBB" text, white when it can't be read: it comes from a file of somebody else.
  * Keywords: color, hex, parse, picture, layer
  */
-private fun pictureColor(hex: String): Color =
+internal fun pictureColor(hex: String): Color =
     hex.removePrefix("#").takeIf { it.length == 6 }?.toIntOrNull(16)?.let { Color(0xFF000000.toInt() or it) } ?: Color.White
 
 @Preview

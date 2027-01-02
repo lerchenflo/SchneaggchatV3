@@ -90,6 +90,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
+import org.lerchenflo.schneaggchatv3mp.utilities.media.withPictureLayer
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.SnackbarManager
 import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -101,6 +102,7 @@ import schneaggchatv3mp.composeapp.generated.resources.files_not_added
 import schneaggchatv3mp.composeapp.generated.resources.images_could_not_be_loaded
 import schneaggchatv3mp.composeapp.generated.resources.message_too_long
 import schneaggchatv3mp.composeapp.generated.resources.poll_cannot_vote_on_unsent
+import schneaggchatv3mp.composeapp.generated.resources.unknown_error
 import kotlin.time.Clock
 
 class ChatViewModel(
@@ -192,6 +194,7 @@ class ChatViewModel(
 
             is ChatAction.OnQuickSnapTaken -> onQuickSnapTaken(action.photo)
             is ChatAction.OnQuickSnapCaptionChange -> updateQuickSnap { it.copy(caption = action.caption) }
+            is ChatAction.OnQuickSnapLayerChange -> updateQuickSnap { it.copy(layer = action.layer) }
             ChatAction.OnQuickSnapSend -> sendQuickSnap()
             ChatAction.OnQuickSnapSave -> saveQuickSnap()
             ChatAction.OnQuickSnapDiscard -> updateQuickSnap { null }
@@ -528,14 +531,23 @@ class ChatViewModel(
     }
 
     /**
-     * Sends the quick snap to this chat as a view-once picture and closes it. Stays open when the caption
-     * is too long.
-     * Keywords: quick snap, send, view once, picture, caption
+     * Sends the quick snap with its texts and drawings to this chat as a view-once picture and closes it.
+     * Stays open when the caption is too long or the texts can't be written into the file (popup).
+     * Keywords: quick snap, send, view once, picture, caption, layer
      */
     private fun sendQuickSnap() {
         val snap = state.value.quickSnap ?: return
+        val picture = snap.image.compressed.withPictureLayer(snap.layer)
+        if (picture == null) {
+            viewModelScope.launch {
+                loggingRepository.logWarning("Quick snap: texts and drawings could not be written into the picture")
+                errorChannel.sendError(UiText.StringResourceText(Res.string.unknown_error))
+            }
+            return
+        }
+        val image = StagedImage(original = snap.image.original, compressed = picture)
         val sending = sendMessage(
-            message = SendMessageContent.ImageContent(images = listOf(snap.image), text = snap.caption),
+            message = SendMessageContent.ImageContent(images = listOf(image), text = snap.caption),
             replyTo = state.value.replyMessage,
             viewOnce = true,
         )
