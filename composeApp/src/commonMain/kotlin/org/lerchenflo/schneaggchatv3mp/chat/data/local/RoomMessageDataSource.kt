@@ -185,6 +185,9 @@ class RoomMessageDataSource(
     override suspend fun getMediaMessagesOfChat(chatId: String): List<Message> =
         database.messageDao().getMediaMessagesOfChat(chatId).map { it.toMessage() }
 
+    override suspend fun getUnopenableViewOnceMessages(sentBefore: Long): List<Message> =
+        database.messageDao().getUnopenableViewOnceMessages(sentBefore).map { it.toMessage() }
+
     override suspend fun getMessageById(id: String) : Message? {
         return database.messageDao().getMessageById(id)?.toMessage()
     }

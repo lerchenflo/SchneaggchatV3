@@ -23,6 +23,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.format.getCurrentTimeMillisLong
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.notifications.DecodedNotification
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.days
 
 /**
  * @param message the message as it is stored now (or as it would be, when [applied] is false)
@@ -80,9 +81,11 @@ class MessageHandler(
     /**
      * One page of `/messages/sync`: the rows and the new cursor in one transaction.
      * The rows are looked up in two batch queries, so `previous` carries no readers here.
+     * Keywords: sync, page, messages, rows, cursor, store
      */
     suspend fun applySyncPage(page: MessageSyncResponse, ownId: String): List<InboundResult> {
         val known = knownChatIds(page.updatedMessages.map { it.chatId })
+        emptyUnopenableViewOnce()
         return writeLock.withLock {
             val results = mergeAll(page.updatedMessages.filter { it.chatId in known }, ownId)
             val applied = results.filter { it.applied }.map { it.message }
@@ -380,6 +383,19 @@ class MessageHandler(
             sentFiles.filter { isStrayMediaFile(it.removePrefix(UNFINISHED_PREFIX), SENTFILE_FILE_NAME, ids, localPKs) }.count { voiceFiles.delete(it) }
     }
 
+    /**
+     * Empties the view-once messages nobody can open any more and deletes their files: older than
+     * [VIEW_ONCE_KEPT], or received in a group the own user left. Normally the server tells that they are gone,
+     * but it sends nothing for a left group.
+     * Keywords: view once, unopened, empty, expired, left, group, delete, files
+     */
+    suspend fun emptyUnopenableViewOnce() = writeLock.withLock {
+        val sentBefore = getCurrentTimeMillisLong() - VIEW_ONCE_KEPT.inWholeMilliseconds
+        val messages = messageLocalDataSource.getUnopenableViewOnceMessages(sentBefore)
+        messages.forEach { message -> message.id?.let { messageLocalDataSource.markMediaExpired(it) } }
+        deleteMediaFiles(messages)
+    }
+
     /** A chat's picture, voice and file messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
     suspend fun mediaMessagesOfChat(chatId: String): List<Message> = messageLocalDataSource.getMediaMessagesOfChat(chatId)
 
@@ -427,6 +443,9 @@ class MessageHandler(
  * Keywords: sent file, files, storage, folder, list, delete all
  */
 internal fun VoiceMessageFiles.forSentFiles(): VoiceMessageFiles = VoiceMessageFiles(directory, SENTFILE_FILE_NAME)
+
+/** The server deletes an unopened view-once message after 5 days; one day more for a clock that is a bit off. */
+private val VIEW_ONCE_KEPT = 6.days
 
 /** Name start of an unsent message's file, followed by its local number (OfflineFirstMessageRepository). */
 internal const val UNSENT_MEDIA_PREFIX = "unsent_"

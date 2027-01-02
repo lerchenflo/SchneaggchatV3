@@ -57,9 +57,14 @@ class ChatResponseWriter(
         return ChatWriteResult(pictureChanged = pictureChanged, historyStarted = historyStarted)
     }
 
-    /** The own user left or was removed: the chat stays with its history, read-only. */
+    /**
+     * The own user left or was removed: the chat stays with its history, read-only. Its unopened view-once
+     * messages are emptied, the server lets nobody outside open them (user, 2027-01-02).
+     * Keywords: leave, left, removed, group, read only, view once
+     */
     suspend fun markLeft(chatId: String) {
         chatLocalDataSource.markChatLeft(chatId)
+        messageHandler.emptyUnopenableViewOnce()
     }
 
     /**

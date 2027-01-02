@@ -121,6 +121,13 @@ interface MessageLocalDataSource {
     /** Every picture, voice and file message of one chat, whatever its state. */
     suspend fun getMediaMessagesOfChat(chatId: String): List<Message>
 
+    /**
+     * View-once messages with content nobody can open any more: sent before [sentBefore] (epoch ms), or received
+     * in a group the own user left. Without readers.
+     * Keywords: view once, unopened, old, left, group, expired
+     */
+    suspend fun getUnopenableViewOnceMessages(sentBefore: Long): List<Message>
+
     suspend fun getMessageById(id: String): Message?
 
     suspend fun getMessageById(id: Long): Message?

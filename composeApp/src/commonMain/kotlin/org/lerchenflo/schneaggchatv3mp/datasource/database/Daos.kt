@@ -450,6 +450,24 @@ interface MessageDao {
         types: List<String> = MEDIA_MESSAGE_TYPES,
     ): List<MessageWithReaders>
 
+    /**
+     * View-once messages that still have their content here although nobody can open them any more: sent before
+     * [sentBefore] (epoch ms), or received in a group the own user left. Without readers.
+     * Keywords: view once, unopened, old, left, group, expired
+     */
+    @Query("""
+        SELECT * FROM messages
+        WHERE viewOnce = 1 AND mediaExpired = 0 AND deleted = 0 AND id IS NOT NULL
+          AND (
+            (sendDate > 0 AND sendDate < :sentBefore)
+            OR (myMessage = 0 AND chatId IN (SELECT c.id FROM chats c WHERE c.membershipState = :left))
+          )
+    """)
+    suspend fun getUnopenableViewOnceMessages(
+        sentBefore: Long,
+        left: String = MembershipState.LEFT.name,
+    ): List<MessageEntity>
+
     @Transaction
     @Query("UPDATE messages SET id = :serverId, sent = 1 WHERE localPK = :localPK")
     suspend fun markMessageAsSent(serverId: String, localPK: Long)
