@@ -75,7 +75,7 @@ fun ChatScreen(
     }
 
     state.quickSnap?.let { snap ->
-        QuickSnapDialog(snap = snap, mentionContextIds = state.mentionContextIds, onAction = onAction)
+        QuickSnapDialog(snap = snap, onAction = onAction)
     }
 
     Scaffold(

@@ -274,6 +274,7 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `chat-30` · L · Live activity in chats ("typing…", voice, poll) + setting to hide your online status
 - `chat-38` · M · Message bubbles of the games chat (small corner, picture and name on the first message) in the normal chat too
 - `chat-42` · M · Messages with an expiry date
+- `chat-51` · M · Split the large `ChatViewModel`: quick snap and view once as own classes
 - `chat-50` · M · Texts and drawings on pictures from the gallery (PNG), not only on quick snap photos
 
 ### Notifications → `notifications.md`

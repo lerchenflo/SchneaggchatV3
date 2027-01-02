@@ -1,5 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,22 +15,25 @@ import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Title
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.decodeToImageBitmap
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.ChatAction
@@ -36,30 +41,30 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.QuickSnap
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureEditorTools
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerEditor
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureEditorState
-import org.lerchenflo.schneaggchatv3mp.sharedUi.text.ComboInputField
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureLayer
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.drawing_pen
 import schneaggchatv3mp.composeapp.generated.resources.picture_saved
-import schneaggchatv3mp.composeapp.generated.resources.quick_snap_caption
 import schneaggchatv3mp.composeapp.generated.resources.quick_snap_discard
 import schneaggchatv3mp.composeapp.generated.resources.quick_snap_save
 import schneaggchatv3mp.composeapp.generated.resources.quick_snap_send
+import schneaggchatv3mp.composeapp.generated.resources.quick_snap_text
 
 /**
- * Full screen over the chat: the photo just taken with the quick snap button, with a caption field, Send,
+ * Full screen over the chat: the photo just taken with the quick snap button, to write and draw on, with Send,
  * Save and Discard. Going back discards it too.
- * Keywords: quick snap, photo, preview, caption, send, save, discard
+ * Keywords: quick snap, photo, preview, text, drawing, send, save, discard
  */
 @Composable
 fun QuickSnapDialog(
     snap: QuickSnap,
-    mentionContextIds: Set<String>,
     onAction: (ChatAction) -> Unit,
 ) {
-    // The small copy: it is what gets sent
-    val picture = remember(snap.image) { snap.image.compressed.decodeToImageBitmap() }
+    // The small copy: it is what gets sent. Null for the moment until it is decoded
+    val picture by produceState<ImageBitmap?>(initialValue = null, snap.image) {
+        value = withContext(Dispatchers.Default) { snap.image.compressed.decodeToImageBitmap() }
+    }
 
     Dialog(
         onDismissRequest = { onAction(ChatAction.OnQuickSnapDiscard) },
@@ -68,28 +73,27 @@ fun QuickSnapDialog(
         QuickSnapContent(
             picture = picture,
             layer = snap.layer,
-            caption = snap.caption,
             viewOnce = snap.viewOnce,
+            saving = snap.saving,
             saved = snap.saved,
-            mentionContextIds = mentionContextIds,
             onAction = onAction,
         )
     }
 }
 
 /**
- * What [QuickSnapDialog] shows: Discard, pen and Save on top, the photo to write and draw on, caption, view
- * once and Send at the bottom. While somebody writes or draws on the photo, those tools take the caption's place.
- * Keywords: quick snap, photo, caption, send, save, discard, text, drawing
+ * What [QuickSnapDialog] shows: Discard, text, pen and Save on top, the photo to write and draw on ([picture],
+ * null while it loads), view once and Send at the bottom. While somebody writes or draws, those tools take the
+ * place of the bottom row.
+ * Keywords: quick snap, photo, send, save, discard, text, drawing
  */
 @Composable
 private fun QuickSnapContent(
-    picture: ImageBitmap,
+    picture: ImageBitmap?,
     layer: PictureLayer,
-    caption: TextFieldValue,
     viewOnce: Boolean,
+    saving: Boolean,
     saved: Boolean,
-    mentionContextIds: Set<String>,
     onAction: (ChatAction) -> Unit,
 ) {
     val editorState = rememberPictureEditorState()
@@ -105,6 +109,9 @@ private fun QuickSnapContent(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
+                IconButton(onClick = { onLayerChange(editorState.startWriting(layer)) }) {
+                    Icon(imageVector = Icons.Default.Title, contentDescription = stringResource(Res.string.quick_snap_text))
+                }
                 IconToggleButton(
                     checked = editorState.drawing,
                     onCheckedChange = { onLayerChange(editorState.setDrawing(it, layer)) }
@@ -112,7 +119,7 @@ private fun QuickSnapContent(
                     Icon(imageVector = Icons.Default.Brush, contentDescription = stringResource(Res.string.drawing_pen))
                 }
                 // A tick in place of a snackbar, which would be hidden behind this dialog
-                IconButton(onClick = { onAction(ChatAction.OnQuickSnapSave) }, enabled = !saved) {
+                IconButton(onClick = { onAction(ChatAction.OnQuickSnapSave) }, enabled = !saved && !saving) {
                     Icon(
                         imageVector = if (saved) Icons.Default.Check else Icons.Default.Download,
                         contentDescription = stringResource(if (saved) Res.string.picture_saved else Res.string.quick_snap_save)
@@ -120,27 +127,30 @@ private fun QuickSnapContent(
                 }
             }
 
-            PictureLayerEditor(
-                picture = picture,
-                layer = layer,
-                state = editorState,
-                onLayerChange = onLayerChange,
+            Box(
+                contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(vertical = 8.dp)
-            )
-
-            // In place of the caption, which comes back when the text or the drawing is done
-            PictureEditorTools(layer = layer, state = editorState, onLayerChange = onLayerChange)
-            if (!editorState.active) Row(verticalAlignment = Alignment.Bottom) {
-                ComboInputField(
-                    value = caption,
-                    onValueChange = { onAction(ChatAction.OnQuickSnapCaptionChange(it)) },
-                    contextIds = mentionContextIds,
-                    placeholder = { Text(stringResource(Res.string.quick_snap_caption)) },
-                    modifier = Modifier.weight(1f)
+            ) {
+                if (picture == null) CircularProgressIndicator()
+                else PictureLayerEditor(
+                    picture = picture,
+                    layer = layer,
+                    state = editorState,
+                    onLayerChange = onLayerChange,
+                    modifier = Modifier.fillMaxSize()
                 )
+            }
+
+            // In place of the bottom row, which comes back when the text or the drawing is done
+            PictureEditorTools(layer = layer, state = editorState, onLayerChange = onLayerChange)
+            if (!editorState.active) Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 ViewOnceButton(
                     checked = viewOnce,
                     onCheckedChange = { onAction(ChatAction.OnQuickSnapViewOnceChange(it)) }
@@ -166,10 +176,9 @@ private fun QuickSnapContentPreview() {
         QuickSnapContent(
             picture = ImageBitmap(300, 400),
             layer = PictureLayer(texts = listOf(PictureText("Servus!", x = 0.5, y = 0.3, color = "#FFD60A"))),
-            caption = TextFieldValue(""),
             viewOnce = true,
+            saving = false,
             saved = false,
-            mentionContextIds = emptySet(),
             onAction = {},
         )
     }

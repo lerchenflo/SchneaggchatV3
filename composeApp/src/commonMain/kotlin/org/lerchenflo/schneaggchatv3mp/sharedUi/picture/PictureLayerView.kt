@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -84,7 +85,8 @@ private fun PictureManager.readStoredLayer(storedPicture: String): PictureLayer?
 }.getOrNull()
 
 /**
- * Draws [layer] over a picture that is shown with `ContentScale.Fit` in the same bounds as this view.
+ * Draws [layer] over a picture that is shown with `ContentScale.Fit` in the same bounds as this view. Nothing of
+ * it shows outside the picture: the layer can come from somebody else.
  * [pictureSize]: the picture's own size, only its proportions count.
  * Keywords: picture, layer, text, drawing, overlay, draw
  */
@@ -97,8 +99,10 @@ fun PictureLayerView(
     val textMeasurer = rememberTextMeasurer()
     Canvas(modifier = modifier) {
         val picture = fittedPicture(pictureSize, size)
-        layer.lines.forEach { drawPictureLine(it, picture) }
-        layer.texts.forEach { drawPictureText(it, picture, textMeasurer) }
+        clipRect(picture.left, picture.top, picture.right, picture.bottom) {
+            layer.lines.forEach { drawPictureLine(it, picture) }
+            layer.texts.forEach { drawPictureText(it, picture, textMeasurer) }
+        }
     }
 }
 

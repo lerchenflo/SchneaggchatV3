@@ -44,7 +44,6 @@ data class QuickSnap(
     val image: StagedImage,
     /** Where the camera put the original. Its file is deleted already, saving writes it there again. */
     val photoUri: String,
-    val caption: TextFieldValue = TextFieldValue(""),
     /** Goes out as view once: on for every new snap, off sends it as a normal picture (user, 2027-01-02). */
     val viewOnce: Boolean = true,
     /** Texts and drawings on the photo, written into the file when it is sent or saved. */
@@ -79,7 +78,6 @@ sealed interface ChatAction {
     data object OnCloseViewOncePicture : ChatAction
 
     data class OnQuickSnapTaken(val photo: GalleryPhotoResult) : ChatAction
-    data class OnQuickSnapCaptionChange(val caption: TextFieldValue) : ChatAction
     data class OnQuickSnapLayerChange(val layer: PictureLayer) : ChatAction
     data class OnQuickSnapViewOnceChange(val viewOnce: Boolean) : ChatAction
     data object OnQuickSnapSend : ChatAction

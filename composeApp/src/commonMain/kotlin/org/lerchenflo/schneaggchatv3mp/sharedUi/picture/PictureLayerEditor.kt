@@ -34,6 +34,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -117,6 +118,19 @@ class PictureEditorState {
     }
 
     /**
+     * Turns the pen off and starts a new text with its middle at [x], [y] (0 to 1 of the picture), in the center
+     * without them.
+     * @return [layer] with the empty text, without it when there are too many already
+     * Keywords: text, new, write, start, center, add
+     */
+    fun startWriting(layer: PictureLayer, x: Double = 0.5, y: Double = 0.5): PictureLayer {
+        val finished = setDrawing(false, layer)
+        if (finished.texts.size >= PictureLayer.MAX_TEXTS) return finished
+        writing = finished.texts.size
+        return finished.copy(texts = finished.texts + PictureText(text = "", x = x, y = y, color = color))
+    }
+
+    /**
      * Ends the writing.
      * @return [layer] without empty texts
      * Keywords: finish, writing, text, empty, remove
@@ -150,21 +164,21 @@ fun PictureLayerEditor(
     val currentOnLayerChange by rememberUpdatedState(onLayerChange)
     // Only the finished move goes to the screen, not every step of the finger
     var moved by remember { mutableStateOf<IndexedValue<PictureText>?>(null) }
-    // The line under the finger, in pixels
-    var drawn by remember { mutableStateOf(emptyList<Offset>()) }
+    // The line under the finger, in pixels. Simplified only once it is finished, that takes longer with every point
+    val drawn = remember { mutableStateListOf<Offset>() }
     var bounds by remember { mutableStateOf(Size.Zero) }
     LaunchedEffect(layer) {
         moved = null
-        drawn = emptyList()
+        drawn.clear()
     }
 
     Box(
         modifier = modifier.onSizeChanged { bounds = it.toSize() }.pointerInput(pictureSize, state, state.drawing, textMeasurer) {
             if (state.drawing) detectLines(
-                onPoint = { drawn = drawn + it },
+                onPoint = { drawn += it },
                 onEnd = {
-                    val changed = currentLayer.withLine(drawn, state.color, fittedPicture(pictureSize, size.toSize()))
-                    if (changed == currentLayer) drawn = emptyList() else currentOnLayerChange(changed)
+                    val changed = currentLayer.withLine(drawn.toList(), state.color, fittedPicture(pictureSize, size.toSize()))
+                    if (changed == currentLayer) drawn.clear() else currentOnLayerChange(changed)
                 },
             ) else detectTextGestures(
                 textAt = { position -> textAt(position, currentLayer.texts, fittedPicture(pictureSize, size.toSize()), textMeasurer) },
@@ -188,11 +202,18 @@ fun PictureLayerEditor(
             modifier = Modifier.fillMaxSize()
         )
         PictureLayerView(
-            layer = (moved?.let { layer.withText(it.index, it.value) } ?: layer)
-                .withLine(drawn, state.color, fittedPicture(pictureSize, bounds)),
+            layer = moved?.let { layer.withText(it.index, it.value) } ?: layer,
             pictureSize = pictureSize,
             modifier = Modifier.matchParentSize()
         )
+        val picturePlace = fittedPicture(pictureSize, bounds)
+        if (drawn.size > 1 && !picturePlace.isEmpty && layer.lines.size < PictureLayer.MAX_LINES) {
+            PictureLayerView(
+                layer = PictureLayer(lines = listOf(drawn.toPictureLine(state.color, picturePlace))),
+                pictureSize = pictureSize,
+                modifier = Modifier.matchParentSize()
+            )
+        }
     }
 }
 
@@ -338,17 +359,11 @@ private fun PictureEditorState.tapped(position: Offset, index: Int?, layer: Pict
         writing = index
         layer
     }
-    picture.contains(position) && layer.texts.size < PictureLayer.MAX_TEXTS -> {
-        writing = layer.texts.size
-        layer.copy(
-            texts = layer.texts + PictureText(
-                text = "",
-                x = ((position.x - picture.left) / picture.width).toDouble(),
-                y = ((position.y - picture.top) / picture.height).toDouble(),
-                color = color,
-            )
-        )
-    }
+    picture.contains(position) -> startWriting(
+        layer = layer,
+        x = ((position.x - picture.left) / picture.width).toDouble(),
+        y = ((position.y - picture.top) / picture.height).toDouble(),
+    )
     else -> layer
 }
 
@@ -365,14 +380,23 @@ private fun PictureLayer.withLine(points: List<Offset>, color: String, picture: 
     val pointsLeft = (PictureLayer.MAX_LINE_NUMBERS - lines.sumOf { it.points.size }) / 2
     val kept = points.simplified(picture.width * LINE_TOLERANCE).take(pointsLeft)
     if (kept.size < 2) return this
-    val places = kept.flatMap { point ->
+    return copy(lines = lines + kept.toPictureLine(color, picture))
+}
+
+/**
+ * These points, in pixels on a picture that lies at [picture], as a line of its layer. Points next to the
+ * picture move to its edge.
+ * Keywords: line, points, pixels, convert, drawing, place
+ */
+private fun List<Offset>.toPictureLine(color: String, picture: Rect): PictureLine = PictureLine(
+    color = color,
+    points = flatMap { point ->
         listOf(
             ((point.x - picture.left) / picture.width).toDouble().coerceIn(0.0, 1.0),
             ((point.y - picture.top) / picture.height).toDouble().coerceIn(0.0, 1.0),
         )
     }
-    return copy(lines = lines + PictureLine(color = color, points = places))
-}
+)
 
 /**
  * Leaves out every point less than [tolerance] pixels away from the line without it (Douglas-Peucker). The

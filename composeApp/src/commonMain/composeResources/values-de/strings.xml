@@ -209,7 +209,7 @@
     <string name="file_available_days">Kann 5 Tage lang heruntergeladen werden</string>
     <string name="quick_snap">Schnellfoto</string>
     <string name="quick_snap_info">Zeigt einen Kamera-Knopf in deinen Chats. Fotos, die du damit machst, können nur einmal angesehen werden, außer du schaltest das bei einem Foto aus.</string>
-    <string name="quick_snap_caption">Beschreibung hinzufügen</string>
+    <string name="quick_snap_text">Auf das Foto schreiben</string>
     <string name="quick_snap_send">Foto senden</string>
     <string name="quick_snap_save">In voller Qualität speichern</string>
     <string name="quick_snap_discard">Foto verwerfen</string>

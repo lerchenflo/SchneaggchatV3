@@ -19,14 +19,16 @@ Status: app side built 2027-01-02 on branch `files-view-once` (files are on `mai
 - One "1" button in the input bar for all of them. It appears once there is something to send, off again after each send.
 - Not opened: blue box "Photo, tap to view" (mockup A), nothing shines through.
 - Opening needs a connection, the server notes it first. The picture is gone when you close it, text and voice when you leave the chat. "Photo · opened" stays.
-- Files: closed bubble "File, tap to save". The tap loads the file, then opens it on the server, then saves it; it stays usable until the chat is left (user, 2027-01-02). It is never loaded before the tap. Load first, open second: a broken download must not use up the one time.
+- Pictures, voice messages and files are never loaded before the tap (user, 2027-01-02): nothing unopened is on the phone or in its backup.
+- Unopened messages are emptied on the phone after leaving the group, else after 6 days.
+- Files: closed bubble "File, tap to save". The tap loads the file, then opens it on the server, then saves it; it stays usable until the chat is left (user, 2027-01-02). Load first, open second: a broken download must not use up the one time.
 - The sender sees "not opened yet", in groups "2 of 5 opened".
 - Deleted on the server 1 hour after the last person opened it, or after 5 days if somebody never does. Then it is gone from all phones too.
 - Never shown in pushes, chat list, search, gallery, shared content or reply quotes. No Copy after closing.
 
 ## Quick snap
 - Setting under Appearance, off by default, synced (`quickSnap`). Then a camera button shows inside the chat, on phones only. It opens the phone's camera, always for this one chat, no mass snaps.
-- The screen after the photo: caption, texts, pen, Save (full quality, never by itself), Send. The round "1" is on by default and can be turned off per photo, then it goes out as a normal picture.
+- The screen after the photo: "T" button and pen (a tap on the photo writes there too), no caption (user, 2027-01-02), Save (full quality, never by itself), Send. The round "1" is on by default and can be turned off per photo, then it goes out as a normal picture.
 - **Texts and drawings are stored in the image file itself** (user, 2027-01-02), as XMP metadata of the JPEG, and drawn on top when it is shown. The picture stays clean, a button in the viewer hides them, a saved photo keeps them. No field in the message, the server stores the file byte for byte and knows nothing about it.
 - The texts are also in the normal description field of the photo, so other programs find them in a search.
 - Format and limits: `PictureLayer` in `utilities/media/PictureLayer.kt` (20 texts of 100 characters, 200 lines, 4000 numbers; the metadata block must stay below 64 KB). Only JPEG, so only photos of the quick snap get the tools (`chat-50`).

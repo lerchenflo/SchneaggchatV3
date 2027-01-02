@@ -208,7 +208,7 @@
     <string name="file_available_days">Può essere scaricato per 5 giorni</string>
     <string name="quick_snap">Foto rapida</string>
     <string name="quick_snap_info">Mostra un pulsante fotocamera nelle tue chat. Le foto che scatti così si possono vedere una volta sola, a meno che tu non lo disattivi per una foto.</string>
-    <string name="quick_snap_caption">Aggiungi una didascalia</string>
+    <string name="quick_snap_text">Scrivi sulla foto</string>
     <string name="quick_snap_send">Invia foto</string>
     <string name="quick_snap_save">Salva in qualità piena</string>
     <string name="quick_snap_discard">Scarta foto</string>
