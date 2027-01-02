@@ -17,6 +17,8 @@ data class ChatState(
     val chatPartner: ChatListItem? = null,
     val displayItems: List<MessageDisplayItem> = emptyList(),
     val sendContent: SendMessageContent = SendMessageContent.TextContent(TextFieldValue("")),
+    /** The [sendContent] goes out as view once. Only on while [SendMessageContent.allowsViewOnce] is true. */
+    val sendViewOnce: Boolean = false,
     val replyMessage: Message? = null,
     val replyMessageSender: SenderInfo? = null,
     val editMessage: Message? = null,
@@ -34,6 +36,8 @@ sealed interface ChatAction {
     data object OnChatDetailsClick : ChatAction
 
     data class OnSendContentChange(val content: SendMessageContent) : ChatAction
+    /** The "1" button of the input bar: the staged content goes out as view once, or not. */
+    data class OnSendViewOnceChange(val viewOnce: Boolean) : ChatAction
     data object OnSendClick : ChatAction
 
     data object OnConfirmEditClick : ChatAction

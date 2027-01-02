@@ -570,10 +570,10 @@ class OfflineFirstMessageRepository(
         return sendMessageForResult(ownId, messageId, chatId, content, answerid, localpk, clientMessageId).toSendResult()
     }
 
-    override suspend fun sendVoiceMessage(ownId: String, chatId: String, recordingPath: String, answerid: String?): EmptyDataResult<DataError> {
+    override suspend fun sendVoiceMessage(ownId: String, chatId: String, recordingPath: String, answerid: String?, viewOnce: Boolean): EmptyDataResult<DataError> {
         // externalScope: the file read is part of the send, so it must not die with the caller either
         return externalScope.async {
-            val content = AudioContent(readVoiceFile(recordingPath))
+            val content = AudioContent(readVoiceFile(recordingPath), viewOnce)
             val clientMessageId = Uuid.random().toString()
             // Stored here already, so the recording is gone before a slow send, not after it
             val localPK = storeUnsentMessage(

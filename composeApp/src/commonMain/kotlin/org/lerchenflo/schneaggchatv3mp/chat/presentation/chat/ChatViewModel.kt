@@ -176,6 +176,7 @@ class ChatViewModel(
             ChatAction.OnChatDetailsClick -> onChatDetailsClick()
 
             is ChatAction.OnSendContentChange -> updateSendContent(action.content)
+            is ChatAction.OnSendViewOnceChange -> _state.update { it.copy(sendViewOnce = action.viewOnce) }
             ChatAction.OnSendClick -> sendCurrentMessage()
 
             ChatAction.OnConfirmEditClick -> confirmEditMessage()
@@ -197,8 +198,13 @@ class ChatViewModel(
         }
     }
 
+    /**
+     * Puts [content] into the input bar. View once goes off when it can't be view once: after a send (the
+     * field is empty then), for files and when the text is deleted.
+     * Keywords: input bar, content, update, text, view once, reset
+     */
     private fun updateSendContent(content: SendMessageContent) {
-        _state.update { it.copy(sendContent = content) }
+        _state.update { it.copy(sendContent = content, sendViewOnce = it.sendViewOnce && content.allowsViewOnce()) }
     }
 
     private fun updateReplyMessage(message: Message?, sender: SenderInfo? = null) {
@@ -258,11 +264,17 @@ class ChatViewModel(
     private fun sendCurrentMessage() {
         sendMessage(
             message = state.value.sendContent,
-            replyTo = state.value.replyMessage
+            replyTo = state.value.replyMessage,
+            viewOnce = state.value.sendViewOnce,
         )
     }
 
-    private fun sendMessage(message: SendMessageContent, replyTo: Message? = null) {
+    /**
+     * Sends what is in the input bar and empties it. Does nothing for empty content, a popup says so when
+     * the text is too long.
+     * Keywords: send, message, text, picture, file, voice, view once
+     */
+    private fun sendMessage(message: SendMessageContent, replyTo: Message?, viewOnce: Boolean) {
 
         val ownId = SessionCache.requireLoggedIn()?.userId ?: return
 
@@ -311,7 +323,7 @@ class ChatViewModel(
                 applicationScope.launchOnMain {
                     messageRepository.sendMessage(
                         chatId = chatId,
-                        content = MessageContent.TextContent(message.textMessage.text),
+                        content = MessageContent.TextContent(message.textMessage.text, viewOnce),
                         answerid = replyTo?.id,
                         messageId = null,
                         ownId = ownId,
@@ -329,7 +341,8 @@ class ChatViewModel(
                                 chatId = chatId,
                                 content = MessageContent.ImageContent(
                                     image = image,
-                                    text = if (index == 0) message.text.text else ""
+                                    text = if (index == 0) message.text.text else "",
+                                    viewOnce = viewOnce,
                                 ),
                                 answerid = replyTo?.id,
                                 messageId = null,
@@ -364,7 +377,8 @@ class ChatViewModel(
                         chatId = chatId,
                         recordingPath = recorded.filePath,
                         answerid = replyTo?.id,
-                        ownId = ownId
+                        ownId = ownId,
+                        viewOnce = viewOnce,
                     ).reportLastingErrorTo(errorChannel)
                 }
                 // Not discard(): sendVoiceMessage still reads the file and deletes it; the input bar goes back to text through observeVoiceRecording
