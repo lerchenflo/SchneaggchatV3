@@ -243,9 +243,12 @@ class RoomMessageDataSource(
         val dbMessage = database.messageDao().getMessageById(messageId)
         if (dbMessage != null) {
             database.messageDao().upsertMessageEntity(
-                dbMessage.messageEntity.copy(
-                    mediaExpired = true
-                )
+                // Nothing of a view-once message stays, a normal one keeps its caption
+                if (dbMessage.messageEntity.viewOnce) {
+                    dbMessage.messageEntity.copy(mediaExpired = true, content = "", mediaPath = null)
+                } else {
+                    dbMessage.messageEntity.copy(mediaExpired = true)
+                }
             )
         }
     }

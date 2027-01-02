@@ -14,6 +14,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ReaderUi
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityName
+import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceOpened
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isAboutUser
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -183,6 +184,7 @@ class MessageDisplayMapper {
                     replyMessage = replyMessage,
                     replySender = replyMessage?.let { senderInfoFor(it.senderId) },
                     isAboutMe = message.isAboutUser(ownId, ownTagIds, replyMessage, chatType),
+                    viewOnceOpened = message.viewOnceOpened(chatType, members, ownId),
                 )
             )
 
@@ -202,6 +204,20 @@ class MessageDisplayMapper {
         }
 
         return displayItems
+    }
+
+    /**
+     * Who opened this own view-once message, null for every other one. Like on the server, people who left
+     * the group or joined after it was sent don't count.
+     * Keywords: view once, opened, count, members, sender, status
+     */
+    private fun Message.viewOnceOpened(chatType: ChatType, members: List<ChatMember>, ownId: String): ViewOnceOpened? {
+        if (!viewOnce || !myMessage || !sent || isViewOnceGone) return null
+        val openedIds = readers.filter { it.openedAt != null }.mapTo(mutableSetOf()) { it.readerId }
+        if (chatType == ChatType.DIRECT) return ViewOnceOpened(opened = openedIds.size, of = 1)
+        val sentAt = getSendDateAsLong()
+        val canOpen = members.filter { it.userId != ownId && (it.joinDate <= sentAt || it.userId in openedIds) }
+        return ViewOnceOpened(opened = canOpen.count { it.userId in openedIds }, of = canOpen.size)
     }
 
     /**

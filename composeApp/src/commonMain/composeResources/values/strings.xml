@@ -214,6 +214,9 @@
     <string name="view_once_photo_closed">Photo, tap to view</string>
     <string name="view_once_voice_closed">Voice message, tap to listen</string>
     <string name="view_once_text_closed">Message, tap to view</string>
+    <string name="view_once_status_closed">Not opened yet</string>
+    <string name="view_once_status_opened">Opened</string>
+    <string name="view_once_status_count">%1$d of %2$d opened</string>
     <string name="view_once_opened">%1$s · opened</string>
     <string name="view_once_unavailable">%1$s · no longer available</string>
     <string name="image_full_quality_failed">An image could not be prepared in full quality and was not sent</string>

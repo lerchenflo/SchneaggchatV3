@@ -35,6 +35,8 @@ sealed class MessageDisplayItem {
         val replySender: SenderInfo? = null,
         /** Mentions me or answers one of my messages, in a group: the bubble keeps an accent. */
         val isAboutMe: Boolean = false,
+        /** Who opened it so far, only for an own sent view-once message that is not gone yet. */
+        val viewOnceOpened: ViewOnceOpened? = null,
     ) : MessageDisplayItem()
 
     /**
@@ -69,3 +71,7 @@ sealed class MessageDisplayItem {
         override val id: String = "new_messages_divider"
     }
 }
+
+/** How many people [opened] an own view-once message, [of] all who can open it. */
+@Immutable
+data class ViewOnceOpened(val opened: Int, val of: Int)
