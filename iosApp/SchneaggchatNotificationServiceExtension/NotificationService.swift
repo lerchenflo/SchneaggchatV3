@@ -99,12 +99,22 @@ class NotificationService: UNNotificationServiceExtension {
         }
     }
 
+    /// What the banner says for a view-once message, the same texts as in the app (Message.previewText).
+    /// Keywords: view once, text, photo, voice, message type, banner
+    private func viewOnceKey(_ messageType: MessageType) -> NotificationStringKey {
+        switch messageType {
+        case .IMAGE: return .viewOncePhoto
+        case .AUDIO: return .viewOnceVoice
+        case .TEXT, .POLL, .FILE: return .viewOnceText
+        }
+    }
+
     private func resolve(
         decoded: DecodedNotification,
         language: String?
     ) -> (title: String?, body: String?) {
         switch decoded {
-        case let .message(_, senderName, chatName, messageType, inGroupChat, content, reaction):
+        case let .message(_, senderName, chatName, messageType, inGroupChat, content, reaction, viewOnce):
             if reaction {
                 let typeWord = NotificationStrings.get(typeKey(messageType), language: language)
                 let reactionTitle = NotificationStrings.get(.newMessageReaction, language: language, senderName, typeWord)
@@ -121,7 +131,9 @@ class NotificationService: UNNotificationServiceExtension {
             // The text, caption, poll title or file name, as in the app (Message.previewText); the word for the
             // type only without one. An empty text comes from a server that predates the plaintext `content` field.
             let body: String
-            if !content.isEmpty {
+            if viewOnce {
+                body = NotificationStrings.get(viewOnceKey(messageType), language: language)
+            } else if !content.isEmpty {
                 body = content
             } else if messageType == .TEXT {
                 body = NotificationStrings.get(.youHaveNewMessages, language: language)

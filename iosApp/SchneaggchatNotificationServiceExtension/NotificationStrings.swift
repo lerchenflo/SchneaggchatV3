@@ -5,6 +5,9 @@ enum NotificationStringKey: String {
     case audio
     case poll
     case file
+    case viewOncePhoto
+    case viewOnceVoice
+    case viewOnceText
     case message
     case youHaveNewMessages
     case newMessageGroupTitle
@@ -129,6 +132,9 @@ enum NotificationStrings {
         .audio: "audio",
         .poll: "poll",
         .file: "file",
+        .viewOncePhoto: "Photo, view once",
+        .viewOnceVoice: "Voice message, view once",
+        .viewOnceText: "Message, view once",
         .message: "message",
         .youHaveNewMessages: "You have new messages",
         .newMessageGroupTitle: "%1$@ @ %2$@",

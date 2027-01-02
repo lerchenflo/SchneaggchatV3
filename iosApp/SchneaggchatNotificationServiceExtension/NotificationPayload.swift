@@ -1,8 +1,8 @@
 import Foundation
 
 enum DecodedNotification {
-    /// chatName: the group's name, "" for a DIRECT chat
-    case message(msgId: String, senderName: String, chatName: String, messageType: MessageType, inGroupChat: Bool, content: String, reaction: Bool)
+    /// chatName: the group's name, "" for a DIRECT chat; viewOnce: only its type may show, never its content
+    case message(msgId: String, senderName: String, chatName: String, messageType: MessageType, inGroupChat: Bool, content: String, reaction: Bool, viewOnce: Bool)
     case friendRequest(requesterName: String, accepted: Bool)
     case system(title: String, message: String)
     case birthday(birthdayUserName: String, ownBirthday: Bool)
@@ -81,7 +81,8 @@ enum NotificationPayloadDecoder {
                 messageType: MessageType.parse(payload["messageType"]),
                 inGroupChat: inGroupChat,
                 content: payload["content"] ?? "",
-                reaction: parseBool(payload["reaction"])
+                reaction: parseBool(payload["reaction"]),
+                viewOnce: parseBool(payload["viewOnce"])
             )
         case "friend_request":
             return .friendRequest(
