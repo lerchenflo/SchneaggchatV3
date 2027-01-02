@@ -42,7 +42,7 @@ data class ChatState(
 @Stable
 data class QuickSnap(
     val image: StagedImage,
-    /** Where the camera put the original, for saving it in full quality. */
+    /** Where the camera put the original. Its file is deleted already, saving writes it there again. */
     val photoUri: String,
     val caption: TextFieldValue = TextFieldValue(""),
     /** Goes out as view once: on for every new snap, off sends it as a normal picture (user, 2027-01-02). */
@@ -51,6 +51,8 @@ data class QuickSnap(
     val layer: PictureLayer = PictureLayer(),
     /** The [layer] the original went into the gallery with, null while it is not saved. */
     val savedLayer: PictureLayer? = null,
+    /** The original is being saved right now, a second tap must not save it twice. */
+    val saving: Boolean = false,
 ) {
     /** False again after a change of the texts or drawings. */
     val saved: Boolean get() = savedLayer == layer

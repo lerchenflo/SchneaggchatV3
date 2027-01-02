@@ -89,6 +89,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionManager
 import org.lerchenflo.schneaggchatv3mp.utilities.device.PermissionState
 import org.lerchenflo.schneaggchatv3mp.utilities.media.GallerySave
 import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
+import org.lerchenflo.schneaggchatv3mp.utilities.media.deleteCameraFile
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
 import org.lerchenflo.schneaggchatv3mp.utilities.media.withPictureLayer
@@ -512,12 +513,15 @@ class ChatViewModel(
     }
 
     /**
-     * Shows the photo of the quick snap button full screen, a popup when it can't be read.
-     * Keywords: quick snap, camera, photo, taken, show
+     * Shows the photo of the quick snap button full screen, a popup when it can't be read. The camera's file is
+     * deleted at once: a photo that can only be viewed once must not stay in a temporary folder.
+     * Keywords: quick snap, camera, photo, taken, show, delete, file
      */
     private fun onQuickSnapTaken(photo: GalleryPhotoResult) {
         viewModelScope.launch {
-            val image = pictureManager.readPickedImage(photo.uri)?.let { stagedImageOrNull(it) }
+            val original = pictureManager.readPickedImage(photo.uri)
+            deleteCameraFile(photo.uri)
+            val image = original?.let { stagedImageOrNull(it) }
             if (image == null) {
                 errorChannel.sendError(UiText.StringResourceText(Res.string.images_could_not_be_loaded))
             } else {
@@ -560,19 +564,29 @@ class ChatViewModel(
 
     /**
      * Saves the original of the quick snap into the gallery, its texts and drawings hidden in the file. In
-     * the app scope: it may be sent meanwhile.
+     * the app scope: it may be sent meanwhile. Does nothing while it is being saved already.
      * Keywords: quick snap, save, gallery, original, full quality, layer
      */
     private fun saveQuickSnap() {
         val snap = state.value.quickSnap ?: return
+        if (snap.saving) return
+        updateQuickSnap { it.copy(saving = true) }
         applicationScope.launch {
-            if (!writePhotoWithLayer(snap.image.original, snap.layer, fileUriToPath(snap.photoUri))) {
-                loggingRepository.logWarning("Quick snap: texts and drawings could not be written into the photo")
-                errorChannel.reportGallerySave(GallerySave.FAILED)
-                return@launch
+            var saved = false
+            try {
+                if (writePhotoWithLayer(snap.image.original, snap.layer, fileUriToPath(snap.photoUri))) {
+                    saved = saveCameraPhoto(snap.photoUri, "Schneaggchat_${Clock.System.now().toEpochMilliseconds()}")
+                } else {
+                    loggingRepository.logWarning("Quick snap: texts and drawings could not be written into the photo")
+                    errorChannel.reportGallerySave(GallerySave.FAILED)
+                }
+            } finally {
+                deleteCameraFile(snap.photoUri)
+                updateQuickSnap {
+                    // Another photo may be on screen by now
+                    if (it.photoUri == snap.photoUri) it.copy(saving = false, savedLayer = if (saved) snap.layer else it.savedLayer) else it
+                }
             }
-            val saved = saveCameraPhoto(snap.photoUri, "Schneaggchat_${Clock.System.now().toEpochMilliseconds()}")
-            if (saved) updateQuickSnap { if (it.photoUri == snap.photoUri) it.copy(savedLayer = snap.layer) else it }
         }
     }
 

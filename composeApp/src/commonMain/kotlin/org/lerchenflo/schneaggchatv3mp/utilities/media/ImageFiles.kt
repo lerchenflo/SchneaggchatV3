@@ -1,6 +1,11 @@
 package org.lerchenflo.schneaggchatv3mp.utilities.media
 
 import io.ktor.http.decodeURLPart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 
 /**
  * Image file formats the app stores and saves, read from the file's first bytes, never from a
@@ -53,3 +58,14 @@ fun fileUriToPath(uri: String): String =
     if (uri.startsWith(FILE_URI_SCHEME)) uri.removePrefix(FILE_URI_SCHEME).decodeURLPart() else uri
 
 private const val FILE_URI_SCHEME = "file://"
+
+/**
+ * Deletes the temporary file the camera wrote, [uri] as the image picker reports it. Nobody else does, it would
+ * stay until the system empties the folder. Anything that isn't a `file://` uri stays, and so does a file that
+ * can't be deleted.
+ * Keywords: delete, camera, photo, file, temporary, cache, uri
+ */
+suspend fun deleteCameraFile(uri: String) {
+    if (!uri.startsWith(FILE_URI_SCHEME)) return
+    withContext(Dispatchers.IO) { runCatching { SystemFileSystem.delete(Path(fileUriToPath(uri)), mustExist = false) } }
+}

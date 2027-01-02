@@ -86,13 +86,13 @@ private class JpegSegment(val marker: Int, val start: Int, val end: Int) {
 /**
  * This JPEG with [layer] in its metadata, the pixels stay as they are. The texts also go into the standard
  * description field, which other apps can search. Other metadata stays; only XMP that leaves no room for
- * the layer is replaced. An empty [layer] changes nothing.
- * @return null when this is no JPEG
+ * the layer is replaced. An empty [layer] changes nothing, in any format.
+ * @return null when this is no JPEG and [layer] is not empty
  * Keywords: picture, layer, text, drawing, write, metadata, xmp, jpeg
  */
 fun ByteArray.withPictureLayer(layer: PictureLayer): ByteArray? {
-    if (ImageFileFormat.detect(this) != ImageFileFormat.JPEG) return null
     if (layer.isEmpty) return this
+    if (ImageFileFormat.detect(this) != ImageFileFormat.JPEG) return null
 
     val segments = jpegSegments()
     val oldXmp = segments.firstOrNull { isXmp(it) }
@@ -113,7 +113,7 @@ fun ByteArray.withPictureLayer(layer: PictureLayer): ByteArray? {
 
 /**
  * Writes the JPEG [photo] with [layer] in its metadata to [filePath], replacing the file there.
- * @return false when it is no JPEG or the file can't be written
+ * @return false when the file can't be written, or there is a [layer] and [photo] is no JPEG
  * Keywords: picture, layer, write, file, photo, jpeg, save
  */
 suspend fun writePhotoWithLayer(photo: ByteArray, layer: PictureLayer, filePath: String): Boolean =

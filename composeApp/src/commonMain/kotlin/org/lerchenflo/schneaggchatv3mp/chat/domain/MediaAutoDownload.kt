@@ -23,11 +23,11 @@ fun isInMediaAutoDownloadWindow(sendDateMillis: Long, nowMillis: Long, onWifi: B
 }
 
 /**
- * Whether the media of this message may be loaded without a tap. Never the [Message.viewOnce] file of somebody
- * else: loading it is what opens it (user, 2027-01-02).
+ * Whether the media of this message may be loaded without a tap. Never that of a [Message.viewOnce] message of
+ * somebody else: until it is opened, nothing of it is on this device or in a backup of it (user, 2027-01-02).
  * Keywords: download, automatic, tap, file, view once, media
  */
-fun Message.loadsWithoutTap(): Boolean = msgType != MessageType.FILE || !viewOnce || myMessage
+fun Message.loadsWithoutTap(): Boolean = !viewOnce || myMessage
 
 /**
  * Whether an image message has a picture to show: its file is on this device, or it can still be
