@@ -144,6 +144,12 @@ data class EditMessageRequest(
     val newContent: String,
 )
 
+/** Notes that the own user opened a view-once message. */
+@Serializable
+data class OpenMessageRequest(
+    val messageId: String,
+)
+
 @Serializable
 data class ReactionRequest(
     val messageId: String,

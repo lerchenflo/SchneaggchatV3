@@ -11,6 +11,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.ImageMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.InitialMessagesResponse
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.MessageSyncResponse
+import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.OpenMessageRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollCreateRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollEditRequest
 import org.lerchenflo.schneaggchatv3mp.chat.data.remote.dto.PollMessageRequest
@@ -234,6 +235,13 @@ class KtorMessageRemoteDataSource(
         return server.safePost(
             endpoint = "/messages/react",
             body = ReactionRequest(messageId = messageId, content = content, add = add)
+        )
+    }
+
+    override suspend fun openMessage(messageId: String): DataResult<MessageResponse, DataError> {
+        return server.safePost(
+            endpoint = "/messages/open",
+            body = OpenMessageRequest(messageId = messageId)
         )
     }
 

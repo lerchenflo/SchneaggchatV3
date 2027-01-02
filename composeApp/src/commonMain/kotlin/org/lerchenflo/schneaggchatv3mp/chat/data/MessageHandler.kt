@@ -51,7 +51,7 @@ private const val INITIAL_MESSAGES_PER_CHAT = 100
  * under one lock, so sync pages, socket frames and HTTP answers never interleave between them.
  * Rows that never came from the server (pending send, push row) have version 0 and always lose.
  * A deleted message is a tombstone row (stored hidden, its media file deleted), so an older copy
- * can never bring it back.
+ * can never bring it back. A view-once message loses its text and file here once it was opened.
  *
  * Rows of a chat this device does not know trigger one `/chats/sync` first (outside the lock: the
  * chat sync writes history edges through this handler); rows of a chat still unknown are dropped,
@@ -87,7 +87,7 @@ class MessageHandler(
             val results = mergeAll(page.updatedMessages.filter { it.chatId in known }, ownId)
             val applied = results.filter { it.applied }.map { it.message }
             messageLocalDataSource.applySyncPage(applied, newCursor = page.newVersion)
-            deleteMediaOfTombstones(applied)
+            deleteMediaOfGoneMessages(applied)
             results
         }
     }
@@ -146,7 +146,7 @@ class MessageHandler(
             newEdge = rows.minOfOrNull { it.createdVersion } ?: expectedEdge,
             complete = page.size < limit,
         )
-        if (written) deleteMediaOfTombstones(applied)
+        if (written) deleteMediaOfGoneMessages(applied)
         written
     }
 
@@ -167,7 +167,7 @@ class MessageHandler(
         writeLock.withLock {
             val applied = mergeAll(responses.filter { it.chatId in known }, ownId).filter { it.applied }.map { it.message }
             messageLocalDataSource.upsertMessages(applied)
-            deleteMediaOfTombstones(applied)
+            deleteMediaOfGoneMessages(applied)
         }
     }
 
@@ -321,21 +321,28 @@ class MessageHandler(
         return InboundResult(build(response, stored, ownId), previous = stored, applied = true)
     }
 
-    /** A tombstone keeps no text and no media path. */
-    private suspend fun build(response: MessageResponse, stored: Message?, ownId: String): Message =
-        response.toDomainMessage(
+    /**
+     * The row to store for [response]. A tombstone keeps no text and no media path, and neither does a
+     * view-once message the own user opened (on any device) or the server deleted.
+     * Keywords: message, build, row, tombstone, view once, opened
+     */
+    private suspend fun build(response: MessageResponse, stored: Message?, ownId: String): Message {
+        val openedByMe = response.viewOnce && response.readers.any { it.userId == ownId && it.openedAt != null }
+        val gone = response.deleted || openedByMe || (response.viewOnce && response.mediaExpired)
+        return response.toDomainMessage(
             ownId = ownId,
             existingLocalPK = stored?.localPK ?: 0L,
-            existingMediaPath = if (response.deleted) null else stored?.mediaPath ?: mediaFileOnDevice(response.messageId, response.msgType),
+            existingMediaPath = if (gone) null else stored?.mediaPath ?: mediaFileOnDevice(response.messageId, response.msgType),
             existingClientMessageId = stored?.clientMessageId,
             version = response.version,
-            content = if (response.deleted) "" else codec.decode(response, stored),
-        )
+            content = if (gone) "" else codec.decode(response, stored),
+        ).apply { if (openedByMe) mediaExpired = true }
+    }
 
     private suspend fun store(result: InboundResult) {
         if (!result.applied) return
         messageLocalDataSource.upsertMessage(result.message)
-        deleteMediaOfTombstones(listOf(result.message))
+        deleteMediaOfGoneMessages(listOf(result.message))
     }
 
     /**
@@ -376,8 +383,13 @@ class MessageHandler(
     /** A chat's picture, voice and file messages: read before the chat is deleted, for [deleteMediaFiles] after it. */
     suspend fun mediaMessagesOfChat(chatId: String): List<Message> = messageLocalDataSource.getMediaMessagesOfChat(chatId)
 
-    /** The picture, voice or sent file of a deleted message leaves the device with it. */
-    private suspend fun deleteMediaOfTombstones(messages: List<Message>) = deleteMediaFiles(messages.filter { it.deleted })
+    /**
+     * The picture, voice or sent file of a deleted message leaves the device with it, as does that of a
+     * view-once message once it was opened.
+     * Keywords: delete, media, file, tombstone, view once, opened
+     */
+    private suspend fun deleteMediaOfGoneMessages(messages: List<Message>) =
+        deleteMediaFiles(messages.filter { it.deleted || it.isViewOnceGone })
 
     /**
      * The picture, voice and sent files stored under these messages' ids leave the device. Files of unsent
@@ -416,6 +428,15 @@ private const val PICKED_PREFIX = "picked_"
  */
 internal val PICKED_MEDIA_PREFIX = "$PICKED_PREFIX${Random.nextLong().toULong()}_"
 
+/** Name start of an opened view-once message's file while it is shown, see [OPENED_MEDIA_PREFIX]. */
+private const val OPENED_PREFIX = "opened_"
+
+/**
+ * [OPENED_PREFIX] plus a number that is new at every app start: a file with another number was left by an
+ * app killed while it was shown, so the sweep may delete it.
+ */
+internal val OPENED_MEDIA_PREFIX = "$OPENED_PREFIX${Random.nextLong().toULong()}_"
+
 /** Name start of a file still being written (PictureManager, VoiceMessageFiles); left over by an app kill. */
 private const val UNFINISHED_PREFIX = "unfinished_"
 
@@ -425,7 +446,8 @@ private val SERVER_MESSAGE_ID = Regex("[0-9a-fA-F]{24}")
 /**
  * Whether the stored file [name] belongs to no message any more: a half-written `unfinished_` file,
  * `<server id>[suffix]` without a not-deleted message of that id, `unsent_<local number>[suffix]`
- * without a message of that number, or a picked file's copy from before this app start. Every other name
+ * without a message of that number, or from before this app start a picked file's copy or the file of an
+ * opened view-once message. Every other name
  * (recording, profile picture) stays.
  * Keywords: stray, leftover, file, media, sweep, unused, message
  */
@@ -436,6 +458,7 @@ internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<Stri
     return when {
         key.startsWith(UNSENT_MEDIA_PREFIX) -> key.removePrefix(UNSENT_MEDIA_PREFIX).toLongOrNull()?.let { it !in localPKs } ?: false
         key.startsWith(PICKED_PREFIX) -> !key.startsWith(PICKED_MEDIA_PREFIX)
+        key.startsWith(OPENED_PREFIX) -> !key.startsWith(OPENED_MEDIA_PREFIX)
         SERVER_MESSAGE_ID.matches(key) -> key !in messageIds
         else -> false
     }

@@ -135,12 +135,19 @@ data class Message(
     var clientMessageId: String? = null,
     /**
      * The server deleted the content: never download it again. A picture or voice message after 60
-     * days, a file after 5, a [viewOnce] message (text too) after it was opened or 5 days unopened.
+     * days, a file after 5, a [viewOnce] message (text too) after everybody opened it or 5 days unopened.
+     * For a [viewOnce] message of somebody else already true once the own user opened it.
      */
     var mediaExpired: Boolean = false,
     /** Can be opened only once, then the content is gone. Who opened it: [MessageReader.openedAt]. */
     val viewOnce: Boolean = false,
 ) {
+    /**
+     * A [viewOnce] message whose content is gone for the own user: opened, or deleted on the server. Nothing
+     * of it is left on this device, unlike a normal message with [mediaExpired], which keeps its copy.
+     */
+    val isViewOnceGone: Boolean get() = viewOnce && mediaExpired
+
     fun isPicture(): Boolean = msgType == MessageType.IMAGE
     fun isAudio(): Boolean = msgType == MessageType.AUDIO
 
@@ -154,6 +161,13 @@ data class Message(
 
     fun isReadById(id: String): Boolean =
         readers.any { it.readerId == id }
+
+    /**
+     * Whether this user opened this [viewOnce] message. Needs [readers].
+     * Keywords: view once, opened, reader, user
+     */
+    fun isOpenedById(id: String): Boolean =
+        readers.any { it.readerId == id && it.openedAt != null }
 
     /** The user ids a one-line preview of this message names: the people of a system message, else the sender. */
     fun previewUserIds(): List<String> = systemEvent?.userIds() ?: listOfNotNull(senderId)

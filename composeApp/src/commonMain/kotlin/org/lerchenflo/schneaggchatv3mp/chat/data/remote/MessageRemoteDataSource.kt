@@ -95,6 +95,13 @@ interface MessageRemoteDataSource {
 
     suspend fun reactToMessage(messageId: String, content: String, add: Boolean): DataResult<MessageResponse, DataError>
 
+    /**
+     * Notes on the server that the own user opened a view-once message of somebody else; a repeat changes
+     * nothing. The answer is the message with the own `openedAt`. HTTP 410: already deleted there.
+     * Keywords: open, view once, message, opened
+     */
+    suspend fun openMessage(messageId: String): DataResult<MessageResponse, DataError>
+
     suspend fun getImageForImageMessage(messageId: String) : DataResult<ByteArray, DataError>
 
     suspend fun getAudioForAudioMessage(messageId: String) : DataResult<ByteArray, DataError>
