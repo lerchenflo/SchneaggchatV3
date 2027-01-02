@@ -149,6 +149,7 @@ class KtorMessageRemoteDataSource(
         text: String,
         answerid: String?,
         clientMessageId: String,
+        viewOnce: Boolean,
         onProgress: (Float) -> Unit,
     ): DataResult<MessageResponse, DataError> {
         val messageRequest = MessageRequest(
@@ -158,6 +159,7 @@ class KtorMessageRemoteDataSource(
             content = text,
             answerId = answerid,
             clientMessageId = clientMessageId,
+            viewOnce = viewOnce,
         )
 
         return server.safePostMultipart(

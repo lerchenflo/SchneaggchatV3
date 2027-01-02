@@ -5,7 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVisibility
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 
-/** A new text message, or the caption of a file ([viewOnce] is never true then). */
+/** A new text message, or the caption of a file. */
 @Serializable
 data class MessageRequest(
     val messageId: String?, //Objectid

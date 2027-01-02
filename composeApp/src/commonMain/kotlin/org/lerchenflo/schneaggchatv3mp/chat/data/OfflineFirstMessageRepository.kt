@@ -257,8 +257,9 @@ class OfflineFirstMessageRepository(
                     val file = if (voiceFiles.exists(fileName)) DataResult.Success(Unit)
                     else messageRemoteDataSource.downloadFileOfFileMessage(messageId, voiceFiles.directory, fileName, onProgress).trackConnectivity()
                     file.onSuccess {
-                        // Its sender can delete the message while the file still loads
-                        if (messageLocalDataSource.getMessageById(messageId)?.deleted == false) messageLocalDataSource.updateMediaPath(messageId, fileName)
+                        // Its sender can delete the message while the file still loads, or it was opened meanwhile
+                        val stored = messageLocalDataSource.getMessageById(messageId)
+                        if (stored != null && !stored.deleted && !stored.isViewOnceGone) messageLocalDataSource.updateMediaPath(messageId, fileName)
                         else voiceFiles.delete(fileName)
                     }
                 }
@@ -410,7 +411,7 @@ class OfflineFirstMessageRepository(
     }
 
     /**
-     * The stored message, with its picture or voice file downloaded if it was missing and can be loaded.
+     * The stored message, with its picture, voice or sent file downloaded if it was missing and can be loaded.
      * Keywords: message, media, file, download, view once
      */
     private suspend fun withMediaFile(messageId: String): Message? {
@@ -419,6 +420,7 @@ class OfflineFirstMessageRepository(
         when (stored.msgType) {
             MessageType.IMAGE -> getPicturesForMessageIds(listOf(messageId))
             MessageType.AUDIO -> getAudiosForMessageIds(listOf(messageId))
+            MessageType.FILE -> getFilesForMessageIds(listOf(messageId))
             else -> return stored
         }
         return messageLocalDataSource.getMessageById(messageId)
@@ -456,7 +458,7 @@ class OfflineFirstMessageRepository(
     }
 
     /**
-     * Copies the picture or voice file of [message] to a name of its own ([OPENED_MEDIA_PREFIX]). Throws when
+     * Copies the picture, voice or sent file of [message] to a name of its own ([OPENED_MEDIA_PREFIX]). Throws when
      * the file can't be read or written.
      * @return the name of the copy, null for a text
      * Keywords: copy, picture, voice, file, view once, opened
@@ -470,6 +472,11 @@ class OfflineFirstMessageRepository(
             }
             MessageType.AUDIO -> "$OPENED_MEDIA_PREFIX$messageId$VOICEMSG_FILE_NAME".also { copyName ->
                 voiceFiles.save(copyName, voiceFiles.readBytes(storedName))
+            }
+            MessageType.FILE -> "$OPENED_MEDIA_PREFIX$messageId$SENTFILE_FILE_NAME".also { copyName ->
+                // Piece by piece, a file is too large for memory
+                val copied = copyIntoStorage(copyName) { SystemFileSystem.source(Path(voiceFiles.path(storedName))) }
+                check(copied is DataResult.Success) { "File not copied" }
             }
             else -> null
         }
@@ -852,6 +859,7 @@ class OfflineFirstMessageRepository(
                                     text = content.text,
                                     answerid = answerid,
                                     clientMessageId = clientMessageIdIntern,
+                                    viewOnce = content.viewOnce,
                                     onProgress = onProgress,
                                 )
                             }
@@ -1180,7 +1188,7 @@ class OfflineFirstMessageRepository(
                 MessageType.FILE -> {
                     val fileName = unsentFileName(m.localPK)
                     m.file?.takeIf { voiceFiles.exists(fileName) }
-                        ?.let { file -> FileContent(path = voiceFiles.path(fileName), file = file, text = m.content) }
+                        ?.let { file -> FileContent(path = voiceFiles.path(fileName), file = file, text = m.content, viewOnce = m.viewOnce) }
                 }
 
                 MessageType.SYSTEM, MessageType.UNKNOWN ->

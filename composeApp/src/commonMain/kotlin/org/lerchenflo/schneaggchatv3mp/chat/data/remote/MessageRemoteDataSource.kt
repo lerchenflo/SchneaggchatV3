@@ -60,7 +60,7 @@ interface MessageRemoteDataSource {
     /**
      * Uploads the file at [path] (up to 25 MB, read piece by piece) as [fileName], with the caption [text]
      * ("" = none). [onProgress] gets the sent part, 0 to 1.
-     * Keywords: send, upload, file, message, caption, progress
+     * Keywords: send, upload, file, message, caption, progress, view once
      */
     suspend fun sendFileMessageToServer(
         chatId: String,
@@ -69,6 +69,7 @@ interface MessageRemoteDataSource {
         text: String,
         answerid: String?,
         clientMessageId: String,
+        viewOnce: Boolean,
         onProgress: (Float) -> Unit,
     ): DataResult<MessageResponse, DataError>
 
