@@ -94,9 +94,13 @@ fun RowScope.SendContentInput(
             ) {
                 // Multi-image preview row
                 ImageAttachmentRow(
-                    images = content.images.map { it.compressed },
-                    onRemoveImage = { imageBytes ->
-                        val remaining = content.images.filterNot { it.compressed === imageBytes }
+                    images = content.images,
+                    onToggleLayer = { image ->
+                        val images = content.images.map { if (it === image) it.withLayerShown(!it.layerShown) else it }
+                        onAction(ChatAction.OnSendContentChange(content.copy(images = images)))
+                    },
+                    onRemoveImage = { image ->
+                        val remaining = content.images.filterNot { it === image }
                         onAction(ChatAction.OnSendContentChange(
                             if (remaining.isEmpty())
                                 SendMessageContent.TextContent(content.text)

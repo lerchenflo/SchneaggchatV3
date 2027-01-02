@@ -34,6 +34,7 @@ Status: app side built 2027-01-02 on branch `files-view-once` (files are on `mai
 - Format and limits: `PictureLayer` in `utilities/media/PictureLayer.kt` (20 texts of 100 characters, 200 lines, 4000 numbers; the metadata block must stay below 64 KB). Only JPEG, so only photos of the quick snap get the tools (`chat-50`).
 - Whoever makes a smaller copy of such a picture must keep its metadata.
 - **Saved as shown** (user, 2027-01-02): a copy for the gallery (viewer, quick snap, received pictures) has the texts and drawings painted into the pixels when they are shown, and is clean when they were hidden. They stay in the metadata both times, with `painted` or `hidden` set, so the app never draws them on that file again.
+- A file with unpainted ones that is picked for sending has an eye button in the preview (hidden at first if saved hidden). Off: they are removed from the sent copy, metadata too (user, 2027-01-02).
 
 ## Contract with the server (agreed with its session, 2026-12-31)
 Files:

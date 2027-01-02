@@ -118,13 +118,15 @@ internal fun DrawScope.drawPictureLayer(layer: PictureLayer, picture: Rect, text
 }
 
 /**
- * Where a picture of [pictureSize] lies inside [bounds] with `ContentScale.Fit`. Empty for a picture
- * without a size.
- * Keywords: picture, fit, bounds, rect, scale, position
+ * Where a picture of [pictureSize] lies inside [bounds] with `ContentScale.Fit`, or with [crop] outside of them
+ * with `ContentScale.Crop`. Empty for a picture without a size.
+ * Keywords: picture, fit, crop, bounds, rect, scale, position
  */
-fun fittedPicture(pictureSize: Size, bounds: Size): Rect {
+fun fittedPicture(pictureSize: Size, bounds: Size, crop: Boolean = false): Rect {
     if (pictureSize.isEmpty()) return Rect.Zero
-    val scale = minOf(bounds.width / pictureSize.width, bounds.height / pictureSize.height)
+    val scaleX = bounds.width / pictureSize.width
+    val scaleY = bounds.height / pictureSize.height
+    val scale = if (crop) maxOf(scaleX, scaleY) else minOf(scaleX, scaleY)
     val fitted = Size(pictureSize.width * scale, pictureSize.height * scale)
     return Rect(Offset((bounds.width - fitted.width) / 2, (bounds.height - fitted.height) / 2), fitted)
 }

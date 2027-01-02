@@ -119,6 +119,17 @@ fun ByteArray.withPictureLayer(layer: PictureLayer): ByteArray? {
 }
 
 /**
+ * This JPEG without the texts and drawings in its metadata. The whole XMP block goes, so nothing of them stays
+ * behind in another field of it; EXIF (place, date, camera) stays. Other formats come back as they are.
+ * Keywords: picture, layer, text, drawing, remove, metadata, xmp, jpeg, privacy
+ */
+fun ByteArray.withoutPictureLayer(): ByteArray {
+    if (ImageFileFormat.detect(this) != ImageFileFormat.JPEG) return this
+    return jpegSegments().filter { isXmp(it) }.asReversed()
+        .fold(this) { bytes, xmp -> bytes.copyOfRange(0, xmp.start) + bytes.copyOfRange(xmp.end, bytes.size) }
+}
+
+/**
  * Writes [photo] to [filePath], replacing the file there. False when that does not work.
  * Keywords: picture, write, file, photo, save
  */

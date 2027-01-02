@@ -64,7 +64,8 @@ private fun PictureManager.readStoredLayer(storedPicture: String): PictureLayer?
 /**
  * Draws [layer] over a picture that is shown with `ContentScale.Fit` in the same bounds as this view. Nothing of
  * it shows outside the picture: the layer can come from somebody else.
- * [pictureSize]: the picture's own size, only its proportions count.
+ * [pictureSize]: the picture's own size, only its proportions count. [crop]: the picture is shown with
+ * `ContentScale.Crop` instead.
  * Keywords: picture, layer, text, drawing, overlay, draw
  */
 @Composable
@@ -72,10 +73,11 @@ fun PictureLayerView(
     layer: PictureLayer,
     pictureSize: Size,
     modifier: Modifier = Modifier,
+    crop: Boolean = false,
 ) {
     val textMeasurer = rememberTextMeasurer()
     Canvas(modifier = modifier) {
-        drawPictureLayer(layer, fittedPicture(pictureSize, size), textMeasurer)
+        drawPictureLayer(layer, fittedPicture(pictureSize, size, crop), textMeasurer)
     }
 }
 

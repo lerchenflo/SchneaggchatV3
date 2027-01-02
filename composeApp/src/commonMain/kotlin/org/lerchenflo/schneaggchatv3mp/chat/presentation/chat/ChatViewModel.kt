@@ -93,6 +93,7 @@ import org.lerchenflo.schneaggchatv3mp.utilities.media.PictureManager
 import org.lerchenflo.schneaggchatv3mp.utilities.media.deleteCameraFile
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fileUriToPath
 import org.lerchenflo.schneaggchatv3mp.utilities.media.fullQualityImage
+import org.lerchenflo.schneaggchatv3mp.utilities.media.readPictureLayer
 import org.lerchenflo.schneaggchatv3mp.utilities.media.withPictureLayer
 import org.lerchenflo.schneaggchatv3mp.utilities.media.paintedPicture
 import org.lerchenflo.schneaggchatv3mp.utilities.media.writePhoto
@@ -459,9 +460,20 @@ class ChatViewModel(
         if (staged.isNotEmpty()) updateSendContent(SendMessageContent.ImageContent(images = staged, text = text))
     }
 
+    /**
+     * [original] with its small copy and the texts and drawings in it; hidden if it was saved with them hidden.
+     * Null when it can't be decoded.
+     * Keywords: picture, stage, downscale, layer, picked, prepare
+     */
     private suspend fun stagedImageOrNull(original: ByteArray): StagedImage? =
         try {
-            StagedImage(original = original, compressed = pictureManager.downscaleImage(original, CHAT_IMAGE_TARGET_BYTES))
+            val layer = original.readPictureLayer()?.takeUnless { it.painted }
+            StagedImage(
+                original = original,
+                compressed = pictureManager.downscaleImage(original, CHAT_IMAGE_TARGET_BYTES),
+                layer = layer,
+                layerShown = layer != null && !layer.hidden,
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -473,12 +485,13 @@ class ChatViewModel(
      * The bytes [images] are sent as: the small copies, or with [fullQuality] the originals
      * (re-encoded only where the server needs it). An image whose full-quality version fails is
      * not sent, with one popup for all of them.
+     * Keywords: pictures, send, prepare, full quality, compressed, layer
      */
     private suspend fun imagesToSend(images: List<StagedImage>, fullQuality: Boolean): List<ByteArray> {
-        if (!fullQuality) return images.map { it.compressed }
+        if (!fullQuality) return images.map { it.withSentLayer(it.compressed) }
         val prepared = images.mapNotNull { image ->
             try {
-                pictureManager.fullQualityImage(image.original)
+                image.withSentLayer(pictureManager.fullQualityImage(image.original))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
