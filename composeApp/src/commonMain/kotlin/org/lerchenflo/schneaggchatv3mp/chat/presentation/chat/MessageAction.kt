@@ -22,6 +22,9 @@ sealed interface MessageAction {
     /** Tap on an image, voice message or file that is not on this device yet: load it now. */
     data class DownloadMedia(val message: Message) : MessageAction
 
+    /** Tap on a closed view-once message of somebody else: shows its content, once. */
+    data class OpenViewOnce(val message: Message) : MessageAction
+
     // File actions, all three only for a file that is on this device
     /** Opens it in another app at once, programs too (user, 2027-01-01). */
     data class OpenFile(val message: Message) : MessageAction

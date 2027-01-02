@@ -38,6 +38,7 @@ import coil3.compose.AsyncImage
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
@@ -63,6 +64,37 @@ fun ImageViewerDialog(
     val viewModel = koinViewModel<ImageViewerViewModel>(key = "imageViewer_$chatId") { parametersOf(chatId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
 
+    ViewerDialog(state = state, startLocalPK = startLocalPK, onAction = viewModel::onAction, onDismiss = onDismiss)
+}
+
+/**
+ * Fullscreen viewer of only the opened view-once [message], no swiping to other pictures. Its
+ * [Message.mediaPath] is the copy made for this one view.
+ * Keywords: view once, picture, image, fullscreen, viewer, opened
+ */
+@Composable
+fun ViewOncePictureDialog(
+    message: Message,
+    onDismiss: () -> Unit,
+) {
+    // Only for the save button, the picture is not among the chat's pictures any more
+    val viewModel = koinViewModel<ImageViewerViewModel>(key = "imageViewer_${message.chatId}") { parametersOf(message.chatId) }
+    val state = remember(message) { ImageViewerState(images = listOf(message.toViewerImage()), isLoading = false) }
+
+    ViewerDialog(state = state, startLocalPK = message.localPK, onAction = viewModel::onAction, onDismiss = onDismiss)
+}
+
+/**
+ * The dark fullscreen window of the viewer: a spinner while the pictures load, then the pages.
+ * Keywords: viewer, dialog, fullscreen, picture, pager
+ */
+@Composable
+private fun ViewerDialog(
+    state: ImageViewerState,
+    startLocalPK: Long,
+    onAction: (ImageViewerAction) -> Unit,
+    onDismiss: () -> Unit,
+) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -79,7 +111,7 @@ fun ImageViewerDialog(
                 ImagePager(
                     state = state,
                     startLocalPK = startLocalPK,
-                    onAction = viewModel::onAction,
+                    onAction = onAction,
                     onDismiss = onDismiss,
                 )
             }

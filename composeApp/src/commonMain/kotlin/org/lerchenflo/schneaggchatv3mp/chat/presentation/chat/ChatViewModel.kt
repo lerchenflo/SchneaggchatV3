@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
@@ -186,6 +187,8 @@ class ChatViewModel(
             is ChatAction.OnFilesSelected -> onFilesSelected(action.files)
             is ChatAction.OnCreatePoll -> createPollMessage(action.poll)
             is ChatAction.OnSaveEditedPoll -> saveEditedPoll(action.poll)
+
+            ChatAction.OnCloseViewOncePicture -> closeViewOncePicture()
 
             ChatAction.OnStartRecording -> startRecording()
             ChatAction.OnStopRecording -> stopRecording()
@@ -614,6 +617,7 @@ class ChatViewModel(
             is MessageAction.PauseAudio -> voicePlayback.pause()
             is MessageAction.SeekAudio -> voicePlayback.seekTo(action.messageId, action.position)
             is MessageAction.DownloadMedia -> mediaDownloadTracker.download(action.message)
+            is MessageAction.OpenViewOnce -> openViewOnce(action.message)
             is MessageAction.OpenFile -> useStoredFile(action.message, Res.string.file_open_failed, shareUtils::openFile)
             is MessageAction.ShareFile -> useStoredFile(action.message, Res.string.file_open_failed, shareUtils::shareFile)
             is MessageAction.SaveFile -> useStoredFile(action.message, Res.string.file_save_failed) { path, name ->
@@ -705,6 +709,51 @@ class ChatViewModel(
         viewModelScope.launch {
             navigator.navigate(Route.ChatDetails(chatId = chatId))
         }
+    }
+
+    /**
+     * The opened view-once texts and voice messages by their message id, shown until the chat is left. Their
+     * stored rows are empty already. A picture is not in here, see [ChatState.viewOncePicture].
+     */
+    private val openedViewOnce = MutableStateFlow<Map<String, Message>>(emptyMap())
+
+    /**
+     * Opens a view-once message: a picture full screen, a text or voice message in its bubble. A second tap
+     * while it loads does nothing; offline or on an error there is a popup and it stays closed.
+     * Keywords: open, view once, tap, picture, text, voice
+     */
+    private fun openViewOnce(message: Message) {
+        val messageId = message.id ?: return
+        // App scope: when the chat closes meanwhile, the opened file still has to be deleted
+        applicationScope.launchOnMain {
+            val result = mediaDownloadTracker.whileLoading(messageId) { messageRepository.openViewOnce(messageId) }
+                ?: return@launchOnMain
+            val opened = (result.reportErrorTo(errorChannel) as? DataResult.Success)?.data ?: return@launchOnMain
+            when {
+                !viewModelScope.isActive -> messageRepository.closeViewOnce(listOf(opened))
+                opened.isPicture() -> _state.update { it.copy(viewOncePicture = opened) }
+                else -> openedViewOnce.update { it + (messageId to opened) }
+            }
+        }
+    }
+
+    /**
+     * The full screen view-once picture was closed: it is gone for good.
+     * Keywords: close, view once, picture, delete
+     */
+    private fun closeViewOncePicture() {
+        val picture = state.value.viewOncePicture ?: return
+        _state.update { it.copy(viewOncePicture = null) }
+        messageRepository.closeViewOnce(listOf(picture))
+    }
+
+    /**
+     * This message with its text and voice file back while it is one of the [opened] view-once messages.
+     * Keywords: view once, opened, content, text, voice, show
+     */
+    private fun Message.withOpenedContent(opened: Map<String, Message>): Message {
+        val content = opened[id] ?: return this
+        return copy(content = content.content, mediaPath = content.mediaPath)
     }
 
     // Voice messages: the kmp-voice-messages controllers do the work, the ViewModel only wires them up
@@ -885,10 +934,11 @@ class ChatViewModel(
             // Only what the bubbles show: a write to another chat column builds no new list
             chatFlow.map { chat -> (chat?.type ?: ChatType.DIRECT) to chat?.members.orEmpty() }.distinctUntilChanged(),
             userRepository.observeOwnTagIds(SessionCache.ownUserIdFlow),
-        ) { (messages, olderReplyTargets), users, (chatType, members), ownTagIds ->
+            openedViewOnce,
+        ) { (messages, olderReplyTargets), users, (chatType, members), ownTagIds, opened ->
             captureNewMessagesBoundary(messages)
             messageDisplayMapper.map(
-                messages = messages,
+                messages = if (opened.isEmpty()) messages else messages.map { it.withOpenedContent(opened) },
                 olderReplyTargets = olderReplyTargets,
                 users = users,
                 chatType = chatType,
@@ -1102,6 +1152,7 @@ class ChatViewModel(
         saveDraft()
         voiceRecording.release()
         voicePlayback.release()
+        messageRepository.closeViewOnce(openedViewOnce.value.values + listOfNotNull(state.value.viewOncePicture))
     }
 
 }

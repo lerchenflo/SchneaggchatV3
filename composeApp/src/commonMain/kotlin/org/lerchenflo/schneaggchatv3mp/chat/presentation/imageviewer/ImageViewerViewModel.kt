@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
 import org.lerchenflo.schneaggchatv3mp.app.reportGallerySave
+import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isViewableImage
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
@@ -41,14 +42,7 @@ class ImageViewerViewModel(
                     // The query is newest first
                     messages.asReversed()
                         .filter { it.isViewableImage() }
-                        .map { message ->
-                            ViewerImage(
-                                localPK = message.localPK,
-                                pictureUrl = message.mediaPath?.ifEmpty { null },
-                                sendDate = message.getSendDateAsLong(),
-                                message = message,
-                            )
-                        }
+                        .map { it.toViewerImage() }
                 }
                 .flowOn(Dispatchers.Default)
                 .collect { images -> _state.update { it.copy(images = images, isLoading = false) } }
@@ -72,6 +66,17 @@ class ImageViewerViewModel(
         }
     }
 }
+
+/**
+ * This image message as a page of the viewer.
+ * Keywords: message, picture, viewer, page, convert
+ */
+internal fun Message.toViewerImage(): ViewerImage = ViewerImage(
+    localPK = localPK,
+    pictureUrl = mediaPath?.ifEmpty { null },
+    sendDate = getSendDateAsLong(),
+    message = this,
+)
 
 /**
  * The save button of a stored picture (image viewer, shared images): copies it into the gallery

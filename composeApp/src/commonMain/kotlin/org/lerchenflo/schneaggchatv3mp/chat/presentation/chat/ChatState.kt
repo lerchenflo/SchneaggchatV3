@@ -19,6 +19,8 @@ data class ChatState(
     val sendContent: SendMessageContent = SendMessageContent.TextContent(TextFieldValue("")),
     /** The [sendContent] goes out as view once. Only on while [SendMessageContent.allowsViewOnce] is true. */
     val sendViewOnce: Boolean = false,
+    /** The view-once picture shown full screen right now, gone for good when it is closed. */
+    val viewOncePicture: Message? = null,
     val replyMessage: Message? = null,
     val replyMessageSender: SenderInfo? = null,
     val editMessage: Message? = null,
@@ -48,6 +50,8 @@ sealed interface ChatAction {
     data class OnFilesSelected(val files: List<PickedFile>) : ChatAction
     data class OnCreatePoll(val poll: NewPoll) : ChatAction
     data class OnSaveEditedPoll(val poll: NewPoll) : ChatAction
+
+    data object OnCloseViewOncePicture : ChatAction
 
     data object OnStartRecording : ChatAction
     data object OnStopRecording : ChatAction
