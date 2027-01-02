@@ -79,6 +79,8 @@
     <string name="network_error_server">Errore del server (problema interno del server)</string>
     <string name="network_error_no_internet">Nessuna connessione a Internet</string>
     <string name="network_error_serialization">Errore di serializzazione</string>
+    <string name="upload_daily_limit">Hai raggiunto il limite giornaliero per file, immagini e messaggi vocali. Il tuo messaggio verrà inviato di nuovo automaticamente domani.</string>
+    <string name="upload_storage_full">Al momento il server non ha spazio per file, immagini e messaggi vocali. Il tuo messaggio verrà inviato di nuovo automaticamente domani.</string>
     <string name="error_code_format">Codice errore: %1$s %2$s</string>
     <string name="birthdateerror">Errore con la data di nascita</string>
     <string name="acc_locked">Il tuo account è attualmente bloccato</string>
@@ -199,6 +201,37 @@
     <string name="image_picker_error">Errore: %1$s</string>
     <string name="send_image_full_quality">Qualità piena</string>
     <string name="images_could_not_be_loaded">Impossibile caricare alcune immagini</string>
+    <string name="files_not_added">Non aggiunto, un file non può essere vuoto o più grande di 25 MB: %1$s</string>
+    <string name="file_open_failed">Nessuna app su questo dispositivo può aprire questo file.</string>
+    <string name="file_save_failed">File non salvato. C’è abbastanza spazio sul tuo dispositivo?</string>
+    <string name="file_saved">Salvato in Download</string>
+    <string name="file_available_days">Può essere scaricato per 5 giorni</string>
+    <string name="quick_snap">Foto rapida</string>
+    <string name="quick_snap_info">Mostra un pulsante fotocamera nelle tue chat. Le foto che scatti così si possono vedere una volta sola, a meno che tu non lo disattivi per una foto.</string>
+    <string name="quick_snap_caption">Aggiungi una didascalia</string>
+    <string name="quick_snap_send">Invia foto</string>
+    <string name="quick_snap_save">Salva in qualità piena</string>
+    <string name="quick_snap_discard">Scarta foto</string>
+    <string name="picture_layer_hide">Nascondi testi e disegni</string>
+    <string name="picture_layer_show">Mostra testi e disegni</string>
+    <string name="view_once">Visualizza una volta</string>
+    <string name="view_once_photo">Foto</string>
+    <string name="view_once_voice">Messaggio vocale</string>
+    <string name="view_once_text">Messaggio</string>
+    <string name="view_once_file">File</string>
+    <string name="view_once_photo_preview">Foto, visualizza una volta</string>
+    <string name="view_once_voice_preview">Messaggio vocale, ascolta una volta</string>
+    <string name="view_once_text_preview">Messaggio, visualizza una volta</string>
+    <string name="view_once_file_preview">File, scarica una volta</string>
+    <string name="view_once_photo_closed">Foto, tocca per vedere</string>
+    <string name="view_once_voice_closed">Messaggio vocale, tocca per ascoltare</string>
+    <string name="view_once_text_closed">Messaggio, tocca per vedere</string>
+    <string name="view_once_file_closed">File, tocca per salvare</string>
+    <string name="view_once_status_closed">Non ancora aperto</string>
+    <string name="view_once_status_opened">Aperto</string>
+    <string name="view_once_status_count">%1$d di %2$d aperti</string>
+    <string name="view_once_opened">%1$s · aperto</string>
+    <string name="view_once_unavailable">%1$s · non più disponibile</string>
     <string name="image_full_quality_failed">Non è stato possibile preparare un'immagine in qualità piena, quindi non è stata inviata</string>
 
     <string name="new_chat">nuova chat</string>
@@ -285,6 +318,7 @@
     <string name="image">immagine</string>
     <string name="video">video</string>
     <string name="audio">audio</string>
+    <string name="file">file</string>
     <string name="poll">sondaggio</string>
 
     <string name="change_server_url">cambia URL del server</string>
@@ -483,6 +517,7 @@
     <string name="copied_to_clipboard">Copiato negli appunti</string>
     <string name="reply">Rispondi</string>
     <string name="copy">Copia</string>
+    <string name="share">Condividi</string>
     <string name="edit">Modifica</string>
     <string name="message_edited">Modificato</string>
     <string name="delete">Elimina</string>
@@ -514,12 +549,14 @@
     <string name="no_friends">nessun amico</string>
 
     <string name="message_delete_info">Vuoi davvero eliminare questo messaggio?</string>
+    <string name="message_unknown_type">Aggiorna l’app per vedere questo messaggio</string>
     <string name="chat_message_image">immagine del messaggio</string>
     <string name="chat_remove_image">rimuovi immagine</string>
     <string name="chat_discard_recording">scarta registrazione</string>
     <string name="voice_message_play">Riproduci messaggio vocale</string>
     <string name="media_expired_image">Immagine non più disponibile</string>
     <string name="media_expired_voice">Messaggio vocale non più disponibile</string>
+    <string name="media_expired_file">Non più disponibile</string>
     <string name="media_image_unavailable">Immagine non disponibile</string>
     <string name="media_tap_to_download_image">Tocca per scaricare l'immagine</string>
     <string name="media_tap_to_download_voice">Tocca per scaricare il messaggio vocale</string>
@@ -1904,6 +1941,7 @@
     <string name="shared_messages_type_image">Immagini</string>
     <string name="shared_messages_type_poll">Sondaggi</string>
     <string name="shared_messages_type_audio">Messaggi vocali</string>
+    <string name="shared_messages_type_file">File</string>
     <string name="shared_messages_type_system">Messaggi di sistema</string>
     <string name="shared_polls_subpoll_count">%1$s sottosondaggi</string>
     <string name="go_to_message">Vai al messaggio</string>

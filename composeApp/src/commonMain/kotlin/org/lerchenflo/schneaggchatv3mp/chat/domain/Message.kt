@@ -20,6 +20,7 @@ import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.poll
+import schneaggchatv3mp.composeapp.generated.resources.view_once_file
 import schneaggchatv3mp.composeapp.generated.resources.view_once_file_preview
 import schneaggchatv3mp.composeapp.generated.resources.view_once_photo
 import schneaggchatv3mp.composeapp.generated.resources.view_once_photo_preview
@@ -77,7 +78,7 @@ fun MessageType.wordRes(): StringResource = when (this) {
 fun MessageType.viewOnceWordRes(): StringResource = when (this) {
     MessageType.IMAGE -> Res.string.view_once_photo
     MessageType.AUDIO -> Res.string.view_once_voice
-    MessageType.FILE -> Res.string.file
+    MessageType.FILE -> Res.string.view_once_file
     else -> Res.string.view_once_text
 }
 

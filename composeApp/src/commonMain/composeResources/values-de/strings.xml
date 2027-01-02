@@ -80,6 +80,8 @@
     <string name="network_error_server">Serverfehler (internes Serverproblem)</string>
     <string name="network_error_no_internet">Keine Internetverbindung</string>
     <string name="network_error_serialization">Serialisierungsfehler</string>
+    <string name="upload_daily_limit">Du hast das Tageslimit für Dateien, Bilder und Sprachnachrichten erreicht. Deine Nachricht wird morgen automatisch nochmal gesendet.</string>
+    <string name="upload_storage_full">Der Server hat gerade keinen Platz für Dateien, Bilder und Sprachnachrichten. Deine Nachricht wird morgen automatisch nochmal gesendet.</string>
     <string name="error_code_format">Fehlercode: %1$s %2$s</string>
     <string name="birthdateerror">Fehler mit dem Geburtsdatum</string>
     <string name="acc_locked">Dein Account ist derzeit gesperrt</string>
@@ -200,6 +202,37 @@
     <string name="image_picker_error">Fehler: %1$s</string>
     <string name="send_image_full_quality">Volle Qualität</string>
     <string name="images_could_not_be_loaded">Einige Bilder konnten nicht geladen werden</string>
+    <string name="files_not_added">Nicht hinzugefügt, eine Datei darf nicht leer oder größer als 25 MB sein: %1$s</string>
+    <string name="file_open_failed">Keine App auf diesem Gerät kann diese Datei öffnen.</string>
+    <string name="file_save_failed">Datei nicht gespeichert. Ist genug Platz auf deinem Gerät?</string>
+    <string name="file_saved">In Downloads gespeichert</string>
+    <string name="file_available_days">Kann 5 Tage lang heruntergeladen werden</string>
+    <string name="quick_snap">Schnellfoto</string>
+    <string name="quick_snap_info">Zeigt einen Kamera-Knopf in deinen Chats. Fotos, die du damit machst, können nur einmal angesehen werden, außer du schaltest das bei einem Foto aus.</string>
+    <string name="quick_snap_caption">Beschreibung hinzufügen</string>
+    <string name="quick_snap_send">Foto senden</string>
+    <string name="quick_snap_save">In voller Qualität speichern</string>
+    <string name="quick_snap_discard">Foto verwerfen</string>
+    <string name="picture_layer_hide">Texte und Zeichnungen ausblenden</string>
+    <string name="picture_layer_show">Texte und Zeichnungen einblenden</string>
+    <string name="view_once">Einmal ansehen</string>
+    <string name="view_once_photo">Foto</string>
+    <string name="view_once_voice">Sprachnachricht</string>
+    <string name="view_once_text">Nachricht</string>
+    <string name="view_once_file">Datei</string>
+    <string name="view_once_photo_preview">Foto, einmal ansehen</string>
+    <string name="view_once_voice_preview">Sprachnachricht, einmal anhören</string>
+    <string name="view_once_text_preview">Nachricht, einmal ansehen</string>
+    <string name="view_once_file_preview">Datei, einmal herunterladen</string>
+    <string name="view_once_photo_closed">Foto, zum Ansehen tippen</string>
+    <string name="view_once_voice_closed">Sprachnachricht, zum Anhören tippen</string>
+    <string name="view_once_text_closed">Nachricht, zum Ansehen tippen</string>
+    <string name="view_once_file_closed">Datei, zum Speichern tippen</string>
+    <string name="view_once_status_closed">Noch nicht geöffnet</string>
+    <string name="view_once_status_opened">Geöffnet</string>
+    <string name="view_once_status_count">%1$d von %2$d geöffnet</string>
+    <string name="view_once_opened">%1$s · geöffnet</string>
+    <string name="view_once_unavailable">%1$s · nicht mehr verfügbar</string>
     <string name="image_full_quality_failed">Ein Bild konnte nicht in voller Qualität vorbereitet werden und wurde nicht gesendet</string>
 
     <string name="new_chat">Neuer Chat</string>
@@ -286,6 +319,7 @@
     <string name="image">Bild</string>
     <string name="video">Video</string>
     <string name="audio">Audio</string>
+    <string name="file">Datei</string>
     <string name="poll">Umfrage</string>
 
     <string name="change_server_url">Server URL ändern</string>
@@ -484,6 +518,7 @@
     <string name="copied_to_clipboard">In die Zwischenablage kopiert</string>
     <string name="reply">Antworten</string>
     <string name="copy">Kopieren</string>
+    <string name="share">Teilen</string>
     <string name="edit">Bearbeiten</string>
     <string name="message_edited">Bearbeitet</string>
     <string name="delete">Löschen</string>
@@ -515,12 +550,14 @@
     <string name="no_friends">Keine Freunde</string>
 
     <string name="message_delete_info">Willst du diese Nachricht wirklich löschen?</string>
+    <string name="message_unknown_type">Bitte aktualisiere die App, um diese Nachricht zu sehen</string>
     <string name="chat_message_image">Nachrichtenbild</string>
     <string name="chat_remove_image">Bild entfernen</string>
     <string name="chat_discard_recording">Aufnahme verwerfen</string>
     <string name="voice_message_play">Sprachnachricht abspielen</string>
     <string name="media_expired_image">Bild nicht mehr verfügbar</string>
     <string name="media_expired_voice">Sprachnachricht nicht mehr verfügbar</string>
+    <string name="media_expired_file">Nicht mehr verfügbar</string>
     <string name="media_image_unavailable">Bild nicht verfügbar</string>
     <string name="media_tap_to_download_image">Tippen, um das Bild zu laden</string>
     <string name="media_tap_to_download_voice">Tippen, um die Sprachnachricht zu laden</string>
@@ -1910,6 +1947,7 @@
     <string name="shared_messages_type_image">Bilder</string>
     <string name="shared_messages_type_poll">Umfragen</string>
     <string name="shared_messages_type_audio">Sprachnachrichten</string>
+    <string name="shared_messages_type_file">Dateien</string>
     <string name="shared_messages_type_system">Systemnachrichten</string>
     <string name="shared_polls_subpoll_count">%1$s Unterumfragen</string>
     <string name="go_to_message">Zur Nachricht springen</string>
