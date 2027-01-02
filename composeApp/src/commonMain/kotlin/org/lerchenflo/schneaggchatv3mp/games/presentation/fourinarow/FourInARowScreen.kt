@@ -25,8 +25,11 @@ import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.fourinarow.FourInARowRound
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -44,6 +47,7 @@ fun FourInARowRoot(
     viewModel: FourInARowViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.BOARD)
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running match
     DisposableEffect(Unit) {
@@ -79,6 +83,7 @@ fun FourInARowScreen(
             title = stringResource(Res.string.games_fourinarow_title),
             onBackClick = onBackClick,
             actions = {
+                GameMusicButton()
                 IconButton(onClick = { onAction(FourInARowAction.OnShowRules) }) {
                     Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.fourinarow_rules))
                 }

@@ -48,14 +48,17 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.BoardShift
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TIC_TAC_TOE_MAX_PLAYERS
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeConfig
 import org.lerchenflo.schneaggchatv3mp.games.domain.tictactoe.TicTacToeRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOptionSwitchRow
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSymbol
 import org.lerchenflo.schneaggchatv3mp.games.presentation.playerColor
@@ -103,6 +106,7 @@ fun TicTacToeRoot(
     viewModel: TicTacToeViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.BOARD)
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running match
     DisposableEffect(Unit) {
@@ -133,6 +137,7 @@ fun TicTacToeScreen(
             title = stringResource(Res.string.games_tictactoe_title),
             onBackClick = onBackClick,
             actions = {
+                GameMusicButton()
                 IconButton(onClick = { onAction(TicTacToeAction.OnShowRules) }) {
                     Icon(Icons.Default.Info, contentDescription = stringResource(Res.string.tictactoe_rules))
                 }

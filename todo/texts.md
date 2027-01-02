@@ -14,6 +14,7 @@ Index and rules: `todo/Todo.md`. Ids (`text-N`) are stable: grep the id. Paths: 
   - add a question about sending files (chat → paperclip → file: any file up to 25 MB, the receiver has 5 days to download it) *(client changelog 3.1.3, 2027-01-02)*
   - add a question about view once (the round "1" next to Send: photos, texts, voice messages and files can be opened only once) *(client changelog 3.1.3, 2027-01-02)*
   - add a question about the quick snap (Settings → Appearance, off by default: a camera button in the chat, write and draw on the photo without changing it, sent as view once unless turned off) *(client changelog 3.1.3, 2027-01-02)*
+  - add a question about the background music (games and online lobbies, the note icon in the games list and in each game switches it on and off for all games) *(client changelog 3.1.3, 2027-01-02)*
   - add a question about the games search (Games → search field on top: finds games, tools and online games, also by other names such as Kniffel; a tap on an online game opens a lobby) *(client changelog 3.1.3, 2027-01-01)*
   - add a question about the chat extension "Birthday presents" (pick the birthday person, add ideas with price and link, "I'm in" splits the price, mark as bought; the birthday person only sees how many are in) *(client changelog 3.1.3, 2026-12-24)*
   - add a question about Draw & Guess (Games → "Play online": one draws, the others guess live; special rounds such as one color only) *(client changelog 3.1.3, 2026-12-24)*

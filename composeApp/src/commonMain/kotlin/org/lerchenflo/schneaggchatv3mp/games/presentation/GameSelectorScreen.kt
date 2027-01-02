@@ -186,7 +186,8 @@ fun GameSelectorScreen(
         ActivityTitle(
             title = stringResource(Res.string.tools_and_games),
             onBackClick = onBackClick,
-            showBackButton = false
+            showBackButton = false,
+            actions = { GameMusicButton() },
         )
 
         SelectorHeader(

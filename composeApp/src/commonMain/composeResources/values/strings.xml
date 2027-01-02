@@ -1032,6 +1032,8 @@
     <!-- Games: shared flow -->
     <string name="game_tap_anywhere_to_start">Tap anywhere to start</string>
     <string name="game_stop">Stop game</string>
+    <string name="game_music_on">Turn music on</string>
+    <string name="game_music_off">Turn music off</string>
     <string name="game_exit">Exit</string>
     <string name="game_pause">Pause</string>
     <string name="game_resume">Resume</string>

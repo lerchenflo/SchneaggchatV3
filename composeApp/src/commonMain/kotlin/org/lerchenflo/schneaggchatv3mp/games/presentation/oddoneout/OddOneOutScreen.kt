@@ -30,13 +30,16 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.oddoneout.ODDONEOUT_STARTING_LIVES
 import org.lerchenflo.schneaggchatv3mp.games.domain.oddoneout.OddOneOutEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.oddoneout.OddOneOutGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -50,6 +53,7 @@ fun OddOneOutScreenRoot(
 ) {
     val viewmodel = koinViewModel<OddOneOutViewmodel>()
     val state by viewmodel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.QUIZ)
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
 
     OddOneOutScreen(
@@ -81,6 +85,7 @@ private fun OddOneOutScreen(
             onBackClick = onBackClick,
             // The back button looks up the platform via Koin, which previews do not have
             showBackButton = !LocalInspectionMode.current,
+            actions = { GameMusicButton() },
         )
 
         Box(

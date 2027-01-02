@@ -40,9 +40,12 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMatch
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.RunnerMode
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveGameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.RunnerRace
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.HudSurface
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.GiveUpAfterLongStart
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.HideSystemBars
@@ -81,6 +84,7 @@ import schneaggchatv3mp.composeapp.generated.resources.live_runner_how_to_no_pus
 @Composable
 fun SnailRushRoot(onBackClick: () -> Unit, onPlayOnlineClick: () -> Unit, viewModel: SnailRushViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.RUNNER)
     LifecycleResumeEffect(viewModel) {
         onPauseOrDispose { viewModel.onAction(SnailRushAction.OnPause) }
     }
@@ -116,7 +120,7 @@ internal fun SnailRushScreen(
     val title = stringResource(Res.string.live_game_runner_title)
     if (state.race == null || state.match == null || !canShow3d) {
         Column(modifier = modifier.fillMaxSize()) {
-            ActivityTitle(title = title, onBackClick = onBackClick)
+            ActivityTitle(title = title, onBackClick = onBackClick, actions = { GameMusicButton() })
             if (canShow3d) SnailRushStart(title, onAction, onPlayOnlineClick) else No3dMessage(onBackClick)
         }
         return

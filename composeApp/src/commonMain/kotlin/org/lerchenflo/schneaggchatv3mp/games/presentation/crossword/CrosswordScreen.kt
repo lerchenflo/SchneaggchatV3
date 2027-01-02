@@ -58,7 +58,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordDirection
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordLanguage
 import org.lerchenflo.schneaggchatv3mp.games.domain.crossword.CrosswordPuzzle
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.LiveBoardLayout
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
@@ -96,6 +99,7 @@ fun CrosswordScreenRoot(
 ) {
     val viewmodel = koinViewModel<CrosswordViewmodel>()
     val state by viewmodel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.WORDS)
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
 
     // Leaving the screen persists the progress so it can be picked up again later
@@ -126,7 +130,10 @@ fun CrosswordScreen(
         ActivityTitle(
             title = stringResource(Res.string.games_crossword_title),
             onBackClick = onBackClick,
-            actions = { if (game != null && !state.isCreatingPuzzle) PuzzleActions(state = state, onAction = onAction) },
+            actions = {
+                GameMusicButton()
+                if (game != null && !state.isCreatingPuzzle) PuzzleActions(state = state, onAction = onAction)
+            },
             menuItems = if (game != null && !state.isCreatingPuzzle) puzzleMenuItems(onAction) else emptyList(),
         )
 

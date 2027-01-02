@@ -46,7 +46,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizAnswerResult
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizCard
 import org.lerchenflo.schneaggchatv3mp.games.domain.featurequiz.FeatureQuizOption
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.uielements.FeatureQuizFeatureCard
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.uielements.FeatureQuizHeader
 import org.lerchenflo.schneaggchatv3mp.games.presentation.featurequiz.uielements.FeatureQuizModePicker
@@ -79,6 +82,7 @@ typealias FeedbackVoteRowSlot = @Composable (entry: FeedbackEntry, onVoteClick: 
 fun FeatureQuizScreenRoot(voteRow: FeedbackVoteRowSlot) {
     val viewModel = koinViewModel<FeatureQuizViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.QUIZ)
 
     FeatureQuizScreen(
         state = state,
@@ -99,6 +103,7 @@ fun FeatureQuizScreen(
         ActivityTitle(
             title = stringResource(Res.string.featurequiz_title),
             onBackClick = { onAction(FeatureQuizAction.OnBackClick) },
+            actions = { GameMusicButton() },
         )
         HorizontalDivider()
 

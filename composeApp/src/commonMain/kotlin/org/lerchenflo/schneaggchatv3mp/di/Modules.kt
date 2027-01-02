@@ -127,6 +127,7 @@ import org.lerchenflo.schneaggchatv3mp.feedback.presentation.FeedbackViewModel
 import org.lerchenflo.schneaggchatv3mp.games.data.DataStoreCChallengeStreakRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.DataStoreGameSaveRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.InMemoryGameDifficultyRepository
+import org.lerchenflo.schneaggchatv3mp.games.data.music.GameMusicPlayer
 import org.lerchenflo.schneaggchatv3mp.games.data.LocalPlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteGameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.data.RemoteRecapRepository
@@ -144,6 +145,7 @@ import org.lerchenflo.schneaggchatv3mp.games.data.remote.SchneaggguessRemoteData
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficultyRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameHighscoreRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameSaveRepository
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameMusic
 import org.lerchenflo.schneaggchatv3mp.games.domain.PlayerRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.RecapRepository
 import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeStreakRepository
@@ -464,6 +466,7 @@ val sharedmodule = module{
     singleOf(::LocalPlayerRepository) bind PlayerRepository::class
     singleOf(::InMemoryGameDifficultyRepository) bind GameDifficultyRepository::class
     singleOf(::DataStoreGameSaveRepository) bind GameSaveRepository::class
+    singleOf(::GameMusicPlayer) bind GameMusic::class
     singleOf(::DataStoreCChallengeStreakRepository) bind CChallengeStreakRepository::class
     // External puzzle archive fetch — no app auth, plain client
 

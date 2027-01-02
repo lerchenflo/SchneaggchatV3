@@ -38,10 +38,13 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameOverOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.render.RodeoTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.schneaggrodeo.ui.RodeoAnnouncementBanner
@@ -93,6 +96,7 @@ fun SchneaggRodeoRoot(
     viewModel: SchneaggRodeoViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.RUNNER)
     // Not delegated: the canvas reads it in the draw phase, so a new frame only redraws
     val frame = viewModel.frame.collectAsStateWithLifecycle()
     val people = viewModel.people.collectAsStateWithLifecycle()
@@ -181,7 +185,8 @@ fun SchneaggRodeoScreen(
             if (!isCompactLandscape) {
                 ActivityTitle(
                     title = stringResource(Res.string.games_schneaggrodeo_title),
-                    onBackClick = onBackClick
+                    onBackClick = onBackClick,
+                    actions = { GameMusicButton() },
                 )
             }
 

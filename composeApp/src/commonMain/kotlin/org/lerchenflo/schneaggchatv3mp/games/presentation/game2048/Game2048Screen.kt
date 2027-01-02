@@ -52,10 +52,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.game2048.DEFAULT_GRID_SIZE
 import org.lerchenflo.schneaggchatv3mp.games.domain.game2048.Game2048Game
 import org.lerchenflo.schneaggchatv3mp.games.domain.game2048.MoveDirection
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -71,6 +74,7 @@ fun Game2048ScreenRoot(
 ) {
     val viewModel = koinViewModel<Game2048ViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.WORDS)
     val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
 
     Game2048Screen(
@@ -124,6 +128,7 @@ fun Game2048Screen(
         ActivityTitle(
             title = stringResource(Res.string.games_2048_title),
             onBackClick = onBackClick,
+            actions = { GameMusicButton() },
         )
 
         Box(

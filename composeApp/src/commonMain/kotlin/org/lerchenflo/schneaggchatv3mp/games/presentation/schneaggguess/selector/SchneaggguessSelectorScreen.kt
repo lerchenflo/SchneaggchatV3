@@ -43,7 +43,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.settings.domain.MapStyleSetting
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.CountSegmentedSwitch
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -82,6 +85,7 @@ fun SchneaggguessSelectorRoot(
     viewModel: SchneaggguessSelectorViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.COSY)
 
     LifecycleResumeEffect(Unit) {
         viewModel.onAction(SchneaggguessSelectorAction.OnScreenResumed)
@@ -106,6 +110,7 @@ fun SchneaggguessSelectorScreen(
         ActivityTitle(
             title = stringResource(Res.string.games_schneaggguess_title),
             onBackClick = onBackClick,
+            actions = { GameMusicButton() },
         )
 
         Box(modifier = Modifier.weight(1f)) {

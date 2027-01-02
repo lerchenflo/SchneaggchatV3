@@ -35,10 +35,13 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.gridrush.Cell
 import org.lerchenflo.schneaggchatv3mp.games.domain.gridrush.GridRushEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.gridrush.GridRushGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.gridrush.GridTileColor
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.utilities.format.rememberToday
@@ -53,6 +56,7 @@ fun GridRushScreenRoot(
 ) {
     val viewmodel = koinViewModel<GridRushViewmodel>()
     val state by viewmodel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.QUIZ)
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
     val run = rememberGameRun(
         restoreChecked = restoreChecked,
@@ -91,6 +95,7 @@ private fun GridRushScreen(
             onBackClick = onBackClick,
             // The back button looks up the platform via Koin, which previews do not have
             showBackButton = !LocalInspectionMode.current,
+            actions = { GameMusicButton() },
         )
 
         Box(

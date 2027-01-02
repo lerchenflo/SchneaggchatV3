@@ -41,8 +41,11 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeEngine
 import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeMove
 import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CChallengeType
 import org.lerchenflo.schneaggchatv3mp.games.domain.cchallenge.CSyntaxBug
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -82,6 +85,7 @@ fun CChallengeScreenRoot(
 ) {
     val viewmodel = koinViewModel<CChallengeViewmodel>()
     val state by viewmodel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.WORDS)
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
 
     // Leaving the screen persists the progress so it can be picked up again later
@@ -115,7 +119,8 @@ private fun CChallengeScreen(
     Column(modifier = Modifier.fillMaxSize()) {
         ActivityTitle(
             title = stringResource(Res.string.games_cchallenge_title),
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            actions = { GameMusicButton() },
         )
 
         Box(

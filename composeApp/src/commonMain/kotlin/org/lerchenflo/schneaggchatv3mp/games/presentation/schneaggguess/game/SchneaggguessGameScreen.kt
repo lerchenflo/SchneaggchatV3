@@ -53,9 +53,12 @@ import kotlin.time.Duration.Companion.milliseconds
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.SchneaggguessPhoto
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggguess.isPerfectRound
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ConfettiBurst
@@ -87,6 +90,7 @@ fun SchneaggguessGameRoot(
     viewModel: SchneaggguessGameViewModel = koinViewModel { parametersOf(regionId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.COSY)
     val context = LocalPlatformContext.current
 
     SchneaggguessGameScreen(
@@ -140,6 +144,7 @@ fun SchneaggguessGameScreen(
             title = if (hasStatusBox) stringResource(Res.string.games_schneaggguess_title) else gameTitle(state),
             onBackClick = onBackClick,
             actions = {
+                GameMusicButton()
                 if (game != null && !hasStatusBox) {
                     Text(
                         text = stringResource(Res.string.schneaggguess_total_points, game.totalPoints),

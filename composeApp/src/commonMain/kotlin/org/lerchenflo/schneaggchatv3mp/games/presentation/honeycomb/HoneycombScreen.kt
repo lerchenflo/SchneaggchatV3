@@ -54,11 +54,14 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.GameDifficulty
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.HoneycombBoard
 import org.lerchenflo.schneaggchatv3mp.games.domain.honeycomb.allHaveNote
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.DifficultySelector
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GamePauseOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameStartOverlay
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoresDialog
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
@@ -92,6 +95,7 @@ fun HoneycombScreenRoot(
 ) {
     val viewModel = koinViewModel<HoneycombViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.WORDS)
     val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
     val run = rememberGameRun(
         restoreChecked = restoreChecked,
@@ -125,6 +129,7 @@ fun HoneycombScreen(
         ActivityTitle(
             title = stringResource(Res.string.games_honeycomb_title),
             onBackClick = onBackClick,
+            actions = { GameMusicButton() },
         )
         Box(modifier = Modifier.fillMaxSize().weight(1f)) {
             val board = state.board

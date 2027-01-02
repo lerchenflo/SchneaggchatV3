@@ -69,6 +69,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.DIRECTION
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.FEEDBACK_DURATION_MS
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.HouseColor
@@ -83,8 +84,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.pathLength
 import org.lerchenflo.schneaggchatv3mp.games.domain.schneaggahus.trackPoint
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -113,6 +116,7 @@ fun SchneaggaHusScreenRoot(
 ) {
     val viewmodel = koinViewModel<SchneaggaHusViewmodel>()
     val state by viewmodel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.QUIZ)
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
 
     SchneaggaHusScreen(
@@ -144,6 +148,7 @@ internal fun SchneaggaHusScreen(
             onBackClick = onBackClick,
             // The back button looks up the platform via Koin, which previews do not have
             showBackButton = !LocalInspectionMode.current,
+            actions = { GameMusicButton() },
         )
 
         Box(

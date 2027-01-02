@@ -33,6 +33,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.games.domain.GameId
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.BlockArea
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.CutPiece
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlideAxis
@@ -40,8 +41,10 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.SlidingBlock
 import org.lerchenflo.schneaggchatv3mp.games.domain.towerstack.TowerstackGame
 import org.lerchenflo.schneaggchatv3mp.games.presentation.CommonGameAction
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameHud
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRun
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameRunOverlays
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.rememberGameRun
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -55,6 +58,7 @@ fun TowerstackRoot(
 ) {
     val viewModel = koinViewModel<TowerstackViewModel>()
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.BLOCKS)
     val restoreChecked by viewModel.restoreChecked.collectAsStateWithLifecycle()
 
     TowerstackScreen(
@@ -82,7 +86,8 @@ fun TowerstackScreen(
     ) {
         ActivityTitle(
             title = stringResource(Res.string.games_stack_tower),
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            actions = { GameMusicButton() },
         )
 
         Box(

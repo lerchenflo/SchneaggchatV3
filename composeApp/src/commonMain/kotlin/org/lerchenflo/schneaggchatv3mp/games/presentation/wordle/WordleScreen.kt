@@ -39,11 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WORDLE_MAX_GUESSES
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordleLanguage
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.WordlePuzzle
 import org.lerchenflo.schneaggchatv3mp.games.domain.wordle.keyStates
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.formatGameTime
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.hud.keepGameKeys
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
@@ -66,6 +69,7 @@ fun WordleScreenRoot(
 ) {
     val viewmodel = koinViewModel<WordleViewModel>()
     val state by viewmodel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.WORDS)
     val restoreChecked by viewmodel.restoreChecked.collectAsStateWithLifecycle()
 
     // Leaving the screen persists the progress so it can be picked up again later
@@ -94,7 +98,8 @@ fun WordleScreen(
     ) {
         ActivityTitle(
             title = stringResource(Res.string.games_wordle_title),
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            actions = { GameMusicButton() },
         )
 
         when {

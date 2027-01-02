@@ -50,6 +50,8 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.FEWEST_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.runner.MOST_LANES as MOST_TRACK_LANES
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.track
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.blockfall.BlockfallLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.board.BoardLiveRoot
 import org.lerchenflo.schneaggchatv3mp.games.presentation.live.boomgrid.BoomGridRoot
@@ -159,6 +161,8 @@ fun LiveGamesRoot(
         isBackEnabled = state.lobby != null,
         onBackCompleted = { viewModel.onAction(LiveGamesAction.OnBackClick) },
     )
+
+    PlayGameMusic(track = state.lobby?.run { playedGameId ?: chosenGameId }?.track, isQuiet = state.lobby?.phase != LiveLobbyPhase.RUNNING)
 
     // Stays for the whole lobby, so a rematch finds it ready as well
     when (state.lobby?.gameId) {

@@ -85,7 +85,7 @@ The "Test game session" now only builds the app side of what the server session 
 
 How it works (user, 2026-12-26, app repo): the user tests on the phone, the "Test game session" looks into it and pushes the points to `main` as items here. The other session pulls `main` often, builds the fixes and pushes them to `main` right away (this replaces "no push to `main`" of the night run for these items). The user builds straight from `main` onto the phone, so it must compile before every push. Finished items out of the list in the same push.
 
-- `game-70` · M · Sound for the live games, Snail Rush first: ask the user before (games.md)
+- `game-70` · M · Sound effects for the live games, Snail Rush first: ask the user before (games.md)
 
 After that:
 
@@ -287,7 +287,6 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `ext-12` · L · Idea: chat extension "Bingo" (user, 2026-12-11): members enter bingo fields for a trip or evening …
 
 ### Games → `games.md`
-- `game-14` · M · Schneaggguess background music
 - `game-15` · S · Schneaggguess: best players of a region easier to see
 - `game-19` · M · with the release · Online games: what the release needs (server first, proxy, real push)
 - `game-20` · M · Online games: highscores

@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -45,6 +46,7 @@ internal fun LiveGameTitle(title: String, onBackClick: () -> Unit, modifier: Mod
         actions = {
             LiveSpectatorCount()
             actions()
+            GameMusicButton()
             if (chat != null) OpenChatButton(chat)
         },
     )

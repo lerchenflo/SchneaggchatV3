@@ -42,13 +42,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverSetup
 import org.lerchenflo.schneaggchatv3mp.games.domain.undercover.UndercoverWinner
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -130,6 +133,7 @@ fun UndercoverRoot(
     viewModel: UndercoverViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    PlayGameMusic(GameTrack.COSY)
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
     DisposableEffect(Unit) {
@@ -162,6 +166,7 @@ fun UndercoverScreen(
             onBackClick = onBackClick,
             // Back to setup with the same players and settings; also drops the saved game
             actions = {
+                GameMusicButton()
                 if (state.game.phase != UndercoverPhase.SETUP) {
                     GameResetButton(onReset = { onAction(UndercoverAction.OnResetGame) })
                 }

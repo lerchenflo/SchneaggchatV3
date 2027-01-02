@@ -55,14 +55,17 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.lerchenflo.schneaggchatv3mp.app.theme.SchneaggchatTheme
 import org.lerchenflo.schneaggchatv3mp.app.theme.readableOn
 import org.lerchenflo.schneaggchatv3mp.games.domain.GamePlayer
+import org.lerchenflo.schneaggchatv3mp.games.domain.music.GameTrack
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziCategory
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziDie
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziGame
 import org.lerchenflo.schneaggchatv3mp.games.domain.yatzi.YatziPlayer
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.GameResetButton
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDialog
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadDoneText
 import org.lerchenflo.schneaggchatv3mp.games.presentation.HighscoreUploadState
+import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayGameMusic
 import org.lerchenflo.schneaggchatv3mp.games.presentation.PlayerSelector.PlayerSelector
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -108,6 +111,7 @@ fun YatziScreenRoot(
     viewModel: YatziViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    PlayGameMusic(GameTrack.CARDS)
 
     // Leaving the screen (e.g. opening a chat from a notification) keeps the running game
     DisposableEffect(Unit) {
@@ -173,6 +177,7 @@ private fun YatziSetupScreen(
             title = stringResource(Res.string.yatzi_setup_title),
             onBackClick = onBack,
             actions = {
+                GameMusicButton()
                 if (state.gameStarted) GameResetButton(onReset = { onAction(YatziAction.OnEndGameToSetup) })
             }
         )
@@ -266,6 +271,7 @@ private fun YatziGameScreen(
              title = stringResource(Res.string.yatzi_game_title),
              onBackClick = onBack,
              actions = {
+                 GameMusicButton()
                  if (state.gameStarted) {
                      // Keeps the players, clears the scores and the saved game, back to setup
                      GameResetButton(onReset = {

@@ -51,6 +51,7 @@ import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveLobbyPhase
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.LiveRole
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.description
 import org.lerchenflo.schneaggchatv3mp.games.domain.live.title
+import org.lerchenflo.schneaggchatv3mp.games.presentation.GameMusicButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.NormalButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.buttons.ProminentButton
 import org.lerchenflo.schneaggchatv3mp.sharedUi.core.ActivityTitle
@@ -109,7 +110,10 @@ fun LiveLobbyContent(
                 isTitleScrollable = false,
                 title = stringResource(Res.string.live_lobby_of, state.users[lobby.hostId]?.name.text()),
                 onBackClick = { onAction(LiveGamesAction.OnBackClick) },
-                actions = { OpenChatButton(chatAccess(state, onAction)) },
+                actions = {
+                    GameMusicButton()
+                    OpenChatButton(chatAccess(state, onAction))
+                },
                 menuItems = lobbyMenu(state, onAction),
             )
             BoxWithConstraints(modifier = Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
