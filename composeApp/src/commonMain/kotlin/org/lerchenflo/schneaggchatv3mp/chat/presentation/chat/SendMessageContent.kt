@@ -13,14 +13,13 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.PickedFile
 sealed class SendMessageContent {
 
     /**
-     * Whether this can be sent as view once: a text, pictures or a voice message (also while it still
-     * records), never files and never an empty text field.
+     * Whether this can be sent as view once: a text, pictures, files or a voice message (also while it
+     * still records), never an empty text field.
      * Keywords: view once, allowed, possible, button, input
      */
     fun allowsViewOnce(): Boolean = when (this) {
         is TextContent -> textMessage.text.isNotEmpty()
-        is ImageContent, is AudioContent -> true
-        is FileContent -> false
+        is ImageContent, is AudioContent, is FileContent -> true
     }
 
     data class TextContent(val textMessage: TextFieldValue) : SendMessageContent()

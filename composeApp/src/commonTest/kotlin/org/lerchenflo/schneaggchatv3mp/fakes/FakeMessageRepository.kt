@@ -217,6 +217,7 @@ class FakeMessageRepository : MessageRepository {
         fileName: String,
         text: String,
         answerid: String?,
+        viewOnce: Boolean,
         open: () -> RawSource,
     ): EmptyDataResult<DataError> = sendResult
 

@@ -697,6 +697,7 @@ class OfflineFirstMessageRepository(
         fileName: String,
         text: String,
         answerid: String?,
+        viewOnce: Boolean,
         open: () -> RawSource,
     ): EmptyDataResult<DataError> {
         // externalScope: see sendVoiceMessage. UNDISPATCHED: files sent together queue at the lock in their order
@@ -710,7 +711,7 @@ class OfflineFirstMessageRepository(
                     is DataResult.Error -> return@async copied
                     is DataResult.Success -> copied.data
                 }
-                val content = FileContent(voiceFiles.path(copyName), MessageFile(fileName, size), text)
+                val content = FileContent(voiceFiles.path(copyName), MessageFile(fileName, size), text, viewOnce)
                 content to storeUnsentMessage(
                     unsentMessageEntity(ownId, null, chatId, content, answerid, clientMessageId),
                     content,

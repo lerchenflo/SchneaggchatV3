@@ -378,6 +378,7 @@ class ChatViewModel(
                                 fileName = file.name,
                                 text = if (index == 0) message.text.text.trim() else "",
                                 answerid = replyTo?.id,
+                                viewOnce = viewOnce,
                                 open = file.open,
                             ).reportLastingErrorTo(errorChannel)
                         }
