@@ -213,6 +213,8 @@
     <string name="quick_snap_send">Send as view once</string>
     <string name="quick_snap_save">Save in full quality</string>
     <string name="quick_snap_discard">Discard photo</string>
+    <string name="picture_layer_hide">Hide texts and drawings</string>
+    <string name="picture_layer_show">Show texts and drawings</string>
     <string name="view_once">View once</string>
     <string name="view_once_photo">Photo</string>
     <string name="view_once_voice">Voice message</string>

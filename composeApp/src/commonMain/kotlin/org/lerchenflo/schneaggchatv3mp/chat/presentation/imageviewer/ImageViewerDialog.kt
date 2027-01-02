@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
@@ -39,8 +42,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.lerchenflo.schneaggchatv3mp.chat.domain.Message
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPictureLayer
 import org.lerchenflo.schneaggchatv3mp.sharedUi.rememberZoomState
 import org.lerchenflo.schneaggchatv3mp.sharedUi.zoomable
 import schneaggchatv3mp.composeapp.generated.resources.Res
@@ -48,6 +53,8 @@ import schneaggchatv3mp.composeapp.generated.resources.close
 import schneaggchatv3mp.composeapp.generated.resources.download
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_image
 import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_image
+import schneaggchatv3mp.composeapp.generated.resources.picture_layer_hide
+import schneaggchatv3mp.composeapp.generated.resources.picture_layer_show
 
 /**
  * Fullscreen viewer of the images of chat [chatId], opened on the image of message [startLocalPK].
@@ -133,6 +140,9 @@ private fun ImagePager(
     // The shown page is zoomed in: one-finger drags pan the picture, the pager stays put
     var currentPageZoomed by remember { mutableStateOf(false) }
     val currentImage = images.getOrNull(pagerState.currentPage)
+    val currentHasLayer = rememberStoredPictureLayer(currentImage?.pictureUrl) != null
+    // For every page: who wants to show the clean pictures doesn't tap again on each
+    var layerHidden by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         HorizontalPager(
@@ -150,6 +160,7 @@ private fun ImagePager(
             ViewerPage(
                 image = image,
                 loading = image.message.id in state.loadingMessageIds,
+                layerHidden = layerHidden,
                 onLoadClick = { onAction(ImageViewerAction.OnLoadImage(image)) },
                 modifier = Modifier.zoomable(zoomState)
             )
@@ -168,6 +179,21 @@ private fun ImagePager(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(end = 8.dp)
                 )
+            }
+            if (currentHasLayer) {
+                IconButton(
+                    onClick = { layerHidden = !layerHidden },
+                    modifier = Modifier.padding(end = 8.dp)
+                ) {
+                    Icon(
+                        imageVector = if (layerHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                        contentDescription = stringResource(
+                            if (layerHidden) Res.string.picture_layer_show else Res.string.picture_layer_hide
+                        ),
+                        tint = Color.White,
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
             }
             if (currentImage?.pictureUrl != null) {
                 IconButton(
@@ -215,14 +241,16 @@ private fun ImageCaption(caption: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * One picture: the image, a spinner while it loads, or a download button while its file is not on this
- * device (a tap loads it, after a failed load a tap tries again). A text when it can't come back
- * because the server deleted it too.
+ * One picture: the image with its texts and drawings on top (unless [layerHidden]), a spinner while it
+ * loads, or a download button while its file is not on this device (a tap loads it, after a failed load a
+ * tap tries again). A text when it can't come back because the server deleted it too.
+ * Keywords: viewer, page, picture, layer, download, loading, expired
  */
 @Composable
 private fun ViewerPage(
     image: ViewerImage,
     loading: Boolean,
+    layerHidden: Boolean,
     onLoadClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -230,13 +258,24 @@ private fun ViewerPage(
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         when {
-            image.pictureUrl != null && !pictureMissing -> AsyncImage(
-                model = rememberStoredPicture(image.pictureUrl),
-                contentDescription = image.message.content.ifEmpty { null },
-                contentScale = ContentScale.Fit,
-                onError = { pictureMissing = true },
-                modifier = modifier.fillMaxWidth()
-            )
+            image.pictureUrl != null && !pictureMissing -> {
+                val layer = rememberStoredPictureLayer(image.pictureUrl)
+                var pictureSize by remember(image.pictureUrl) { mutableStateOf(Size.Zero) }
+                // Zoomed as one, so the texts stay at their place
+                Box(modifier = modifier) {
+                    AsyncImage(
+                        model = rememberStoredPicture(image.pictureUrl),
+                        contentDescription = image.message.content.ifEmpty { null },
+                        contentScale = ContentScale.Fit,
+                        onSuccess = { pictureSize = it.painter.intrinsicSize },
+                        onError = { pictureMissing = true },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (layer != null && !layerHidden) {
+                        PictureLayerView(layer = layer, pictureSize = pictureSize, modifier = Modifier.matchParentSize())
+                    }
+                }
+            }
             loading -> CircularProgressIndicator(color = Color.White)
             image.message.mediaExpired -> Text(
                 text = stringResource(Res.string.media_expired_image),
