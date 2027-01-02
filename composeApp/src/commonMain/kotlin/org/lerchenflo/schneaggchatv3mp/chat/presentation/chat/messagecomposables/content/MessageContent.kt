@@ -27,6 +27,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageMinimal
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentity
+import org.lerchenflo.schneaggchatv3mp.chat.domain.viewOnceCover
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.ReadIndicator
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.ReadState
@@ -42,8 +43,8 @@ import schneaggchatv3mp.composeapp.generated.resources.message_edited
 import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 
 /**
- * What a message bubble holds: the sender's name (groups only), the content by [Message.msgType],
- * and below it the edited mark, time and read state.
+ * What a message bubble holds: the sender's name (groups only), the content by [Message.msgType] (or the
+ * cover of a view-once message), and below it the edited mark, time and read state.
  * Keywords: message, bubble, content, type, sender name, time, read state
  */
 @Composable
@@ -84,8 +85,14 @@ fun MessageContent(
                 )
             }
             //Contentrow
+            val viewOnceCover = remember(message, ownId) { message.viewOnceCover(ownId) }
             Row {
-                when(message.msgType){
+                if (viewOnceCover != null) ViewOnceContentView(
+                    message = message,
+                    cover = viewOnceCover,
+                    myMessage = mymessage,
+                    onAction = onAction,
+                ) else when(message.msgType){
                     MessageType.TEXT -> TextMessageContentView(
                         useMD = useMD,
                         message = message,

@@ -20,6 +20,9 @@ import schneaggchatv3mp.composeapp.generated.resources.image
 import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.poll
+import schneaggchatv3mp.composeapp.generated.resources.view_once_photo
+import schneaggchatv3mp.composeapp.generated.resources.view_once_text
+import schneaggchatv3mp.composeapp.generated.resources.view_once_voice
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -61,6 +64,16 @@ fun MessageType.wordRes(): StringResource = when (this) {
     MessageType.FILE -> Res.string.file
     MessageType.POLL -> Res.string.poll
     MessageType.TEXT, MessageType.SYSTEM, MessageType.UNKNOWN -> Res.string.message
+}
+
+/**
+ * What a view-once message of this type is called, e.g. "Photo".
+ * Keywords: message type, view once, word, label, photo, voice
+ */
+fun MessageType.viewOnceWordRes(): StringResource = when (this) {
+    MessageType.IMAGE -> Res.string.view_once_photo
+    MessageType.AUDIO -> Res.string.view_once_voice
+    else -> Res.string.view_once_text
 }
 
 /**
@@ -222,6 +235,30 @@ data class Message(
         if (answerId != null) appendLine("  answerId: $answerId")
         append("}")
     }
+}
+
+/** What the bubble of a [Message.viewOnce] message shows in place of its content, see [viewOnceCover]. */
+enum class ViewOnceCover {
+    /** Not opened yet: a tap opens it. */
+    CLOSED,
+    /** Was opened, the content is gone. */
+    OPENED,
+    /** The server deleted it before it was opened. */
+    UNAVAILABLE,
+}
+
+/**
+ * What covers the content of a view-once message, null = the content shows: a normal message, the own one
+ * until the server deletes it, and one that is open right now (it has its content back then, although it
+ * counts as [Message.isViewOnceGone]). Needs the readers.
+ * Keywords: view once, cover, closed, opened, state, bubble
+ */
+fun Message.viewOnceCover(ownUserId: String): ViewOnceCover? = when {
+    !viewOnce -> null
+    !isViewOnceGone -> if (myMessage) null else ViewOnceCover.CLOSED
+    content.isNotEmpty() || !mediaPath.isNullOrEmpty() -> null
+    if (myMessage) readers.any { it.openedAt != null } else isOpenedById(ownUserId) -> ViewOnceCover.OPENED
+    else -> ViewOnceCover.UNAVAILABLE
 }
 
 /**

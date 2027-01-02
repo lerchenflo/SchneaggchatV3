@@ -208,6 +208,14 @@
     <string name="file_saved">Saved in Downloads</string>
     <string name="file_available_days">Can be downloaded for 5 days</string>
     <string name="view_once">View once</string>
+    <string name="view_once_photo">Photo</string>
+    <string name="view_once_voice">Voice message</string>
+    <string name="view_once_text">Message</string>
+    <string name="view_once_photo_closed">Photo, tap to view</string>
+    <string name="view_once_voice_closed">Voice message, tap to listen</string>
+    <string name="view_once_text_closed">Message, tap to view</string>
+    <string name="view_once_opened">%1$s · opened</string>
+    <string name="view_once_unavailable">%1$s · no longer available</string>
     <string name="image_full_quality_failed">An image could not be prepared in full quality and was not sent</string>
 
     <string name="new_chat">new chat</string>

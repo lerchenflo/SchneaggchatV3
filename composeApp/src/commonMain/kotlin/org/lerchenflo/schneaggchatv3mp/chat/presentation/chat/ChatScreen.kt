@@ -26,6 +26,7 @@ import org.lerchenflo.schneaggchatv3mp.app.SessionCache
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements.ChatInputBar
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements.ChatMessageList
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.uielements.ChatTopBar
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.imageviewer.ViewOncePictureDialog
 import org.lerchenflo.schneaggchatv3mp.sharedUi.clearFocusOnTap
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.chat_left_notice
@@ -66,6 +67,10 @@ fun ChatScreen(
     DisposableEffect(state.chatId) {
         OpenChatTracker.onChatOpened(state.chatId)
         onDispose { OpenChatTracker.onChatClosed(state.chatId) }
+    }
+
+    state.viewOncePicture?.let { picture ->
+        ViewOncePictureDialog(message = picture, onDismiss = { onAction(ChatAction.OnCloseViewOncePicture) })
     }
 
     Scaffold(
