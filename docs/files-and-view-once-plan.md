@@ -94,8 +94,7 @@ Left: Vori texts, device tests, merge of the branch.
 - 25 MB must not sit in memory several times, on phone and server: read and write in pieces, unlike pictures today.
 - A retried send must not count twice against the daily limit.
 - People who left the group no longer count for "opened by everybody".
-- Your Nginx needs `client_max_body_size 30m`. Only you can change that.
-- Release order: Nginx and server first, then the app.
+- Release order: server first, then the app.
 
 ## Done when
 - A 25 MB file goes Android → iPhone → desktop and opens on each, also when sent offline. 26 MB is refused before the upload.

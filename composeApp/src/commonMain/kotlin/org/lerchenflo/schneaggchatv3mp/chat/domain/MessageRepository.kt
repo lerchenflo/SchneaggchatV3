@@ -97,6 +97,13 @@ interface MessageRepository {
      */
     fun closeViewOnce(opened: Collection<Message>)
 
+    /**
+     * Notes that the own user heard the voice message [messageId] to its end, also offline. Does nothing for any
+     * other message: an own or view-once one, one heard before, or an id that is not in the database.
+     * Keywords: voice, audio, heard, played, finished, mark, offline
+     */
+    suspend fun markHeard(messageId: String)
+
     // ─── Cleanup ──────────────────────────────────────────────────────────────
 
     /** Deletes the stored messages of these chats (e.g. chats deleted during a sync). */

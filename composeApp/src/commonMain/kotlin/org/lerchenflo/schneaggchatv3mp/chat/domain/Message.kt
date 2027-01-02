@@ -182,8 +182,8 @@ data class Message(
         readers.any { it.readerId == id }
 
     /**
-     * Whether this user opened this [viewOnce] message. Needs [readers].
-     * Keywords: view once, opened, reader, user
+     * Whether this user opened this [viewOnce] message, or heard this normal voice message to its end. Needs [readers].
+     * Keywords: view once, opened, heard, voice, reader, user
      */
     fun isOpenedById(id: String): Boolean =
         readers.any { it.readerId == id && it.openedAt != null }
@@ -218,6 +218,17 @@ data class Message(
     fun withWaitingVote(ownUserId: String, optionId: String, selected: Boolean, votedAt: Long): Message {
         val poll = poll ?: return this
         return copy(poll = poll.withOwnVote(ownUserId, optionId, selected, votedAt))
+    }
+
+    /**
+     * With the own user as somebody who heard this voice message. An earlier time stays.
+     * Keywords: voice, heard, played, reader, waiting, offline
+     */
+    fun withWaitingHeard(ownUserId: String, heardAt: Long): Message {
+        if (isOpenedById(ownUserId)) return this
+        val reader = readers.firstOrNull { it.readerId == ownUserId }
+            ?: MessageReader(messageId = id.orEmpty(), readerId = ownUserId, readDate = heardAt.toString())
+        return copy(readers = readers.filterNot { it.readerId == ownUserId } + reader.copy(openedAt = heardAt))
     }
 
     /** With the new text of an own message. */

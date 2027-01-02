@@ -139,7 +139,7 @@ class OfflineFirstMessageRepository(
     private val waitingChangesFlow: Flow<List<QueuedAction.MessageChange>> =
         offlineQueue.waitingActions.map { actions -> actions.filterIsInstance<QueuedAction.MessageChange>() }
 
-    /** Shows the waiting changes at once: reactions, votes and edits on the message, a waiting delete hides it. */
+    /** Shows the waiting changes at once: reactions, votes, heard and edits on the message, a waiting delete hides it. */
     private fun Flow<List<Message>>.withWaitingChanges(): Flow<List<Message>> =
         combine(this, waitingChangesFlow, SessionCache.ownUserIdFlow) { messages, changes, ownUserId ->
             if (changes.isEmpty() || ownUserId == null) return@combine messages
@@ -154,6 +154,7 @@ class OfflineFirstMessageRepository(
     private fun Message.withWaitingChange(change: QueuedAction.MessageChange, ownUserId: String): Message? = when (change) {
         is QueuedAction.MessageReaction -> withWaitingReaction(ownUserId, change.content, change.add, change.reactedAt)
         is QueuedAction.PollOptionVote -> withWaitingVote(ownUserId, change.optionId, change.selected, change.votedAt)
+        is QueuedAction.MessageHeard -> withWaitingHeard(ownUserId, change.heardAt)
         is QueuedAction.MessageEdit -> withWaitingEdit(change.content)
         is QueuedAction.MessageDelete -> null
     }
@@ -666,6 +667,28 @@ class OfflineFirstMessageRepository(
             .asEmptyDataResult()
     }
 
+    override suspend fun markHeard(messageId: String) {
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return
+        val message = messageWithWaitingChanges(messageId) ?: return
+        if (!message.isAudio() || message.viewOnce || message.myMessage || message.isOpenedById(ownId)) return
+        offlineQueue.submit(
+            QueuedAction.MessageHeard(
+                messageId = messageId,
+                chatId = message.chatId,
+                heardAt = Clock.System.now().toEpochMilliseconds(),
+            )
+        )
+    }
+
+    /**
+     * Tells the server that a voice message was heard. It is the same call as opening a view-once message.
+     * Keywords: voice, heard, played, send, server, queue
+     */
+    private suspend fun sendHeard(heard: QueuedAction.MessageHeard): EmptyDataResult<DataError> =
+        messageRemoteDataSource.openMessage(heard.messageId)
+            .onSuccess { response -> applyWriteResponse(response) }
+            .asEmptyDataResult()
+
     /** The stored message as the chat shows it, own waiting changes included; null when unknown or deleted. */
     private suspend fun messageWithWaitingChanges(messageId: String): Message? {
         val message = messageLocalDataSource.getMessageById(messageId) ?: return null
@@ -679,6 +702,7 @@ class OfflineFirstMessageRepository(
     override suspend fun send(action: QueuedAction): EmptyDataResult<DataError> = when (action) {
         is QueuedAction.MessageReaction -> sendReaction(action)
         is QueuedAction.PollOptionVote -> sendVote(action)
+        is QueuedAction.MessageHeard -> sendHeard(action)
         is QueuedAction.MessageEdit -> sendEdit(action)
         is QueuedAction.MessageDelete -> sendDelete(action)
         else -> DataResult.Error(DataError.BadRequest(debugInfo = "Not a message change: $action"))

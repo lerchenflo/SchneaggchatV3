@@ -87,6 +87,21 @@ sealed interface QueuedAction {
         override val silentOnRefusal: Boolean get() = true
     }
 
+    /** The own user heard a voice message of somebody else to its end. */
+    @Serializable
+    @SerialName("message_heard")
+    data class MessageHeard(
+        override val messageId: String,
+        override val chatId: String,
+        /** Epoch millis, shown as the time while it waits; the server notes its own. */
+        val heardAt: Long,
+    ) : MessageChange {
+
+        override val target: String get() = "heard:$messageId"
+
+        override val silentOnRefusal: Boolean get() = true
+    }
+
     /** The new text of an own message the server already has. */
     @Serializable
     @SerialName("message_edit")

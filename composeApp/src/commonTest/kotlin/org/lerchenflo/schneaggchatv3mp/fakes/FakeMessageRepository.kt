@@ -143,6 +143,8 @@ class FakeMessageRepository : MessageRepository {
 
     override fun closeViewOnce(opened: Collection<Message>) = Unit
 
+    override suspend fun markHeard(messageId: String) = Unit
+
     override suspend fun fetchMissingMessageMedia() {
         fetchMissingMediaCalls.record(Unit)
         onFetchMissingMessageMedia()
