@@ -71,6 +71,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVote
 import org.lerchenflo.schneaggchatv3mp.chat.domain.isInMediaAutoDownloadWindow
+import org.lerchenflo.schneaggchatv3mp.chat.domain.loadsWithoutTap
 import org.lerchenflo.schneaggchatv3mp.chat.domain.optionIdsRemovedBy
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toLocalPollMessage
 import org.lerchenflo.schneaggchatv3mp.chat.domain.toNewPoll
@@ -352,7 +353,7 @@ class OfflineFirstMessageRepository(
     private suspend fun linkOrListForDownload(messages: List<Message>): List<String> {
         val now = getCurrentTimeMillisLong()
         val onWifi = appVersion.isOnWifi()
-        return messages.filter { it.id != null && !it.hasMediaFile() }.mapNotNull { message ->
+        return messages.filter { it.id != null && it.loadsWithoutTap() && !it.hasMediaFile() }.mapNotNull { message ->
             val id = message.id!!
             val onDevice = messageHandler.mediaFileOnDevice(id, message.msgType)
             when {
@@ -1293,6 +1294,7 @@ class OfflineFirstMessageRepository(
                                 // A new message or a stored one; a change to an old message below the loaded history waits for the backfill
                                 (result.previous != null || result.message.version == result.message.createdVersion) &&
                                 !result.message.mediaExpired &&
+                                result.message.loadsWithoutTap() &&
                                 isInMediaAutoDownloadWindow(result.message.getSendDateAsLong(), now, onWifi) &&
                                 result.previous?.hasMediaFile() != true
                         }.forEach { result ->

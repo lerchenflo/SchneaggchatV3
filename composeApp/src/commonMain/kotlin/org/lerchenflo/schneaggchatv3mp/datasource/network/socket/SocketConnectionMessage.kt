@@ -19,6 +19,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.data.notifyNewReactions
 import org.lerchenflo.schneaggchatv3mp.chat.data.showMessageNotification
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
+import org.lerchenflo.schneaggchatv3mp.chat.domain.loadsWithoutTap
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserIdentityRepository
 import org.lerchenflo.schneaggchatv3mp.chat.domain.UserRepository
 import org.lerchenflo.schneaggchatv3mp.chatextensions.data.local.ChatExtensionLocalDataSource
@@ -313,7 +314,7 @@ suspend fun handleSocketConnectionMessage(ownId: String, message: String) {
 
                     // Sent from another own device: a server may send it without newMessage
                     val newFromOtherOwnDevice = message.myMessage && result.previous == null && message.version == message.createdVersion
-                    if (newUserMessage || newFromOtherOwnDevice) {
+                    if ((newUserMessage || newFromOtherOwnDevice) && message.loadsWithoutTap()) {
                         when (message.msgType) {
                             MessageType.IMAGE -> messageRepository.getPicturesForMessageIds(listOf(messageId))
                             MessageType.AUDIO -> messageRepository.getAudiosForMessageIds(listOf(messageId))

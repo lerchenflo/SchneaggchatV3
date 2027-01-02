@@ -10,6 +10,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -58,11 +59,7 @@ fun FileMessageContentView(
     val storedName = message.mediaPath.orEmpty()
     val downloadingIds by mediaDownloadTracker.downloading.collectAsState()
     val downloading = message.id in downloadingIds
-    // Only this file's part, so the other file bubbles are not redrawn with every percent
-    val progressKey = message.id ?: storedName
-    val progress by remember(progressKey, mediaDownloadTracker) {
-        mediaDownloadTracker.fileProgress.map { it[progressKey] }.distinctUntilChanged()
-    }.collectAsState(initial = mediaDownloadTracker.fileProgress.value[progressKey])
+    val progress by mediaDownloadTracker.fileProgressOf(message.id ?: storedName)
     val hasFile = remember(storedName, downloading) { storedName.isNotBlank() && voiceFiles.exists(storedName) }
 
     FileMessageBubble(
@@ -79,6 +76,15 @@ fun FileMessageContentView(
         modifier = modifier,
     )
 }
+
+/**
+ * The finished part, 0 to 1, of the running upload or download with [key] (see [MediaDownloadTracker.fileProgress]),
+ * null when none runs. Only this file's part, so the other bubbles are not redrawn with every percent.
+ * Keywords: file, progress, percent, upload, download, state
+ */
+@Composable
+internal fun MediaDownloadTracker.fileProgressOf(key: String): State<Float?> =
+    remember(key, this) { fileProgress.map { it[key] }.distinctUntilChanged() }.collectAsState(initial = fileProgress.value[key])
 
 /**
  * [FileMessageContentView] without the lookups, so it shows in a preview. [hasFile]: the file is on this device.

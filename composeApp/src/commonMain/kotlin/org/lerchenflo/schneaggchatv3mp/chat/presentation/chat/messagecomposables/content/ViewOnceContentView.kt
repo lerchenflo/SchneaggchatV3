@@ -34,6 +34,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.ViewOnceCover
 import org.lerchenflo.schneaggchatv3mp.chat.domain.viewOnceWordRes
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
+import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.file.fileProgressOf
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.view_once_file_closed
 import schneaggchatv3mp.composeapp.generated.resources.view_once_opened
@@ -58,9 +59,11 @@ fun ViewOnceContentView(
 ) {
     if (cover == ViewOnceCover.CLOSED) {
         val loadingIds by mediaDownloadTracker.downloading.collectAsState()
+        val progress by mediaDownloadTracker.fileProgressOf(message.id.orEmpty())
         ViewOnceClosedBox(
             type = message.msgType,
             loading = message.id in loadingIds,
+            progress = progress,
             onClick = { onAction(MessageAction.OpenViewOnce(message)) },
             modifier = modifier,
         )
@@ -70,8 +73,8 @@ fun ViewOnceContentView(
 }
 
 /**
- * The closed view-once message: what it is and that a tap opens it (saves it, for a file), a spinner while
- * it opens.
+ * The closed view-once message: what it is and that a tap opens it (saves it, for a file). A spinner while it
+ * opens, for a file a ring filled up to [progress] (0 to 1).
  * Keywords: view once, closed, box, tap, open, photo, voice, file
  */
 @Composable
@@ -80,6 +83,7 @@ private fun ViewOnceClosedBox(
     loading: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    progress: Float? = null,
 ) {
     val color = MaterialTheme.colorScheme.onPrimary
     Row(
@@ -91,7 +95,7 @@ private fun ViewOnceClosedBox(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundMediaIcon(icon = if (type == MessageType.FILE) Icons.Outlined.Download else type.viewOnceIcon(), loading = loading, color = color)
+        RoundMediaIcon(icon = if (type == MessageType.FILE) Icons.Outlined.Download else type.viewOnceIcon(), loading = loading, color = color, progress = progress)
         Text(
             text = stringResource(
                 when (type) {
@@ -149,6 +153,7 @@ private fun ViewOnceContentPreview() {
                 ViewOnceClosedBox(MessageType.AUDIO, loading = false, onClick = {})
                 ViewOnceClosedBox(MessageType.TEXT, loading = true, onClick = {})
                 ViewOnceClosedBox(MessageType.FILE, loading = false, onClick = {})
+                ViewOnceClosedBox(MessageType.FILE, loading = true, progress = 0.6f, onClick = {})
                 ViewOnceGoneLine(MessageType.IMAGE, opened = true, myMessage = false)
                 ViewOnceGoneLine(MessageType.AUDIO, opened = false, myMessage = false)
             }
