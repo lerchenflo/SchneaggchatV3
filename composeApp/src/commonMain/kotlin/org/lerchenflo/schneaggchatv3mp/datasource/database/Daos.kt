@@ -141,6 +141,29 @@ interface MessageDao {
     @Update
     suspend fun updateMessageEntity(messageEntity: MessageEntity)
 
+    /**
+     * Stores the file name of a message, unless it has no content any more: deleted, or a view-once message
+     * that was opened. Changes only this column, so a write at the same time is not undone.
+     * @return number of changed rows, 0 or 1
+     * Keywords: media, file, path, name, link, update
+     */
+    @Query("UPDATE messages SET mediaPath = :fileName WHERE id = :messageId AND deleted = 0 AND NOT (viewOnce = 1 AND mediaExpired = 1)")
+    suspend fun updateMediaPath(messageId: String, fileName: String): Int
+
+    /**
+     * Marks the media of a message as deleted on the server. A view-once message also loses its text and file
+     * name, a normal one keeps its caption.
+     * Keywords: media, expired, gone, view once, empty, update
+     */
+    @Query("""
+        UPDATE messages SET
+            mediaExpired = 1,
+            content = CASE WHEN viewOnce = 1 THEN '' ELSE content END,
+            mediaPath = CASE WHEN viewOnce = 1 THEN NULL ELSE mediaPath END
+        WHERE id = :messageId
+    """)
+    suspend fun markMediaExpired(messageId: String)
+
 
     @Query("DELETE FROM messages WHERE localPK = :pk")
     suspend fun deleteMessageEntityByPk(pk: Long)

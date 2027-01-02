@@ -392,20 +392,32 @@ class MessageHandler(
         deleteMediaFiles(messages.filter { it.deleted || it.isViewOnceGone })
 
     /**
-     * The picture, voice and sent files stored under these messages' ids leave the device. Files of unsent
-     * messages have other names: the sweep of stray files takes them.
+     * The picture, voice and sent files of these sent messages leave the device: the one stored under the
+     * message's id, and the one it had while it was unsent, when the app was killed before that was renamed.
      * Keywords: delete, media, files, picture, voice, message, storage
      */
     suspend fun deleteMediaFiles(messages: List<Message>) {
         messages.forEach { message ->
             val id = message.id ?: return@forEach
-            when (message.msgType) {
-                MessageType.IMAGE -> pictureManager.deletePicture(id + PICTURE_FILE_NAME)
-                MessageType.AUDIO -> voiceFiles.delete(id + VOICEMSG_FILE_NAME)
-                MessageType.FILE -> voiceFiles.delete(id + SENTFILE_FILE_NAME)
-                else -> Unit
+            listOf(id, "$UNSENT_MEDIA_PREFIX${message.localPK}").forEach { name ->
+                when (message.msgType) {
+                    MessageType.IMAGE -> pictureManager.deletePicture(name + PICTURE_FILE_NAME)
+                    MessageType.AUDIO -> voiceFiles.delete(name + VOICEMSG_FILE_NAME)
+                    MessageType.FILE -> voiceFiles.delete(name + SENTFILE_FILE_NAME)
+                    else -> Unit
+                }
             }
         }
+    }
+
+    /**
+     * Deletes the files of opened view-once messages that an app killed while showing them left behind. Unlike
+     * [deleteStrayMediaFiles] it needs no message, so it runs at every app start.
+     * Keywords: delete, leftover, opened, view once, files, app start, crash
+     */
+    suspend fun deleteLeftoverOpenedFiles() {
+        pictureManager.storedPictureNames().filter(::isLeftoverOpenedFile).forEach { pictureManager.deletePicture(it) }
+        (voiceFiles.fileNames() + voiceFiles.forSentFiles().fileNames()).filter(::isLeftoverOpenedFile).forEach { voiceFiles.delete(it) }
     }
 }
 
@@ -458,8 +470,15 @@ internal fun isStrayMediaFile(name: String, suffix: String, messageIds: Set<Stri
     return when {
         key.startsWith(UNSENT_MEDIA_PREFIX) -> key.removePrefix(UNSENT_MEDIA_PREFIX).toLongOrNull()?.let { it !in localPKs } ?: false
         key.startsWith(PICKED_PREFIX) -> !key.startsWith(PICKED_MEDIA_PREFIX)
-        key.startsWith(OPENED_PREFIX) -> !key.startsWith(OPENED_MEDIA_PREFIX)
+        key.startsWith(OPENED_PREFIX) -> isLeftoverOpenedFile(key)
         SERVER_MESSAGE_ID.matches(key) -> key !in messageIds
         else -> false
     }
 }
+
+/**
+ * Whether [name] is the file of a view-once message opened before this app start, also a half-written one.
+ * Keywords: leftover, opened, view once, file, stray, name
+ */
+private fun isLeftoverOpenedFile(name: String): Boolean =
+    name.removePrefix(UNFINISHED_PREFIX).let { it.startsWith(OPENED_PREFIX) && !it.startsWith(OPENED_MEDIA_PREFIX) }

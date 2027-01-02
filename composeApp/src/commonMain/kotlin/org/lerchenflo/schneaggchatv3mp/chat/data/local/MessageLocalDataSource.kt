@@ -125,10 +125,18 @@ interface MessageLocalDataSource {
 
     suspend fun getMessageById(id: Long): Message?
 
-    /** The picture or voice file of the message is on this device now, under [fileName]. */
-    suspend fun updateMediaPath(messageId: String, fileName: String)
+    /**
+     * The picture, voice or sent file of the message is on this device now, under [fileName].
+     * @return false when no message may have it any more: the row is gone, deleted or an opened view-once message
+     * Keywords: media, file, path, name, link, store
+     */
+    suspend fun updateMediaPath(messageId: String, fileName: String): Boolean
 
-    /** The server deleted the message's media file: it is never downloaded again. */
+    /**
+     * The server deleted the message's media file: it is never downloaded again. Nothing of a view-once message
+     * stays in the row, its file has to be deleted by the caller.
+     * Keywords: media, expired, gone, view once, deleted
+     */
     suspend fun markMediaExpired(messageId: String)
 
     /** Chats with at least one unread message, counted in SQL for the nav bar badge. */

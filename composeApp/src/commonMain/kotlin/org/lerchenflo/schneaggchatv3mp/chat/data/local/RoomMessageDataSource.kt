@@ -228,30 +228,10 @@ class RoomMessageDataSource(
         database.messageReaderDao().upsertReaders(readers)
     }
 
-    override suspend fun updateMediaPath(messageId: String, fileName: String) {
-        val dbMessage = database.messageDao().getMessageById(messageId)
-        if (dbMessage != null) {
-            database.messageDao().upsertMessageEntity(
-                dbMessage.messageEntity.copy(
-                    mediaPath = fileName
-                )
-            )
-        }
-    }
+    override suspend fun updateMediaPath(messageId: String, fileName: String): Boolean =
+        database.messageDao().updateMediaPath(messageId, fileName) > 0
 
-    override suspend fun markMediaExpired(messageId: String) {
-        val dbMessage = database.messageDao().getMessageById(messageId)
-        if (dbMessage != null) {
-            database.messageDao().upsertMessageEntity(
-                // Nothing of a view-once message stays, a normal one keeps its caption
-                if (dbMessage.messageEntity.viewOnce) {
-                    dbMessage.messageEntity.copy(mediaExpired = true, content = "", mediaPath = null)
-                } else {
-                    dbMessage.messageEntity.copy(mediaExpired = true)
-                }
-            )
-        }
-    }
+    override suspend fun markMediaExpired(messageId: String) = database.messageDao().markMediaExpired(messageId)
 
     override fun getUnreadChatCountFlow(): Flow<Int> = database.messageDao().getUnreadChatCountFlow()
 

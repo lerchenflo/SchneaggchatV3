@@ -131,6 +131,10 @@ class OfflineFirstMessageRepository(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : MessageRepository, QueuedActionSender {
 
+    init {
+        externalScope.launch { messageHandler.deleteLeftoverOpenedFiles() }
+    }
+
     /** The own changes to sent messages that still wait for the connection, oldest first. */
     private val waitingChangesFlow: Flow<List<QueuedAction.MessageChange>> =
         offlineQueue.waitingActions.map { actions -> actions.filterIsInstance<QueuedAction.MessageChange>() }
@@ -218,7 +222,7 @@ class OfflineFirstMessageRepository(
                     if (storedMessage?.isViewOnceGone == true) return@forEach // Opened while it loaded
                     val filepath = pictureManager.savePictureToStorage(picture.data, savefilename)
 
-                    messageLocalDataSource.updateMediaPath(messageId, savefilename)
+                    if (!linkMediaFile(messageId, savefilename, MessageType.IMAGE)) return@forEach
                     // Own scope: the iOS photo permission prompt must not hold up the next downloads
                     storedMessage?.let { externalScope.launch { receivedImageGallerySaver.saveIfWanted(it, filepath) } }
                 }
@@ -239,7 +243,7 @@ class OfflineFirstMessageRepository(
                     // Persist the bare filename, not the absolute container path: on iOS the
                     // container UUID in an absolute path changes across reinstalls/updates and
                     // would go stale. The absolute path is re-derived at use-time.
-                    messageLocalDataSource.updateMediaPath(messageId, savefilename)
+                    linkMediaFile(messageId, savefilename, MessageType.AUDIO)
                 }
             }
         }
@@ -261,14 +265,35 @@ class OfflineFirstMessageRepository(
                     else messageRemoteDataSource.downloadFileOfFileMessage(messageId, voiceFiles.directory, fileName, onProgress).trackConnectivity()
                     file.onSuccess {
                         // Its sender can delete the message while the file still loads, or it was opened meanwhile
-                        val stored = messageLocalDataSource.getMessageById(messageId)
-                        if (stored != null && !stored.deleted && !stored.isViewOnceGone) messageLocalDataSource.updateMediaPath(messageId, fileName)
-                        else voiceFiles.delete(fileName)
+                        linkMediaFile(messageId, fileName, MessageType.FILE)
                     }
                 }
             }
             if (download is DataResult.Error) onMediaDownloadError(messageId, download.error, "File")
         }
+    }
+
+    /**
+     * Stores that the file [fileName] belongs to message [messageId], or deletes it when the message may not have
+     * it any more (deleted, or a view-once message opened meanwhile).
+     * @return false when the file was deleted
+     * Keywords: link, media, file, picture, voice, message, store
+     */
+    private suspend fun linkMediaFile(messageId: String, fileName: String, type: MessageType): Boolean {
+        if (messageLocalDataSource.updateMediaPath(messageId, fileName)) return true
+        if (type == MessageType.IMAGE) pictureManager.deletePicture(fileName) else voiceFiles.delete(fileName)
+        return false
+    }
+
+    /**
+     * The server has the content of message [messageId] no more. A view-once message loses its file here too,
+     * else the next missing-media check would show it again.
+     * Keywords: media, expired, gone, 410, view once, delete, file
+     */
+    private suspend fun expireMedia(messageId: String) {
+        messageLocalDataSource.markMediaExpired(messageId)
+        val message = messageLocalDataSource.getMessageById(messageId) ?: return
+        if (message.isViewOnceGone) messageHandler.deleteMediaFiles(listOf(message))
     }
 
     private val _fileProgress = MutableStateFlow<Map<String, Float>>(emptyMap())
@@ -355,7 +380,7 @@ class OfflineFirstMessageRepository(
     private suspend fun linkOrListForDownload(messages: List<Message>): List<String> {
         val now = getCurrentTimeMillisLong()
         val onWifi = appVersion.isOnWifi()
-        return messages.filter { it.id != null && it.loadsWithoutTap() && !it.hasMediaFile() }.mapNotNull { message ->
+        return messages.filter { it.id != null && !it.isViewOnceGone && it.loadsWithoutTap() && !it.hasMediaFile() }.mapNotNull { message ->
             val id = message.id!!
             val onDevice = messageHandler.mediaFileOnDevice(id, message.msgType)
             when {
@@ -378,7 +403,7 @@ class OfflineFirstMessageRepository(
      */
     private suspend fun onMediaDownloadError(messageId: String, error: DataError, mediaKind: String) {
         if (error.errorCode == HTTP_GONE || (error is DataError.Forbidden && isInLeftChat(messageId))) {
-            messageLocalDataSource.markMediaExpired(messageId)
+            expireMedia(messageId)
         } else {
             loggingRepository.logWarning("$mediaKind error for messageid $messageId")
         }
@@ -459,7 +484,7 @@ class OfflineFirstMessageRepository(
             is DataResult.Error -> {
                 deleteViewingCopy(opened)
                 if (response.error.errorCode == HTTP_GONE) {
-                    messageLocalDataSource.markMediaExpired(messageId)
+                    expireMedia(messageId)
                     DataResult.Success(null)
                 } else {
                     response
@@ -1071,19 +1096,19 @@ class OfflineFirstMessageRepository(
                 is ImageContent -> {
                     val fileName = messageId + PICTURE_FILE_NAME
                     pictureManager.savePictureToStorage(content.image, fileName)
-                    messageLocalDataSource.updateMediaPath(messageId, fileName)
+                    linkMediaFile(messageId, fileName, MessageType.IMAGE)
                     deleteUnsentMedia(localPK, MessageType.IMAGE)
                 }
                 is AudioContent -> {
                     val fileName = messageId + VOICEMSG_FILE_NAME
                     voiceFiles.save(fileName, content.audio)
-                    messageLocalDataSource.updateMediaPath(messageId, fileName)
+                    linkMediaFile(messageId, fileName, MessageType.AUDIO)
                     deleteUnsentMedia(localPK, MessageType.AUDIO)
                 }
                 is FileContent -> {
                     val fileName = messageId + SENTFILE_FILE_NAME
                     SystemFileSystem.atomicMove(Path(voiceFiles.path(unsentFileName(localPK))), Path(voiceFiles.path(fileName)))
-                    messageLocalDataSource.updateMediaPath(messageId, fileName)
+                    linkMediaFile(messageId, fileName, MessageType.FILE)
                 }
                 is TextContent, is PollContent -> {}
             }
