@@ -717,7 +717,8 @@ class OfflineFirstMessageRepository(
                             chatId = chatId,
                             content = messageHandler.encodeOutgoing(content.message, chatId),
                             answerid = answerid,
-                            clientMessageId = clientMessageIdIntern
+                            clientMessageId = clientMessageIdIntern,
+                            viewOnce = content.viewOnce,
                         )
                     }
 
@@ -727,7 +728,8 @@ class OfflineFirstMessageRepository(
                             image = content.image,
                             text = content.text,
                             answerid = answerid,
-                            clientMessageId = clientMessageIdIntern
+                            clientMessageId = clientMessageIdIntern,
+                            viewOnce = content.viewOnce,
                         )
                     }
 
@@ -736,7 +738,8 @@ class OfflineFirstMessageRepository(
                             chatId = chatId,
                             audio = content.audio,
                             answerid = answerid,
-                            clientMessageId = clientMessageIdIntern
+                            clientMessageId = clientMessageIdIntern,
+                            viewOnce = content.viewOnce,
                         )
                     }
 
@@ -834,7 +837,10 @@ class OfflineFirstMessageRepository(
             localPK
         }
 
-    /** The row of a new message until the server answers. */
+    /**
+     * The row of a new message until the server answers.
+     * Keywords: unsent, new, message, row, entity, database
+     */
     private fun unsentMessageEntity(ownId: String, messageId: String?, chatId: String, content: MessageContent, answerId: String?, clientMessageId: String): MessageEntity {
         val sendDate = getCurrentTimeMillisString()
         return MessageEntity(
@@ -858,7 +864,8 @@ class OfflineFirstMessageRepository(
             sent = false,
             myMessage = true,
             readByMe = true,
-            clientMessageId = clientMessageId
+            clientMessageId = clientMessageId,
+            viewOnce = content.viewOnce,
         )
     }
 
@@ -1045,7 +1052,7 @@ class OfflineFirstMessageRepository(
 
             val content = when (m.msgType) {
                 MessageType.TEXT -> {
-                    TextContent(m.content)
+                    TextContent(m.content, viewOnce = m.viewOnce)
                 }
 
                 MessageType.IMAGE -> {
@@ -1053,7 +1060,8 @@ class OfflineFirstMessageRepository(
                         ?.let { image ->
                             ImageContent(
                                 image = image,
-                                text = m.content
+                                text = m.content,
+                                viewOnce = m.viewOnce,
                             )
                         }
                 }
@@ -1068,7 +1076,7 @@ class OfflineFirstMessageRepository(
                     //readVoiceFile returns an empty array when the file can't be read
                     readVoiceFile(unsentVoiceName(m.localPK))
                         .takeIf { it.isNotEmpty() }
-                        ?.let { audio -> AudioContent(audio = audio) }
+                        ?.let { audio -> AudioContent(audio = audio, viewOnce = m.viewOnce) }
                 }
 
                 MessageType.FILE -> {

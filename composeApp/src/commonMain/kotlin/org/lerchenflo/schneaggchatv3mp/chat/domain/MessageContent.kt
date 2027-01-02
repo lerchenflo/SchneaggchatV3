@@ -1,10 +1,13 @@
 package org.lerchenflo.schneaggchatv3mp.chat.domain
 
-/** What a message to send carries. */
+/** What a message to send carries. Becomes a [Message] once it is stored. */
 sealed class MessageContent {
-    data class TextContent(val message: String) : MessageContent()
-    data class ImageContent(val image: ByteArray, val text: String) : MessageContent()
-    data class AudioContent(val audio: ByteArray) : MessageContent()
+    /** See [Message.viewOnce]. Only texts, pictures and voice messages can have it. */
+    open val viewOnce: Boolean = false
+
+    data class TextContent(val message: String, override val viewOnce: Boolean = false) : MessageContent()
+    data class ImageContent(val image: ByteArray, val text: String, override val viewOnce: Boolean = false) : MessageContent()
+    data class AudioContent(val audio: ByteArray, override val viewOnce: Boolean = false) : MessageContent()
 
     /**
      * A file with its caption [text] ("" = none). Only the [path] of a copy in the app's own file folder,

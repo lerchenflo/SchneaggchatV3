@@ -19,21 +19,42 @@ interface MessageRemoteDataSource {
 
     suspend fun editPoll(request: PollEditRequest) : DataResult<MessageResponse, DataError>
 
-    suspend fun sendTextMessageToServer(messageId: String?, chatId: String, content: String, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError>
+    /**
+     * Sends a new text message. [viewOnce]: see `Message.viewOnce`.
+     * Keywords: send, text, message, view once
+     */
+    suspend fun sendTextMessageToServer(
+        messageId: String?,
+        chatId: String,
+        content: String,
+        answerid: String?,
+        clientMessageId: String,
+        viewOnce: Boolean,
+    ): DataResult<MessageResponse, DataError>
 
+    /**
+     * Uploads a picture with the caption [text] ("" = none). [viewOnce]: see `Message.viewOnce`.
+     * Keywords: send, upload, picture, image, message, caption, view once
+     */
     suspend fun sendImageMessageToServer(
         chatId: String,
         image: ByteArray,
         text: String,
         answerid: String?,
-        clientMessageId: String
+        clientMessageId: String,
+        viewOnce: Boolean,
     ): DataResult<MessageResponse, DataError>
 
+    /**
+     * Uploads a voice recording (m4a). [viewOnce]: see `Message.viewOnce`.
+     * Keywords: send, upload, voice, audio, message, view once
+     */
     suspend fun sendAudioMessageToServer(
         chatId: String,
         audio: ByteArray,
         answerid: String?,
-        clientMessageId: String
+        clientMessageId: String,
+        viewOnce: Boolean,
     ): DataResult<MessageResponse, DataError>
 
     /**

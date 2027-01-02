@@ -5,6 +5,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVisibility
 import org.lerchenflo.schneaggchatv3mp.datasource.network.dto.MessageResponse
 
+/** A new text message, or the caption of a file ([viewOnce] is never true then). */
 @Serializable
 data class MessageRequest(
     val messageId: String?, //Objectid
@@ -14,8 +15,10 @@ data class MessageRequest(
     val content: String,
     val answerId: String?,
     val clientMessageId: String,
+    val viewOnce: Boolean = false,
 )
 
+/** A new picture message, [content] is its caption. */
 @Serializable
 data class ImageMessageRequest(
     val messageId: String?, //Objectid
@@ -25,8 +28,10 @@ data class ImageMessageRequest(
     val content: String,
     val answerId: String?,
     val clientMessageId: String,
+    val viewOnce: Boolean = false,
 )
 
+/** A new voice message. */
 @Serializable
 data class AudioMessageRequest(
     val messageId: String?, //Objectid
@@ -36,6 +41,7 @@ data class AudioMessageRequest(
     //val content: String,
     val answerId: String?,
     val clientMessageId: String,
+    val viewOnce: Boolean = false,
 )
 
 @Serializable

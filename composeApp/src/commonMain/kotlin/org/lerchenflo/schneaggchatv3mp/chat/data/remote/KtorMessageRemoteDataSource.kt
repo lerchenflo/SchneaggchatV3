@@ -61,7 +61,14 @@ class KtorMessageRemoteDataSource(
         )
     }
 
-    override suspend fun sendTextMessageToServer(messageId: String?, chatId: String, content: String, answerid: String?, clientMessageId: String) : DataResult<MessageResponse, DataError> {
+    override suspend fun sendTextMessageToServer(
+        messageId: String?,
+        chatId: String,
+        content: String,
+        answerid: String?,
+        clientMessageId: String,
+        viewOnce: Boolean,
+    ): DataResult<MessageResponse, DataError> {
         val messageRequest = MessageRequest(
             messageId = messageId,
             chatId = chatId,
@@ -69,6 +76,7 @@ class KtorMessageRemoteDataSource(
             content = content,
             answerId = answerid,
             clientMessageId = clientMessageId,
+            viewOnce = viewOnce,
         )
 
         return server.safePost(
@@ -82,7 +90,8 @@ class KtorMessageRemoteDataSource(
         image: ByteArray,
         text: String,
         answerid: String?,
-        clientMessageId: String
+        clientMessageId: String,
+        viewOnce: Boolean,
     ): DataResult<MessageResponse, DataError> {
 
         val messageRequest = ImageMessageRequest(
@@ -92,6 +101,7 @@ class KtorMessageRemoteDataSource(
             content = text,
             answerId = answerid,
             clientMessageId = clientMessageId,
+            viewOnce = viewOnce,
         )
 
         // The real format: a full-quality original can be PNG or GIF too
@@ -109,7 +119,8 @@ class KtorMessageRemoteDataSource(
         chatId: String,
         audio: ByteArray,
         answerid: String?,
-        clientMessageId: String
+        clientMessageId: String,
+        viewOnce: Boolean,
     ): DataResult<MessageResponse, DataError> {
 
         val messageRequest = AudioMessageRequest(
@@ -118,6 +129,7 @@ class KtorMessageRemoteDataSource(
             msgType = MessageType.AUDIO,
             answerId = answerid,
             clientMessageId = clientMessageId,
+            viewOnce = viewOnce,
         )
 
         return server.safePostMultipart(
