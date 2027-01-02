@@ -171,8 +171,9 @@ fun MessageOptionPopup(
 
             val hasText = message.msgType == MessageType.TEXT || message.msgType == MessageType.IMAGE || message.msgType == MessageType.FILE
 
-            // Only once the file is on this device
-            if (message.msgType == MessageType.FILE && !message.mediaPath.isNullOrBlank()) {
+            // Only once the file is on this device, and never before a view-once file of somebody else was opened
+            val closedViewOnce = message.viewOnce && !message.myMessage && !message.isViewOnceGone
+            if (message.msgType == MessageType.FILE && !message.mediaPath.isNullOrBlank() && !closedViewOnce) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.save)) },
                     onClick = {

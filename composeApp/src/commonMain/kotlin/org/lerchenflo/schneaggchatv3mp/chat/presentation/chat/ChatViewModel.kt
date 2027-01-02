@@ -64,6 +64,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.MAX_SENT_FILE_BYTES
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageContent
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageDisplayItem
 import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageRepository
+import org.lerchenflo.schneaggchatv3mp.chat.domain.MessageType
 import org.lerchenflo.schneaggchatv3mp.chat.domain.NewPoll
 import org.lerchenflo.schneaggchatv3mp.chat.domain.PollVote
 import org.lerchenflo.schneaggchatv3mp.chat.domain.SenderInfo
@@ -627,17 +628,27 @@ class ChatViewModel(
      * returns false. Does nothing while the file is not on this device.
      * Keywords: file, open, share, save, path, name, error
      */
-    private fun useStoredFile(
+    private suspend fun useStoredFile(
         message: Message,
         failed: StringResource,
         use: suspend (path: String, fileName: String) -> Boolean,
     ) {
         val fileName = message.file?.name ?: return
         val storedName = message.mediaPath?.takeIf { it.isNotBlank() } ?: return
-        viewModelScope.launch {
-            if (!use(voiceFiles.path(storedName), fileName)) errorChannel.sendError(UiText.StringResourceText(failed))
-        }
+        if (!use(voiceFiles.path(storedName), fileName)) errorChannel.sendError(UiText.StringResourceText(failed))
     }
+
+    /**
+     * Saves the file of [message] to the device, with a short note or a popup.
+     * Keywords: file, save, download, device, note
+     */
+    private suspend fun saveFile(message: Message) =
+        useStoredFile(message, Res.string.file_save_failed) { path, name ->
+            shareUtils.saveFile(path, name).also { saved ->
+                // iPhone: the user still picks the place in the system's window, or closes it
+                if (saved && !appVersion.isIOS()) SnackbarManager.showMessage(getString(Res.string.file_saved))
+            }
+        }
 
     /**
      * Handler for message-level user interactions (reply/react/edit/delete/copy/details/poll/
@@ -701,14 +712,13 @@ class ChatViewModel(
             is MessageAction.SeekAudio -> voicePlayback.seekTo(action.messageId, action.position)
             is MessageAction.DownloadMedia -> mediaDownloadTracker.download(action.message)
             is MessageAction.OpenViewOnce -> openViewOnce(action.message)
-            is MessageAction.OpenFile -> useStoredFile(action.message, Res.string.file_open_failed, shareUtils::openFile)
-            is MessageAction.ShareFile -> useStoredFile(action.message, Res.string.file_open_failed, shareUtils::shareFile)
-            is MessageAction.SaveFile -> useStoredFile(action.message, Res.string.file_save_failed) { path, name ->
-                shareUtils.saveFile(path, name).also { saved ->
-                    // iPhone: the user still picks the place in the system's window, or closes it
-                    if (saved && !appVersion.isIOS()) SnackbarManager.showMessage(getString(Res.string.file_saved))
-                }
+            is MessageAction.OpenFile -> viewModelScope.launch {
+                useStoredFile(action.message, Res.string.file_open_failed, shareUtils::openFile)
             }
+            is MessageAction.ShareFile -> viewModelScope.launch {
+                useStoredFile(action.message, Res.string.file_open_failed, shareUtils::shareFile)
+            }
+            is MessageAction.SaveFile -> viewModelScope.launch { saveFile(action.message) }
 
 
             is MessageAction.DeleteMessage -> deleteMessage(action.message)
@@ -795,15 +805,16 @@ class ChatViewModel(
     }
 
     /**
-     * The opened view-once texts and voice messages by their message id, shown until the chat is left. Their
+     * The opened view-once texts, voice messages and files by their message id, shown until the chat is left. Their
      * stored rows are empty already. A picture is not in here, see [ChatState.viewOncePicture].
      */
     private val openedViewOnce = MutableStateFlow<Map<String, Message>>(emptyMap())
 
     /**
-     * Opens a view-once message: a picture full screen, a text or voice message in its bubble. A second tap
-     * while it loads does nothing; offline or on an error there is a popup and it stays closed.
-     * Keywords: open, view once, tap, picture, text, voice
+     * Opens a view-once message: a picture full screen, a text, voice message or file in its bubble. A file is
+     * also saved to the device at once (user, 2027-01-02). A second tap while it loads does nothing; offline or
+     * on an error there is a popup and it stays closed.
+     * Keywords: open, view once, tap, picture, text, voice, file, save
      */
     private fun openViewOnce(message: Message) {
         val messageId = message.id ?: return
@@ -812,11 +823,15 @@ class ChatViewModel(
             val result = mediaDownloadTracker.whileLoading(messageId) { messageRepository.openViewOnce(messageId) }
                 ?: return@launchOnMain
             val opened = (result.reportErrorTo(errorChannel) as? DataResult.Success)?.data ?: return@launchOnMain
+            val chatOpen = viewModelScope.isActive
             when {
-                !viewModelScope.isActive -> messageRepository.closeViewOnce(listOf(opened))
+                !chatOpen -> Unit
                 opened.isPicture() -> _state.update { it.copy(viewOncePicture = opened) }
                 else -> openedViewOnce.update { it + (messageId to opened) }
             }
+            // Also when the chat was left during a long download: there is no second one
+            if (opened.msgType == MessageType.FILE) saveFile(opened)
+            if (!chatOpen) messageRepository.closeViewOnce(listOf(opened))
         }
     }
 

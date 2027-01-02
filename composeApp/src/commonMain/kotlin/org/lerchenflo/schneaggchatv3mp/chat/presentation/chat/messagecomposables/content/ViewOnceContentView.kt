@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.InsertDriveFile
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material3.MaterialTheme
@@ -33,6 +35,7 @@ import org.lerchenflo.schneaggchatv3mp.chat.domain.viewOnceWordRes
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MediaDownloadTracker
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.view_once_file_closed
 import schneaggchatv3mp.composeapp.generated.resources.view_once_opened
 import schneaggchatv3mp.composeapp.generated.resources.view_once_photo_closed
 import schneaggchatv3mp.composeapp.generated.resources.view_once_text_closed
@@ -67,8 +70,9 @@ fun ViewOnceContentView(
 }
 
 /**
- * The closed view-once message: what it is and that a tap opens it, a spinner while it opens.
- * Keywords: view once, closed, box, tap, open, photo, voice, text
+ * The closed view-once message: what it is and that a tap opens it (saves it, for a file), a spinner while
+ * it opens.
+ * Keywords: view once, closed, box, tap, open, photo, voice, file
  */
 @Composable
 private fun ViewOnceClosedBox(
@@ -87,12 +91,13 @@ private fun ViewOnceClosedBox(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoundMediaIcon(icon = type.viewOnceIcon(), loading = loading, color = color)
+        RoundMediaIcon(icon = if (type == MessageType.FILE) Icons.Outlined.Download else type.viewOnceIcon(), loading = loading, color = color)
         Text(
             text = stringResource(
                 when (type) {
                     MessageType.IMAGE -> Res.string.view_once_photo_closed
                     MessageType.AUDIO -> Res.string.view_once_voice_closed
+                    MessageType.FILE -> Res.string.view_once_file_closed
                     else -> Res.string.view_once_text_closed
                 }
             ),
@@ -130,6 +135,7 @@ private fun ViewOnceGoneLine(
 private fun MessageType.viewOnceIcon(): ImageVector = when (this) {
     MessageType.IMAGE -> Icons.Outlined.Photo
     MessageType.AUDIO -> Icons.Outlined.Mic
+    MessageType.FILE -> Icons.AutoMirrored.Outlined.InsertDriveFile
     else -> Icons.AutoMirrored.Outlined.Chat
 }
 
@@ -142,6 +148,7 @@ private fun ViewOnceContentPreview() {
                 ViewOnceClosedBox(MessageType.IMAGE, loading = false, onClick = {})
                 ViewOnceClosedBox(MessageType.AUDIO, loading = false, onClick = {})
                 ViewOnceClosedBox(MessageType.TEXT, loading = true, onClick = {})
+                ViewOnceClosedBox(MessageType.FILE, loading = false, onClick = {})
                 ViewOnceGoneLine(MessageType.IMAGE, opened = true, myMessage = false)
                 ViewOnceGoneLine(MessageType.AUDIO, opened = false, myMessage = false)
             }
