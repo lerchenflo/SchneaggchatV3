@@ -717,6 +717,7 @@
     <string name="schneaggguess_not_played">Noch nicht gespielt</string>
     <string name="schneaggguess_round">Runde %1$d/%2$d</string>
     <string name="schneaggguess_total_points">%1$d Punkte</string>
+    <string name="schneaggguess_top_players">Top 10 ›</string>
     <string name="schneaggguess_guess">Tippen</string>
     <string name="schneaggguess_guess_map">Karte für deinen Tipp</string>
     <string name="schneaggguess_place_pin">Setz deinen Pin auf die Karte</string>

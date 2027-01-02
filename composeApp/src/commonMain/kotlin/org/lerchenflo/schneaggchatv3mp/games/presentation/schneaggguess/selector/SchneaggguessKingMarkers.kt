@@ -21,11 +21,13 @@ import org.lerchenflo.schneaggchatv3mp.sharedUi.text.text
 import org.lerchenflo.schneaggchatv3mp.utilities.geo.labelPoint
 import org.maplibre.compose.util.MaplibreComposable
 import schneaggchatv3mp.composeapp.generated.resources.Res
+import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_top_players
 import schneaggchatv3mp.composeapp.generated.resources.schneaggguess_total_points
 
 /**
- * The marker of every king by region id (plan decisions 63-65): picture, name and best score; a
- * hidden or missing picture shows a crown.
+ * The marker of every king by region id (plan decisions 63-65): picture, name, best score and a line that says the tap
+ * opens the best players; a hidden or missing picture shows a crown.
+ * Keywords: king, marker, best, player, region, top, leaderboard, map
  */
 @Composable
 fun rememberKingMarkers(kings: Map<String, SchneaggguessKing>): Map<String, MarkerIcon> {
@@ -35,10 +37,11 @@ fun rememberKingMarkers(kings: Map<String, SchneaggguessKing>): Map<String, Mark
     val crownPicture = remember(crown, crownBackground, density) {
         drawPlaceholderPicture(density) { drawCrown(crown, crownBackground) }
     }
+    val topPlayers = stringResource(Res.string.schneaggguess_top_players)
     val players = kings.mapValues { (_, king) ->
         PlayerMarkerData(
             name = king.identity.name.text(),
-            detail = stringResource(Res.string.schneaggguess_total_points, king.bestScore),
+            detail = stringResource(Res.string.schneaggguess_total_points, king.bestScore) + "\n" + topPlayers,
             storedPicture = king.identity.profilePictureUrl,
         )
     }

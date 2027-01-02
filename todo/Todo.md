@@ -287,13 +287,11 @@ Not now (user, 2026-12-24): `game-20` highscores, `game-21` start from a chat.
 - `ext-12` · L · Idea: chat extension "Bingo" (user, 2026-12-11): members enter bingo fields for a trip or evening …
 
 ### Games → `games.md`
-- `game-15` · S · Schneaggguess: best players of a region easier to see
 - `game-19` · M · with the release · Online games: what the release needs (server first, proxy, real push)
 - `game-20` · M · Online games: highscores
 - `game-21` · M · Online games: start and join from a chat (plan first)
 - `game-22` · M · Salt!, the online game with an impostor: test with friends, look of the rooms
 - `game-47` · S · Vori texts of the live games (468 missing)
-- `game-56` · S · Schneaggman: two of the four ghosts look the same (user decides on a color) (games.md)
 - `game-98` · L · Optional, not now, only when the user says so: new online game like Splatoon, the players pee the colour on the ground, teams, bridges, app and server together (games.md)
 - `game-110` · S · no code · Brennerautobahn: hairpins at 60 km/h, look again with the user once drifting is tested (games.md)
 - `game-122` · M · Brennerautobahn: lower jumps, better handling off the road: app written, server on beta, open: test drive (games.md)

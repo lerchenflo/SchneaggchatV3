@@ -716,6 +716,7 @@
     <string name="schneaggguess_not_played">Non ancora giocata</string>
     <string name="schneaggguess_round">Round %1$d/%2$d</string>
     <string name="schneaggguess_total_points">%1$d punti</string>
+    <string name="schneaggguess_top_players">Top 10 ›</string>
     <string name="schneaggguess_guess">Indovina</string>
     <string name="schneaggguess_guess_map">Mappa per la tua risposta</string>
     <string name="schneaggguess_place_pin">Metti il pin sulla mappa</string>

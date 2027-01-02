@@ -52,6 +52,9 @@ private const val PULSE_MILLIS = 600f
 private const val POWER_WARNING_MILLIS = 2_000L
 private const val BLINK_MILLIS = 200L
 
+/** Red, pink, cyan and orange in every theme: hardly any theme has four colors that are told apart on the run. */
+private val GHOST_COLORS = listOf(Color(0xFFE53935), Color(0xFFF48FB1), Color(0xFF26C6DA), Color(0xFFFB8C00))
+
 /** The maze with everybody in it, drawn anew with every frame. */
 @Composable
 internal fun MazeBoard(state: MazeLiveState, match: MazeMatch, maze: Maze, serverNow: () -> Long, modifier: Modifier = Modifier) {
@@ -134,12 +137,15 @@ private fun DrawScope.drawRunner(position: MazePosition, tile: Float, image: Ima
     )
 }
 
+/**
+ * Gives the color of a ghost: its own one, or a pale one while the snails may catch it.
+ * Keywords: ghost, color, scared, power, blink, maze, schneaggman
+ */
 private fun ghostColor(actor: MazeActor, match: MazeMatch, now: Long, colors: ColorScheme): Color {
     val scaredMillis = match.powerUntil - now
     val isBlinkingOff = scaredMillis < POWER_WARNING_MILLIS && scaredMillis / BLINK_MILLIS % 2 == 0L
     if (scaredMillis > 0 && !isBlinkingOff) return colors.surfaceVariant
-    val ghostColors = listOf(colors.error, colors.tertiary, colors.secondary)
-    return ghostColors[actor.id % ghostColors.size]
+    return GHOST_COLORS[actor.id % GHOST_COLORS.size]
 }
 
 /** A dome with three waves at the bottom, the eyes look where it goes. */
