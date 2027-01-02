@@ -221,6 +221,7 @@ class FakeMessageRepository : MessageRepository {
         chatId: String,
         recordingPath: String,
         answerid: String?,
+        viewOnce: Boolean,
     ): EmptyDataResult<DataError> {
         sendVoiceCalls.record(SendVoiceCall(ownId, chatId, recordingPath, answerid))
         return sendResult

@@ -113,6 +113,7 @@ fun ChatScreen(
                 LeftChatNotice()
             } else ChatInputBar(
                 sendContent = state.sendContent,
+                sendViewOnce = state.sendViewOnce,
                 replyMessage = state.replyMessage,
                 replyMessageSender = state.replyMessageSender,
                 editMessage = state.editMessage,

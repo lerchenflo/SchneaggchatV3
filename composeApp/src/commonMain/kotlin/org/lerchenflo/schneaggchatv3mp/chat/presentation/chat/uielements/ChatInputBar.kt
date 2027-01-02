@@ -37,11 +37,13 @@ import schneaggchatv3mp.composeapp.generated.resources.add
 /**
  * The chat screen's bottom input bar: reply preview, attach/poll menu, staged content editor and
  * trailing send/edit/record controls. Pure orchestration - actual content rendering lives in
- * SendContentInput (with the voice recording bar) / SendActionButtons.
+ * SendContentInput (with the voice recording bar) / SendActionButtons / ViewOnceButton.
+ * Keywords: chat, input bar, compose, send, attach, reply, view once
  */
 @Composable
 fun ChatInputBar(
     sendContent: SendMessageContent,
+    sendViewOnce: Boolean,
     replyMessage: Message?,
     replyMessageSender: SenderInfo?,
     editMessage: Message?,
@@ -148,6 +150,13 @@ fun ChatInputBar(
                 recordingLevels = recordingLevels,
                 onAction = onAction,
             )
+
+            if (editMessage == null && sendContent.allowsViewOnce()) {
+                ViewOnceButton(
+                    checked = sendViewOnce,
+                    onCheckedChange = { onAction(ChatAction.OnSendViewOnceChange(it)) },
+                )
+            }
 
             SendActionButtons(
                 isEditing = editMessage != null,
