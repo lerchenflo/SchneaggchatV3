@@ -127,7 +127,8 @@ class OfflineFirstChatListRepository(
      * so typing a single character never scans the whole message table.
      *
      * Matches message text (which doubles as the caption of image/audio/file messages), the name of a
-     * sent file, plus poll title, description and vote options. Deleted messages are skipped - their content is a tombstone.
+     * sent file, plus poll title, description and vote options. Deleted messages are skipped - their content is a tombstone - and
+     * so are view-once messages.
      */
     override fun getMessageSearchFlow(
         searchTerm: String,
@@ -187,11 +188,12 @@ class OfflineFirstChatListRepository(
         previewUserIds().associateWith { names[it] ?: UserIdentityName.Unknown }
 
     /**
-     * True when any searchable text of this message contains the already lowercased [term].
+     * True when any searchable text of this message contains the already lowercased [term]. Never for a
+     * view-once message: a hit would tell what is in it.
      * Keywords: message, search, match, term, caption, file name, poll
      */
     private fun Message.matchesSearchTerm(term: String): Boolean {
-        if (deleted) return false
+        if (deleted || viewOnce) return false
         if (content.lowercase().contains(term)) return true
         if (file?.name?.lowercase()?.contains(term) == true) return true
 

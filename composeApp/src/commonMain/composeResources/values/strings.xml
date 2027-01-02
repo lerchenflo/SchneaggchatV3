@@ -211,6 +211,9 @@
     <string name="view_once_photo">Photo</string>
     <string name="view_once_voice">Voice message</string>
     <string name="view_once_text">Message</string>
+    <string name="view_once_photo_preview">Photo, view once</string>
+    <string name="view_once_voice_preview">Voice message, view once</string>
+    <string name="view_once_text_preview">Message, view once</string>
     <string name="view_once_photo_closed">Photo, tap to view</string>
     <string name="view_once_voice_closed">Voice message, tap to listen</string>
     <string name="view_once_text_closed">Message, tap to view</string>

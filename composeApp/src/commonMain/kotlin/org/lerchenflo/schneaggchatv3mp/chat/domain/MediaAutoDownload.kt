@@ -25,6 +25,9 @@ fun isInMediaAutoDownloadWindow(sendDateMillis: Long, nowMillis: Long, onWifi: B
 /**
  * Whether an image message has a picture to show: its file is on this device, or it can still be
  * loaded (on the server, not deleted there). Deleted on the server and not here: it never comes.
+ * Never a [Message.viewOnce] picture of somebody else, also when its file is here: only a tap in the
+ * chat opens it.
+ * Keywords: picture, image, viewable, viewer, shared content, view once, expired
  */
 fun Message.isViewableImage(): Boolean =
-    !mediaPath.isNullOrEmpty() || (id != null && !mediaExpired)
+    (!viewOnce || myMessage) && (!mediaPath.isNullOrEmpty() || (id != null && !mediaExpired))

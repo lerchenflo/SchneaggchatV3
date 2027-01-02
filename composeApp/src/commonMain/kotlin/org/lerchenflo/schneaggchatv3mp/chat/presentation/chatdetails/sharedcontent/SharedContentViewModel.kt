@@ -83,8 +83,8 @@ class SharedContentViewModel(
                         )
                     }
 
-                // One row per url - a message with two links belongs in the list twice
-                val links = linkCandidates.flatMap { message ->
+                // One row per url - a message with two links belongs in the list twice. None of a view-once text
+                val links = linkCandidates.filterNot { it.viewOnce }.flatMap { message ->
                     extractLinks(message.content).map { url ->
                         SharedLinkItem(
                             messageId = message.id,
@@ -130,6 +130,10 @@ class SharedContentViewModel(
         }
     }
 
+    /**
+     * This message as a row of the message list, a picture only when [isViewableImage].
+     * Keywords: message, shared content, row, item, convert
+     */
     private fun Message.toSharedMessageItem(senderNames: Map<String, UserIdentityName>): SharedMessageItem {
         val poll = poll
         return SharedMessageItem(
@@ -137,7 +141,7 @@ class SharedContentViewModel(
             localPK = localPK,
             type = msgType,
             headline = previewText(),
-            pictureUrl = mediaPath.takeIf { isPicture() },
+            pictureUrl = mediaPath.takeIf { isPicture() && isViewableImage() },
             file = file,
             systemEvent = systemEvent,
             systemEventNames = systemEvent?.userIds()?.associateWith { senderNames[it] ?: UserIdentityName.Unknown }.orEmpty(),

@@ -21,8 +21,11 @@ import schneaggchatv3mp.composeapp.generated.resources.message
 import schneaggchatv3mp.composeapp.generated.resources.message_unknown_type
 import schneaggchatv3mp.composeapp.generated.resources.poll
 import schneaggchatv3mp.composeapp.generated.resources.view_once_photo
+import schneaggchatv3mp.composeapp.generated.resources.view_once_photo_preview
 import schneaggchatv3mp.composeapp.generated.resources.view_once_text
+import schneaggchatv3mp.composeapp.generated.resources.view_once_text_preview
 import schneaggchatv3mp.composeapp.generated.resources.view_once_voice
+import schneaggchatv3mp.composeapp.generated.resources.view_once_voice_preview
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -274,11 +277,19 @@ fun Message.waitsAfterRefusal(nowMillis: Long): Boolean {
 
 /**
  * What a message says in one line: the only rule for the chat list, reply quotes, shared content and
- * notifications. Its text, caption, poll title or file name; without one the word for its type. May
+ * notifications. Its text, caption, poll title or file name; without one the word for its type. Of a
+ * [Message.viewOnce] message only the type, never its content, also for the sender. May
  * hold raw mentions and links. Not for SYSTEM messages, their text comes from `systemEventText`.
  * Keywords: message, preview, one line, headline, last message, quote, notification
  */
 fun Message.previewText(): UiText {
+    if (viewOnce) return UiText.StringResourceText(
+        when (msgType) {
+            MessageType.IMAGE -> Res.string.view_once_photo_preview
+            MessageType.AUDIO -> Res.string.view_once_voice_preview
+            else -> Res.string.view_once_text_preview
+        }
+    )
     val text = poll?.title ?: content.ifBlank { file?.name.orEmpty() }
     return when (msgType) {
         MessageType.UNKNOWN -> UiText.StringResourceText(Res.string.message_unknown_type)
