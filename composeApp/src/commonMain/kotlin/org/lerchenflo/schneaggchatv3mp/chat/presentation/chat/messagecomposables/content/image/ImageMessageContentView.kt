@@ -1,6 +1,7 @@
 package org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.image
 
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -33,7 +35,9 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.MessageAction
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.ImagePlaceholder
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.content.text.TextMessageContentView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberPictureMissing
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.PictureLayerView
 import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPicture
+import org.lerchenflo.schneaggchatv3mp.sharedUi.picture.rememberStoredPictureLayer
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.media_expired_image
 import schneaggchatv3mp.composeapp.generated.resources.media_image_unavailable
@@ -45,6 +49,11 @@ import schneaggchatv3mp.composeapp.generated.resources.media_tap_to_download_ima
  */
 private val PictureShape = RoundedCornerShape(9.dp)
 
+/**
+ * A picture message bubble: the picture with its texts and drawings on top, a tap shows it full screen, and
+ * the caption below. Without the file a placeholder says why, or loads it with a tap.
+ * Keywords: message, bubble, picture, image, caption, layer, download
+ */
 @Composable
 fun ImageMessageContentView(
     message: Message,
@@ -90,17 +99,25 @@ fun ImageMessageContentView(
         val placeholderColor = if (myMessage) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
 
         when {
-            !message.mediaPath.isNullOrEmpty() && !pictureMissing -> AsyncImage(
-                model = rememberStoredPicture(message.mediaPath),
-                modifier = imageModifier,
-                contentDescription = "image",
-                contentScale = ContentScale.Crop,
-                onSuccess = { state ->
-                    val image = state.result.image
-                    if (image.width > 0 && image.height > 0) aspectRatio = image.width.toFloat() / image.height
-                },
-                onError = { pictureMissing = true },
-            )
+            !message.mediaPath.isNullOrEmpty() && !pictureMissing -> {
+                val layer = rememberStoredPictureLayer(message.mediaPath)
+                Box(modifier = imageModifier, propagateMinConstraints = true) {
+                    AsyncImage(
+                        model = rememberStoredPicture(message.mediaPath),
+                        contentDescription = "image",
+                        contentScale = ContentScale.Crop,
+                        onSuccess = { state ->
+                            val image = state.result.image
+                            if (image.width > 0 && image.height > 0) aspectRatio = image.width.toFloat() / image.height
+                        },
+                        onError = { pictureMissing = true },
+                    )
+                    val ratio = aspectRatio
+                    if (layer != null && ratio != null) {
+                        PictureLayerView(layer = layer, pictureSize = Size(ratio, 1f), modifier = Modifier.matchParentSize())
+                    }
+                }
+            }
             // Deleted on the server and not on this device: it will never come
             message.mediaExpired -> ImagePlaceholder(
                 icon = Icons.Outlined.HideImage,

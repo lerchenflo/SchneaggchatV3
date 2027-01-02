@@ -69,6 +69,7 @@ fun QuickSnapDialog(
             picture = picture,
             layer = snap.layer,
             caption = snap.caption,
+            viewOnce = snap.viewOnce,
             saved = snap.saved,
             mentionContextIds = mentionContextIds,
             onAction = onAction,
@@ -77,8 +78,8 @@ fun QuickSnapDialog(
 }
 
 /**
- * What [QuickSnapDialog] shows: Discard, pen and Save on top, the photo to write and draw on, caption and
- * Send at the bottom. While somebody writes or draws on the photo, those tools take the caption's place.
+ * What [QuickSnapDialog] shows: Discard, pen and Save on top, the photo to write and draw on, caption, view
+ * once and Send at the bottom. While somebody writes or draws on the photo, those tools take the caption's place.
  * Keywords: quick snap, photo, caption, send, save, discard, text, drawing
  */
 @Composable
@@ -86,6 +87,7 @@ private fun QuickSnapContent(
     picture: ImageBitmap,
     layer: PictureLayer,
     caption: TextFieldValue,
+    viewOnce: Boolean,
     saved: Boolean,
     mentionContextIds: Set<String>,
     onAction: (ChatAction) -> Unit,
@@ -139,6 +141,10 @@ private fun QuickSnapContent(
                     placeholder = { Text(stringResource(Res.string.quick_snap_caption)) },
                     modifier = Modifier.weight(1f)
                 )
+                ViewOnceButton(
+                    checked = viewOnce,
+                    onCheckedChange = { onAction(ChatAction.OnQuickSnapViewOnceChange(it)) }
+                )
                 IconButton(
                     onClick = { onAction(ChatAction.OnQuickSnapSend) },
                     modifier = Modifier.padding(5.dp)
@@ -161,6 +167,7 @@ private fun QuickSnapContentPreview() {
             picture = ImageBitmap(300, 400),
             layer = PictureLayer(texts = listOf(PictureText("Servus!", x = 0.5, y = 0.3, color = "#FFD60A"))),
             caption = TextFieldValue(""),
+            viewOnce = true,
             saved = false,
             mentionContextIds = emptySet(),
             onAction = {},

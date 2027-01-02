@@ -208,9 +208,9 @@
     <string name="file_saved">Saved in Downloads</string>
     <string name="file_available_days">Can be downloaded for 5 days</string>
     <string name="quick_snap">Quick snap</string>
-    <string name="quick_snap_info">Shows a camera button in your chats. Photos you take with it can only be viewed once.</string>
+    <string name="quick_snap_info">Shows a camera button in your chats. Photos you take with it can be viewed once, unless you turn that off for a photo.</string>
     <string name="quick_snap_caption">Add a caption</string>
-    <string name="quick_snap_send">Send as view once</string>
+    <string name="quick_snap_send">Send photo</string>
     <string name="quick_snap_save">Save in full quality</string>
     <string name="quick_snap_discard">Discard photo</string>
     <string name="picture_layer_hide">Hide texts and drawings</string>

@@ -197,6 +197,7 @@ class ChatViewModel(
             is ChatAction.OnQuickSnapTaken -> onQuickSnapTaken(action.photo)
             is ChatAction.OnQuickSnapCaptionChange -> updateQuickSnap { it.copy(caption = action.caption) }
             is ChatAction.OnQuickSnapLayerChange -> updateQuickSnap { it.copy(layer = action.layer) }
+            is ChatAction.OnQuickSnapViewOnceChange -> updateQuickSnap { it.copy(viewOnce = action.viewOnce) }
             ChatAction.OnQuickSnapSend -> sendQuickSnap()
             ChatAction.OnQuickSnapSave -> saveQuickSnap()
             ChatAction.OnQuickSnapDiscard -> updateQuickSnap { null }
@@ -533,7 +534,7 @@ class ChatViewModel(
     }
 
     /**
-     * Sends the quick snap with its texts and drawings to this chat as a view-once picture and closes it.
+     * Sends the quick snap with its texts and drawings to this chat and closes it.
      * Stays open when the caption is too long or the texts can't be written into the file (popup).
      * Keywords: quick snap, send, view once, picture, caption, layer
      */
@@ -551,7 +552,7 @@ class ChatViewModel(
         val sending = sendMessage(
             message = SendMessageContent.ImageContent(images = listOf(image), text = snap.caption),
             replyTo = state.value.replyMessage,
-            viewOnce = true,
+            viewOnce = snap.viewOnce,
         )
         if (sending) updateQuickSnap { null }
     }

@@ -38,13 +38,15 @@ data class ChatState(
     val mentionContextIds: Set<String> = emptySet(),
 )
 
-/** A photo just taken with the quick snap button, not sent yet. It goes out as a view-once picture. */
+/** A photo just taken with the quick snap button, not sent yet. */
 @Stable
 data class QuickSnap(
     val image: StagedImage,
     /** Where the camera put the original, for saving it in full quality. */
     val photoUri: String,
     val caption: TextFieldValue = TextFieldValue(""),
+    /** Goes out as view once: on for every new snap, off sends it as a normal picture (user, 2027-01-02). */
+    val viewOnce: Boolean = true,
     /** Texts and drawings on the photo, written into the file when it is sent or saved. */
     val layer: PictureLayer = PictureLayer(),
     /** The [layer] the original went into the gallery with, null while it is not saved. */
@@ -77,6 +79,7 @@ sealed interface ChatAction {
     data class OnQuickSnapTaken(val photo: GalleryPhotoResult) : ChatAction
     data class OnQuickSnapCaptionChange(val caption: TextFieldValue) : ChatAction
     data class OnQuickSnapLayerChange(val layer: PictureLayer) : ChatAction
+    data class OnQuickSnapViewOnceChange(val viewOnce: Boolean) : ChatAction
     data object OnQuickSnapSend : ChatAction
     /** Saves the original into the own gallery, never done without this tap (user, 2027-01-02). */
     data object OnQuickSnapSave : ChatAction
