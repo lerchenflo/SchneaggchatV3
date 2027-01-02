@@ -1747,6 +1747,8 @@
     <string name="ttt_chat_message_swipe_description">Wische eine Nachricht nach rechts, um direkt darauf zu antworten.</string>
     <string name="ttt_chat_polls">Umfragen</string>
     <string name="ttt_chat_polls_description">Tippe hier und wähle Umfrage. Umfragen können mehr als Ja oder Nein:\n• mehrere oder eigene Antworten pro Person\n• ein Limit pro Option, z. B. 4 Plätze pro Auto\n• öffentlich, privat oder anonym, mit Endzeit\n• ohne Kästchen wird sie zur Liste, z. B. wer was mitbringt</string>
+    <string name="ttt_chat_files">Dateien senden</string>
+    <string name="ttt_chat_files_description">Tippe hier, um eine beliebige Datei bis 25 MB zu senden, z. B. ein PDF oder ein Video. Sie kann 5 Tage lang heruntergeladen werden.</string>
     <string name="ttt_chat_details">Chat-Details</string>
     <string name="ttt_chat_details_description">Tippe auf den Namen für die Chat-Details: geteilte Bilder und Links, die Mitglieder einer Gruppe und mehr.</string>
     <string name="ttt_chat_details_nickname">Nickname</string>

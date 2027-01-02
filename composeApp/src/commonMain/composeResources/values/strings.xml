@@ -1748,6 +1748,8 @@
     <string name="ttt_chat_message_swipe_description">Swipe a message to the right to reply to it directly.</string>
     <string name="ttt_chat_polls">Polls</string>
     <string name="ttt_chat_polls_description">Tap here and choose Poll. Polls do more than yes or no:\n• several answers or own answers per person\n• a limit per option, e.g. 4 seats per car\n• public, private or anonymous, with an end time\n• without checkboxes it is a list, e.g. who brings what</string>
+    <string name="ttt_chat_files">Send files</string>
+    <string name="ttt_chat_files_description">Tap here to send any file up to 25 MB, e.g. a PDF or a video. It can be downloaded for 5 days.</string>
     <string name="ttt_chat_details">Chat details</string>
     <string name="ttt_chat_details_description">Tap the name for the chat details: shared pictures and links, the members of a group and more.</string>
     <string name="ttt_chat_details_nickname">Nickname</string>

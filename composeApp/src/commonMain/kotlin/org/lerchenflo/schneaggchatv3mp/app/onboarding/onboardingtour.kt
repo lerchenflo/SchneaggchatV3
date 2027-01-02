@@ -29,6 +29,8 @@ import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_details_nickname
 import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_details_nickname_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_details_wake
 import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_details_wake_description
+import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_files
+import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_files_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_message_long_press
 import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_message_long_press_description
 import schneaggchatv3mp.composeapp.generated.resources.ttt_chat_message_swipe
@@ -124,6 +126,7 @@ import kotlin.time.Duration.Companion.seconds
 private object TourTags {
     const val CHAT = "chat"
     const val CHAT_MESSAGES = "chat_messages"
+    const val CHAT_FILES = "chat_files"
     const val USER_DETAILS = "user_details"
     // Not part of USER_DETAILS: a tag only counts as seen when all its steps were shown, and a friend may not allow waking
     const val WAKE_FRIEND = "wake_friend"
@@ -270,6 +273,14 @@ fun rememberOnboardingTour(isAndroid: Boolean, isDesktop: Boolean): TapTargetTou
                     title = Res.string.ttt_chat_polls,
                     description = Res.string.ttt_chat_polls_description,
                     tags = setOf(TourTags.CHAT),
+                    dependsOn = "chatselector_friend_chat",
+                )
+
+                highlightStep(
+                    id = "chat_add_media",
+                    title = Res.string.ttt_chat_files,
+                    description = Res.string.ttt_chat_files_description,
+                    tags = setOf(TourTags.CHAT, TourTags.CHAT_FILES),
                     dependsOn = "chatselector_friend_chat",
                 )
 
