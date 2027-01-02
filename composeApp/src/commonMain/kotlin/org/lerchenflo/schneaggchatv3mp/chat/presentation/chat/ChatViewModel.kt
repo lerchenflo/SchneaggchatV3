@@ -190,6 +190,12 @@ class ChatViewModel(
 
             ChatAction.OnCloseViewOncePicture -> closeViewOncePicture()
 
+            is ChatAction.OnQuickSnapTaken -> onQuickSnapTaken(action.photo)
+            is ChatAction.OnQuickSnapCaptionChange -> updateQuickSnap { it.copy(caption = action.caption) }
+            ChatAction.OnQuickSnapSend -> sendQuickSnap()
+            ChatAction.OnQuickSnapSave -> saveQuickSnap()
+            ChatAction.OnQuickSnapDiscard -> updateQuickSnap { null }
+
             ChatAction.OnStartRecording -> startRecording()
             ChatAction.OnStopRecording -> stopRecording()
             ChatAction.OnDiscardRecording -> discardRecording()
@@ -273,30 +279,30 @@ class ChatViewModel(
     }
 
     /**
-     * Sends what is in the input bar and empties it. Does nothing for empty content, a popup says so when
-     * the text is too long.
+     * Sends [message] and empties the input bar. Does nothing for empty content, a popup says so when
+     * the text is too long; false in both cases.
      * Keywords: send, message, text, picture, file, voice, view once
      */
-    private fun sendMessage(message: SendMessageContent, replyTo: Message?, viewOnce: Boolean) {
+    private fun sendMessage(message: SendMessageContent, replyTo: Message?, viewOnce: Boolean): Boolean {
 
-        val ownId = SessionCache.requireLoggedIn()?.userId ?: return
+        val ownId = SessionCache.requireLoggedIn()?.userId ?: return false
 
         //Validation of message
         when (message) {
             is TextContent -> {
-                if (message.textMessage.text.isBlank()) return
+                if (message.textMessage.text.isBlank()) return false
 
                 if (message.textMessage.text.length >= 10000) {
                     showMessageTooLong()
-                    return
+                    return false
                 }
             }
             is SendMessageContent.ImageContent -> {
-                if (message.images.isEmpty()) return
+                if (message.images.isEmpty()) return false
 
                 if (message.text.text.length >= 10000) {
                     showMessageTooLong()
-                    return
+                    return false
                 }
 
                 if (message.text.text.isBlank()) {
@@ -304,16 +310,16 @@ class ChatViewModel(
                 }
             }
             is SendMessageContent.FileContent -> {
-                if (message.files.isEmpty()) return
+                if (message.files.isEmpty()) return false
 
                 if (message.text.text.length >= 10000) {
                     showMessageTooLong()
-                    return
+                    return false
                 }
             }
             is SendMessageContent.AudioContent -> {
                 // Still recording: the send button is the stop button then
-                if (message.recording !is VoiceRecordingState.Recorded) return
+                if (message.recording !is VoiceRecordingState.Recorded) return false
             }
 
         }
@@ -391,6 +397,7 @@ class ChatViewModel(
 
         updateReplyMessage(null)
         updateSendContent(TextContent(TextFieldValue("")))
+        return true
     }
 
     private fun onImagesSelected(results: List<GalleryPhotoResult>, fromCamera: Boolean) {
@@ -480,13 +487,70 @@ class ChatViewModel(
     private fun saveCameraPhotosToGallery(photos: List<GalleryPhotoResult>) {
         val takenAt = Clock.System.now().toEpochMilliseconds()
         applicationScope.launch {
-            photos.forEachIndexed { index, photo ->
-                val result = pictureManager.saveToGallery(fileUriToPath(photo.uri), "Schneaggchat_${takenAt}_$index")
-                if (result != GallerySave.SAVED) {
-                    loggingRepository.logWarning("Camera photo: gallery copy failed ($result)")
-                    errorChannel.reportGallerySave(result)
-                }
+            photos.forEachIndexed { index, photo -> saveCameraPhoto(photo.uri, "Schneaggchat_${takenAt}_$index") }
+        }
+    }
+
+    /**
+     * Copies the original of a camera photo into the gallery, a popup says why when it did not work.
+     * Keywords: camera, photo, save, gallery, original, full quality
+     */
+    private suspend fun saveCameraPhoto(photoUri: String, fileName: String): Boolean {
+        val result = pictureManager.saveToGallery(fileUriToPath(photoUri), fileName)
+        if (result != GallerySave.SAVED) {
+            loggingRepository.logWarning("Camera photo: gallery copy failed ($result)")
+            errorChannel.reportGallerySave(result)
+        }
+        return result == GallerySave.SAVED
+    }
+
+    /**
+     * Shows the photo of the quick snap button full screen, a popup when it can't be read.
+     * Keywords: quick snap, camera, photo, taken, show
+     */
+    private fun onQuickSnapTaken(photo: GalleryPhotoResult) {
+        viewModelScope.launch {
+            val image = pictureManager.readPickedImage(photo.uri)?.let { stagedImageOrNull(it) }
+            if (image == null) {
+                errorChannel.sendError(UiText.StringResourceText(Res.string.images_could_not_be_loaded))
+            } else {
+                _state.update { it.copy(quickSnap = QuickSnap(image = image, photoUri = photo.uri)) }
             }
+        }
+    }
+
+    /**
+     * Changes the quick snap on screen, null closes it. Does nothing when there is none.
+     * Keywords: quick snap, update, close, state
+     */
+    private fun updateQuickSnap(change: (QuickSnap) -> QuickSnap?) {
+        _state.update { it.copy(quickSnap = it.quickSnap?.let(change)) }
+    }
+
+    /**
+     * Sends the quick snap to this chat as a view-once picture and closes it. Stays open when the caption
+     * is too long.
+     * Keywords: quick snap, send, view once, picture, caption
+     */
+    private fun sendQuickSnap() {
+        val snap = state.value.quickSnap ?: return
+        val sending = sendMessage(
+            message = SendMessageContent.ImageContent(images = listOf(snap.image), text = snap.caption),
+            replyTo = state.value.replyMessage,
+            viewOnce = true,
+        )
+        if (sending) updateQuickSnap { null }
+    }
+
+    /**
+     * Saves the original of the quick snap into the gallery, in the app scope: it may be sent meanwhile.
+     * Keywords: quick snap, save, gallery, original, full quality
+     */
+    private fun saveQuickSnap() {
+        val photoUri = state.value.quickSnap?.photoUri ?: return
+        applicationScope.launch {
+            val saved = saveCameraPhoto(photoUri, "Schneaggchat_${Clock.System.now().toEpochMilliseconds()}")
+            if (saved) updateQuickSnap { if (it.photoUri == photoUri) it.copy(saved = true) else it }
         }
     }
 
@@ -1047,6 +1111,17 @@ class ChatViewModel(
                 }
                 .collect { value ->
                     _state.update { it.copy(markdownEnabled = value) }
+                }
+        }
+
+        // Desktop has no camera
+        if (appVersion.isMobile()) viewModelScope.launch {
+            settingsRepository.getQuickSnapFlow()
+                .catch { exception ->
+                    loggingRepository.logWarning("ChatViewModel: Problem getting quick snap setting: ${exception.message}")
+                }
+                .collect { value ->
+                    _state.update { it.copy(quickSnapEnabled = value) }
                 }
         }
 

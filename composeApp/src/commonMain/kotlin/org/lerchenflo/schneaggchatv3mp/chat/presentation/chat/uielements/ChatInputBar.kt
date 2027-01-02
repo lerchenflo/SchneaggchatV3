@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -30,20 +31,23 @@ import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables
 import org.lerchenflo.schneaggchatv3mp.chat.presentation.chat.messagecomposables.options.ReplyPreview
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImagePickPurpose
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.ImageSourcePickerDialog
+import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.rememberCameraLauncher
 import org.lerchenflo.schneaggchatv3mp.sharedUi.pickers.rememberFilePicker
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.add
+import schneaggchatv3mp.composeapp.generated.resources.quick_snap
 
 /**
  * The chat screen's bottom input bar: reply preview, attach/poll menu, staged content editor and
  * trailing send/edit/record controls. Pure orchestration - actual content rendering lives in
  * SendContentInput (with the voice recording bar) / SendActionButtons / ViewOnceButton.
- * Keywords: chat, input bar, compose, send, attach, reply, view once
+ * Keywords: chat, input bar, compose, send, attach, reply, view once, quick snap
  */
 @Composable
 fun ChatInputBar(
     sendContent: SendMessageContent,
     sendViewOnce: Boolean,
+    quickSnapEnabled: Boolean,
     replyMessage: Message?,
     replyMessageSender: SenderInfo?,
     editMessage: Message?,
@@ -71,6 +75,10 @@ fun ChatInputBar(
     )
 
     val openFilePicker = rememberFilePicker { files -> onAction(ChatAction.OnFilesSelected(files)) }
+
+    val openCamera = if (quickSnapEnabled) {
+        rememberCameraLauncher { photo -> onAction(ChatAction.OnQuickSnapTaken(photo)) }
+    } else null
 
     Column(modifier = modifier) { //Column that the reply preview does not take the remaining space
 
@@ -108,6 +116,19 @@ fun ChatInputBar(
                     Icon(
                         imageVector = Icons.Default.AttachFile,
                         contentDescription = stringResource(Res.string.add)
+                    )
+                }
+            }
+
+            // Quick snap: straight to the camera, the photo goes to this chat as view once
+            if (openCamera != null && !hasContent && editMessage == null) {
+                IconButton(
+                    onClick = openCamera,
+                    modifier = Modifier.padding(vertical = 5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.PhotoCamera,
+                        contentDescription = stringResource(Res.string.quick_snap)
                     )
                 }
             }

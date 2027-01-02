@@ -21,6 +21,10 @@ data class ChatState(
     val sendViewOnce: Boolean = false,
     /** The view-once picture shown full screen right now, gone for good when it is closed. */
     val viewOncePicture: Message? = null,
+    /** The input bar has the quick snap button: turned on in the settings and not on desktop. */
+    val quickSnapEnabled: Boolean = false,
+    /** The photo taken with the quick snap button, shown full screen until it is sent or discarded. */
+    val quickSnap: QuickSnap? = null,
     val replyMessage: Message? = null,
     val replyMessageSender: SenderInfo? = null,
     val editMessage: Message? = null,
@@ -31,6 +35,17 @@ data class ChatState(
     val maxVoiceMsgTime: Long = 0L,
     /** Suggested first when typing `@` in this chat: the group members and event people, or the partner. */
     val mentionContextIds: Set<String> = emptySet(),
+)
+
+/** A photo just taken with the quick snap button, not sent yet. It goes out as a view-once picture. */
+@Stable
+data class QuickSnap(
+    val image: StagedImage,
+    /** Where the camera put the original, for saving it in full quality. */
+    val photoUri: String,
+    val caption: TextFieldValue = TextFieldValue(""),
+    /** The original is in the gallery already. */
+    val saved: Boolean = false,
 )
 
 sealed interface ChatAction {
@@ -52,6 +67,13 @@ sealed interface ChatAction {
     data class OnSaveEditedPoll(val poll: NewPoll) : ChatAction
 
     data object OnCloseViewOncePicture : ChatAction
+
+    data class OnQuickSnapTaken(val photo: GalleryPhotoResult) : ChatAction
+    data class OnQuickSnapCaptionChange(val caption: TextFieldValue) : ChatAction
+    data object OnQuickSnapSend : ChatAction
+    /** Saves the original into the own gallery, never done without this tap (user, 2027-01-02). */
+    data object OnQuickSnapSave : ChatAction
+    data object OnQuickSnapDiscard : ChatAction
 
     data object OnStartRecording : ChatAction
     data object OnStopRecording : ChatAction

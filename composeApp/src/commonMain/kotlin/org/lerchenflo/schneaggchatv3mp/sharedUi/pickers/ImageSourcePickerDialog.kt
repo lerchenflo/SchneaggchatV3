@@ -32,6 +32,10 @@ import io.github.ismoy.imagepickerkmp.picker.ImagePickerResult
 import io.github.ismoy.imagepickerkmp.picker.MimeType
 import io.github.ismoy.imagepickerkmp.picker.rememberImagePickerKMP
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import org.lerchenflo.schneaggchatv3mp.app.domain.ErrorChannel
+import org.lerchenflo.schneaggchatv3mp.app.domain.sendError
+import org.lerchenflo.schneaggchatv3mp.utilities.ui.UiText
 import schneaggchatv3mp.composeapp.generated.resources.Res
 import schneaggchatv3mp.composeapp.generated.resources.camera
 import schneaggchatv3mp.composeapp.generated.resources.choose_image_source
@@ -146,6 +150,45 @@ fun ImageSourcePickerDialog(
     }
 }
 
+/**
+ * Opens the phone's camera at once, without the question camera or gallery. One photo, not cropped. An
+ * error (e.g. no camera) goes to the error popup.
+ * @param onPhoto gets the photo; not called when the user cancels
+ * @return opens the camera
+ * Keywords: camera, photo, take, launch, quick snap, picker
+ */
+@Composable
+fun rememberCameraLauncher(
+    errorChannel: ErrorChannel = koinInject(),
+    onPhoto: (GalleryPhotoResult) -> Unit,
+): () -> Unit {
+    val picker = rememberImagePickerKMP(config = ImagePickPurpose.MESSAGE_IMAGES.pickerConfig())
+    val result = picker.result
+
+    LaunchedEffect(result) {
+        when (result) {
+            is ImagePickerResult.Success -> {
+                result.photos.firstOrNull()?.let(onPhoto)
+                picker.reset()
+            }
+            is ImagePickerResult.Dismissed -> picker.reset()
+            is ImagePickerResult.Error -> {
+                errorChannel.sendError(
+                    UiText.StringResourceText(Res.string.image_picker_error, arrayOf(result.exception.message.orEmpty()))
+                )
+                picker.reset()
+            }
+            else -> Unit
+        }
+    }
+
+    return { picker.launchCamera() }
+}
+
+/**
+ * The picker library's settings for this purpose.
+ * Keywords: picker, config, crop, gallery, compression
+ */
 private fun ImagePickPurpose.pickerConfig(): ImagePickerKMPConfig {
     val roundPicture = this == ImagePickPurpose.ROUND_PICTURE
     return ImagePickerKMPConfig(

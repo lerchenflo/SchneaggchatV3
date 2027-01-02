@@ -119,6 +119,7 @@ fun ChatScreen(
             } else ChatInputBar(
                 sendContent = state.sendContent,
                 sendViewOnce = state.sendViewOnce,
+                quickSnapEnabled = state.quickSnapEnabled,
                 replyMessage = state.replyMessage,
                 replyMessageSender = state.replyMessageSender,
                 editMessage = state.editMessage,
