@@ -8,6 +8,7 @@ enum NotificationStringKey: String {
     case viewOncePhoto
     case viewOnceVoice
     case viewOnceText
+    case viewOnceFile
     case message
     case youHaveNewMessages
     case newMessageGroupTitle
@@ -135,6 +136,7 @@ enum NotificationStrings {
         .viewOncePhoto: "Photo, view once",
         .viewOnceVoice: "Voice message, view once",
         .viewOnceText: "Message, view once",
+        .viewOnceFile: "File, view once",
         .message: "message",
         .youHaveNewMessages: "You have new messages",
         .newMessageGroupTitle: "%1$@ @ %2$@",
@@ -233,6 +235,11 @@ enum NotificationStrings {
         .image: "Bild",
         .audio: "Audio",
         .poll: "Umfrage",
+        .file: "Datei",
+        .viewOncePhoto: "Foto, einmal ansehen",
+        .viewOnceVoice: "Sprachnachricht, einmal anhören",
+        .viewOnceText: "Nachricht, einmal ansehen",
+        .viewOnceFile: "Datei, einmal herunterladen",
         .message: "Nachricht",
         .youHaveNewMessages: "Du hast neue Nachrichten",
         .newMessageGroupTitle: "%1$@ @ %2$@",
@@ -413,6 +420,11 @@ enum NotificationStrings {
         .image: "immagine",
         .audio: "audio",
         .poll: "sondaggio",
+        .file: "file",
+        .viewOncePhoto: "Foto, visualizza una volta",
+        .viewOnceVoice: "Messaggio vocale, ascolta una volta",
+        .viewOnceText: "Messaggio, visualizza una volta",
+        .viewOnceFile: "File, scarica una volta",
         .message: "messaggio",
         .youHaveNewMessages: "Hai nuovi messaggi",
         .newMessageGroupTitle: "%1$@ @ %2$@",

@@ -105,7 +105,8 @@ class NotificationService: UNNotificationServiceExtension {
         switch messageType {
         case .IMAGE: return .viewOncePhoto
         case .AUDIO: return .viewOnceVoice
-        case .TEXT, .POLL, .FILE: return .viewOnceText
+        case .FILE: return .viewOnceFile
+        case .TEXT, .POLL: return .viewOnceText
         }
     }
 
